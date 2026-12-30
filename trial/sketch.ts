@@ -46,7 +46,9 @@ export function sheet(concept: Concept, plan: DrawingPlan, records: StepRecord[]
     body.push(words(name, 28, y + 40, 30, SOFT, "bold"));
     for (const [i, one] of frames.entries()) {
       body.push(`<g transform="translate(${left(i)} ${y + 58})"><rect width="${WIDE}" height="${high}" rx="14" fill="#f4f6f5"/>${one.svg}</g>`);
-      body.push(words(one.number, left(i), y + 58 + high + 46, 36, "#a85200", "bold"));
+      // A long line gets smaller letters, so that it stays under its own picture
+      const size = Math.min(36, Math.floor(WIDE / (one.number.length * 0.56)));
+      body.push(words(one.number, left(i), y + 58 + high + 46, size, "#a85200", "bold"));
       wrap(one.says, 31).forEach((line, row) => body.push(words(line, left(i), y + 58 + high + 86 + row * 36, 30, INK)));
     }
     y += 58 + high + 86 + 60;

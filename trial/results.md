@@ -4,16 +4,17 @@ The question: can a free model get a concept right? "Right" means that the code 
 
 ## In one look
 
-| | Day 4 | Day 5 |
-| --- | --- | --- |
-| Concepts right within three tries | 3 of 3 | 3 of 3 |
-| Methods right on the first try | 5 of 6 | 5 of 6 |
-| Drawing plans that make sense | 1 of 3 | 2 of 3 |
-| Requests, all free | 21 | 19 |
+| | Free, Day 4 | Free, Day 5 | Haiku, first | Haiku, second |
+| --- | --- | --- | --- | --- |
+| Concepts right within three tries | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Methods right on the first try | 5 of 6 | 5 of 6 | 6 of 6 | 6 of 6 |
+| Drawing plans that make sense | 1 of 3 | 2 of 3 | 2 of 3 | 2 of 3 |
+| Requests | 21 | 19 | 16 | 16 |
+| Cost for all three concepts | ₹0 | ₹0 | ₹3.34 | ₹3.26 |
 
-`comparison.md` has the numbers for each concept and each job, with room for Claude Haiku.
+`comparison.md` has the numbers for each concept and each job.
 
-So the answer for Nemotron 3 Ultra is yes, twice in a row. It writes correct methods. It needs a clear question to plan a good drawing, and it still fails when everything moves.
+**A free model can get a concept right.** Nemotron 3 Ultra did it twice in a row, and Claude Haiku 5.5 did it with fewer mistakes, for about one rupee a concept. Both plan a good drawing when the question is clear. Both still fail when everything moves.
 
 ## Day 4, first run: `nvidia/nemotron-3-ultra-550b-a55b:free`
 
@@ -121,6 +122,40 @@ OpenRouter's count for the day ended at 41, with Days 3, 4 and 5 together.
 - **Artist:** give it good samples, show it which names exist, and check its plan with plain code before anything is drawn.
 - **Moving things:** the player has to make it easy to show a direction. Day 7 has to put that into the drawing plan.
 - **A few words first:** before anything moves, one plain line has to say what the problem is and what the shapes stand for.
+
+## Day 6: `claude-haiku-5-5`, twice
+
+Reading and coding were asked exactly as on Days 4 and 5. Drawing was asked with the improved question.
+
+**All twelve methods were right on the first try.** Each program was also read by hand, and each one really is the method that it claims to be. The code is in [the first run](runs/day06-haiku-1) and [the second run](runs/day06-haiku-2).
+
+### By job, against the free model
+
+- **Reading: better.** All 24 quotes are word for word in the papers. With the free model it was 19 of 24.
+- **Coding: a little better.** 12 of 12 on the first try, against 10 of 12. It didn't fall for the random push in the three bird rules, which the free model added both times.
+- **Drawing: the same.** The [shortest route](runs/day06-haiku-2/pictures/route.png) and the [next word](runs/day06-haiku-2/pictures/next-word.png) are clear, and [the birds](runs/day06-haiku-2/pictures/birds.png) aren't. Here too, each bird is a dot, so nobody sees which way it flies.
+- **Time: mixed.** Both runs together, coding took 148 seconds against 389, and drawing 73 against 265. Reading took longer, 177 seconds against 101.
+
+### What went wrong
+
+- **A false sentence under the birds, both times.** The record says that 95 percent fly the same way. The caption says "95 birds fly as one" in one run and "Flock aligned: 95 birds" in the other, and there are only 24 birds. Every number in it is really in the record, so a plain check of numbers lets it pass.
+- **Right, and still not a good picture.** Papers leave the strength of the three bird rules open. With Haiku's choices, 61 percent of the birds fly the same way at the end of the first run, and only 21 percent at the end of the second. Both follow the paper, but a viewer of the second one would think that the famous method doesn't work.
+- **The birds' drawing plan needed its one repair in both runs.** The check named every mistake at once, and the second answer was usable.
+
+### What it cost
+
+| | Reading | Coding | Drawing | Together |
+| --- | --- | --- | --- | --- |
+| All three concepts, both runs | ₹3.37 | ₹1.96 | ₹1.27 | ₹6.60 |
+| One concept with two methods, on average | ₹0.56 | ₹0.33 | ₹0.21 | ₹1.10 |
+
+Shortest route and next word cost about ₹0.85 each, and the birds about ₹1.60. The finished app also has a Finder, a Decider and a Reviewer. They don't exist yet, so nobody has measured them.
+
+### What this means for the app
+
+- **Builders:** both models are good enough. Three tries are enough.
+- **Reviewer:** its AI part has to read the words under the picture too, and ask what a number stands for. A percentage isn't a number of birds.
+- **Free choices:** when a paper leaves a number open, a method can be right and still look broken. Try a few values, and keep one that shows what the paper describes.
 
 ## `z-ai/glm-5.3:free`
 

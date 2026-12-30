@@ -496,11 +496,11 @@ The build AI works on Claude’s cloud computer. Its network settings decide whi
 | Model | Price | Per concept |
 | --- | --- | --- |
 | OpenRouter’s free models | ₹0 | ₹0, within 50 requests a day |
-| Claude Haiku 5.5 | [$0.10 for a million tokens in, $0.50 for a million out](https://platform.claude.com/docs/en/about-claude/pricing) | **Estimate:** ₹10 to ₹20 |
+| Claude Haiku 5.5 | [$0.10 for a million tokens in, $0.50 for a million out](https://platform.claude.com/docs/en/about-claude/pricing) | **Finding:** ₹1.10 for reading, coding and drawing two approaches. **Estimate:** ₹2 to ₹5 with all six agents |
 
 A token is a small piece of a word, and AI models charge by the token.
 
-The ₹10 to ₹20 is my guess. Nobody has measured it, and I made it before the Reviewer and its laptop pictures were added, so expect it to be a little higher. The early trial in part 8 gives the first real figure. Measure it again once all six agents run.
+The ₹1.10 was measured in the early trial on Dec 30, 2026: three concepts with two approaches each, twice, came to ₹6.60. One concept cost between ₹0.79 and ₹1.64. Four approaches would come to about ₹2, because each one is read and coded by itself. The Finder, the Decider and the Reviewer don’t exist yet, so the ₹2 to ₹5 is still a guess. My first guess was ₹10 to ₹20, which was too high. Measure it again once all six agents run.
 
 **How far 50 free requests go (Estimate):** the design in part 3 needs about 12 requests for two approaches and about 18 for four, when nothing is retried. With retries, plan on one or two concepts a day.
 
@@ -791,5 +791,5 @@ These need a test and not a decision from you.
 - **Taking the Reviewer’s pictures on a small server:** a full browser is unlikely to fit in Render’s 512 MB. The proposed way is for the shared player to write each picture as SVG, and for [resvg](https://resvg-py.readthedocs.io/en/latest/), a small converter, to turn it into an image, once at phone size and once at laptop size. No browser is needed. If it looks different from the real app, the app can make the pictures on your device and send them.
 - **Which free model looks at the pictures:** on Dec 27 and 28, [OpenRouter’s free list](https://openrouter.ai/collections/free-models) had several that accept images, including NVIDIA Nemotron 3.5 Super VL, NVIDIA Nemotron 3 Nano Omni and Google Gemma 4 26B. Test each on pictures with planted mistakes, and check that it accepts six pictures in one request. Haiku 5.5 [also accepts images](https://platform.claude.com/docs/en/models/haiku-5-5/overview), so it’s the backup here too.
 - **Which free model does each other job:** one ranking site rated GLM 5.3 strongest. Free models change often, so keep the choice in a setting and pick by the known concepts.
-- **Real cost of one concept:** the early trial gives the first figure. Measure it again in stage 6, and replace the estimate in part 6.
+- **Real cost of one concept:** the early trial gave the first figure, ₹1.10 for three of the jobs. Measure it again in stage 6 with all six agents, and replace the estimate in part 6.
 - **PaperPlay’s web address:** nobody has checked which addresses are free. Check when the Cloudflare account is opened.
