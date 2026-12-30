@@ -45,5 +45,8 @@ Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
 
+# The papers' text, only while a trial runs
+/papers-text/
+
 # Pictures before a workflow saves them
 /out/

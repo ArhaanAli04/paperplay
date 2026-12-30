@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "parts": [{ "id": "word-{word}", "for": "example.words", "type": "bar", "size": "{chance}", "label": "{word}" }],
+  "layout": { "type": "row", "shared": true },
+  "looks": {
+    "look": [{ "part": "word-{word}", "colour": "seen" }],
+    "finish": [{ "part": "word-{picked}", "colour": "result" }]
+  },
+  "say": { "look": "Keeps {word}.", "finish": "Picks {picked}." },
+  "number": { "from": "count", "label": "words kept" }
+}

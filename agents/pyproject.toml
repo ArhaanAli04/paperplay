@@ -12,6 +12,7 @@ dependencies = [
 dev = [
   "httpx2>=2.18.4",
   "mypy>=2.5.0",
+  "pymupdf>=1.27.0",
   "pytest>=9.2.0",
   "pyyaml>=6.0.3",
   "ruff>=0.17.8",
@@ -23,9 +24,10 @@ package = false
 
 [tool.mypy]
 strict = true
-files = ["paperplay_agents", "tests", "../scripts"]
+files = ["paperplay_agents", "tests", "../scripts", "../trial"]
+mypy_path = "../trial"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
+testpaths = ["tests", "../trial"]
+pythonpath = [".", "../trial"]
 filterwarnings = ["error"]

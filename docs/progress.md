@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 2 is Done. Next is Day 3, `feature/day03-trial-kit`
-- **Finished:** tests on every change, in three jobs. The first page and the server's health call. `develop` and `main` are protected
-- **Half done:** nothing
-- **Next step:** follow `run-day.md` for Day 3
-- **Waiting for the owner:** the secret `OPENROUTER_API_KEY`, for Day 3's live requests. The rest of Day 3 can be built without it
+- **Day:** Day 3, In progress, branch `feature/day03-trial-kit`
+- **Finished:** the trial kit, tested with made-up answers
+- **Half done:** the live request that proves the key
+- **Next step:** read `trial/runs/day03-key/`, then finish the day
+- **Waiting for the owner:** nothing
 
 ## Docs to refresh
 
@@ -24,7 +24,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 The repository and its memory | Done | `develop` | The plan, the timeline, `CLAUDE.md`, six commands, the safety scan, the day check, and an empty folder for each part | 46 days checked, 6 commands, 0 packages | | `develop` has no checks yet, so “green on `develop`” starts with Day 2's own. Leave `reference/` out of every lint and test. This computer has Node 22 and `.nvmrc` says 26, so GitHub has the last word |
 | 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
-| 3 The trial kit | Not started | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
+| 3 The trial kit | In progress | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
 | 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
 | 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |
 | 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |

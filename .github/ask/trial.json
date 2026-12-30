@@ -1,0 +1,8 @@
+{
+  "run": "day03-key",
+  "mode": "hello",
+  "provider": "openrouter",
+  "model": "z-ai/glm-5.3:free",
+  "dailyLimit": 45,
+  "paidUpToUsd": 0
+}

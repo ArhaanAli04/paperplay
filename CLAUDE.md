@@ -36,7 +36,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Before every commit | `pre-commit.md` |
 | Every commit, push, pull request and merge into `develop` | `ship.md` |
 | A release into `main` | `release.md`, and it always waits for the owner |
-| A test with real AI models | `live-test.md`, which Day 3 adds |
+| A test with real AI models | `live-test.md` |
 
 ## Folders
 
@@ -80,6 +80,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | `tests.yml` | Jobs `app`, `agents` and `screens`. All three have to be green before a merge | Every pull request, every push to `develop`, `main` or a `feature/` branch, or by hand |
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
 | `pictures.yml` | Takes a picture of every screen in both sizes, light and dark, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand |
+| `trial.yml` | Tries out real AI models on the three known concepts and commits the results to `trial/runs/` | Change `.github/ask/trial.json` and push, or by hand. See `live-test.md` |
 
 **What a cloud session may do there, tried on Day 2.** `R` is `owner/paperplay`.
 

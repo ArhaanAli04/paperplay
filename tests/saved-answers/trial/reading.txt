@@ -1,0 +1,13 @@
+Here is the form:
+
+```json
+{
+  "problem": "Made up for a test: it solves the problem.",
+  "idea": "It goes one step at a time.",
+  "steps": ["Start.", "Go on until it's done."],
+  "stops": "When it's done.",
+  "result": "The answer.",
+  "unclear": [],
+  "quotes": ["a short passage that is copied from the made-up paper"]
+}
+```
