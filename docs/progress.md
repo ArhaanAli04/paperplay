@@ -14,7 +14,7 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 Changes made here that the owner's own copies of the plan and the timeline don't have yet. A session that the owner started brings them up to date, then clears the list.
 
-- `PLAN.md`: the measured cost of Haiku, in part 6 and under “Technical questions the build AI can settle” in part 12
+None.
 
 ## All days
 
