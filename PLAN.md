@@ -481,7 +481,7 @@ TIMELINE.md  what each day builds
 
 - **The pause:** use LangGraph’s [interrupt](https://docs.langchain.com/oss/python/langgraph/interrupts) with progress saved in Postgres. When a run resumes, the paused step starts again from its beginning, so don’t put an AI request before the pause in the same step.
 - **The sandbox:** [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten) runs in both the browser and Node, and has memory and time limits. The Python server can call it through a small Node process, so both places use the same engine. Its makers say it hasn’t been security audited, which is why part 7 adds more layers.
-- **Memory on Render:** Python, Node and PyMuPDF have to fit in 512 MB. Test this early, with a real PDF.
+- **Memory on Render (Finding, Dec 30):** Python, Node and PyMuPDF fit in 512 MB. In a container with Render’s limits, on GitHub, the server read a 20 MB PDF and drew six pictures with at most 257 MB. Real papers of 8 to 22 MB needed 233 to 243 MB. The later parts, such as LangGraph and the database, come on top. The same measurement on Render itself is still open, until the account is there.
 - **Login on the server:** Neon Auth gives the app a [signed token](https://neon.com/docs/auth/guides/plugins/jwt) that lasts 15 minutes. Both Render and Cloudflare must check its signature and your email on every call.
 - **PyMuPDF’s licence:** it’s [AGPL or paid](https://pymupdf.readthedocs.io/en/latest/about.html). AGPL asks you to share your code if others use the app over the internet. That matters only if the app goes public with closed code.
 
@@ -800,7 +800,7 @@ It’s written: PaperPlay: the build timeline. If this plan changes, the timelin
 
 These need a test and not a decision from you.
 
-- **Taking the Reviewer’s pictures on a small server:** a full browser is unlikely to fit in Render’s 512 MB. The proposed way is for the shared player to write each picture as SVG, and for [resvg](https://resvg-py.readthedocs.io/en/latest/), a small converter, to turn it into an image, once at phone size and once at laptop size. No browser is needed. If it looks different from the real app, the app can make the pictures on your device and send them.
+- **Taking the Reviewer’s pictures on a small server (Finding, Dec 30):** it works without a browser. The shared player writes each picture as SVG, and [resvg](https://resvg-py.readthedocs.io/en/latest/), a small converter, turns it into an image, at phone and at laptop size. Fewer than 1 in 1,000 dots differ from what the two test browsers show. With a tenth of a processor, six pictures take about 11 seconds.
 - **Which free model looks at the pictures:** on Dec 27 and 28, [OpenRouter’s free list](https://openrouter.ai/collections/free-models) had several that accept images, including NVIDIA Nemotron 3.5 Super VL, NVIDIA Nemotron 3 Nano Omni and Google Gemma 4 26B. Test each on pictures with planted mistakes, and check that it accepts six pictures in one request. Haiku 5.5 [also accepts images](https://platform.claude.com/docs/en/models/haiku-5-5/overview), so it’s the backup here too.
 - **Which free model does each other job:** one ranking site rated GLM 5.3 strongest. Free models change often, so keep the choice in a setting and pick by the known concepts.
 - **Real cost of one concept:** the early trial gave the first figure, ₹1.10 for three of the jobs. Measure it again in stage 6 with all six agents, and replace the estimate in part 6.

@@ -5,6 +5,8 @@ description = "PaperPlay's agent server"
 requires-python = ">=3.13"
 dependencies = [
   "fastapi>=0.170.4",
+  "pymupdf>=1.27.0",
+  "resvg-py>=0.6.0",
   "uvicorn>=0.58.0",
 ]
 
@@ -12,7 +14,6 @@ dependencies = [
 dev = [
   "httpx2>=2.18.4",
   "mypy>=2.5.0",
-  "pymupdf>=1.27.0",
   "pytest>=9.2.0",
   "pyyaml>=6.0.3",
   "ruff>=0.17.8",
@@ -21,6 +22,14 @@ dev = [
 
 [tool.uv]
 package = false
+# PyMuPDF brings its layout models along. We only read text, so 170 MB can stay out of the container
+override-dependencies = [
+  "networkx; sys_platform == 'never'",
+  "numpy; sys_platform == 'never'",
+  "onnxruntime; sys_platform == 'never'",
+  "pymupdf-layout; sys_platform == 'never'",
+  "pymupdf4llm; sys_platform == 'never'",
+]
 
 [tool.mypy]
 strict = true
