@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 8 is done. Day 9 is next
-- **Finished:** Days 1 to 8. Release v0.1.0 is on `main`, without its tag
+- **Day:** Day 9 is done. Day 10 is next
+- **Finished:** Days 1 to 9. Release v0.1.0 is on `main`, without its tag
 - **Half done:** nothing
-- **Next step:** Day 9, on `feature/day09-parts-1`, when the owner says so. Days 9 to 17 use no model
+- **Next step:** Day 10, on `feature/day10-parts-2`, when the owner says so. Days 10 to 17 use no model
 - **Waiting for the owner:** nothing that holds up a day. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -30,9 +30,9 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 6 Haiku, the comparison and your decision, release v0.1.0 | Done | `feature/day06-free-half`, then `feature/day06-haiku` | `tests/known-concepts/` with six correct methods and their records, two runs with Haiku, `trial/comparison.md` with both models, and a money limit over all runs | Free: 10 of 12 methods right on the first try, 12 of 12 within three, ₹0. Haiku: 12 of 12 on the first try, ₹1.10 a concept | The tag v0.1.0, if wanted | The owner chose: free models first, Haiku as the backup. Released as v0.1.0. Haiku's key works. Before any more paid requests, ask the owner for a new amount |
 | 7 The step record and the drawing plan | Done | `feature/day07-formats` | `player/formats/` with one definition of the three files, a checker in TypeScript and one in Python, and hand-written drawing plans for the three known concepts. A plan now has two plain lines, arrows that point where they fly, and a number that says what it counts | 45 broken files refused with the same words in both languages. 80,000 files broken at random: no different answer | | The birds read clearly in the rough sheet now. Arrows that lie on top of each other need a light edge, and the last picture shows where they fly only because they move, so Day 11 will help most |
 | 8 Layouts: where everything goes | Done | `feature/day08-layouts` | `player/layout/` with the seven layouts and `arrange()`, `player/font/` with Inter and its letter widths, and the font in the app | 3,340 of 3,360 random pictures fit, and in none does anything overlap or leave it. The other 20 say what doesn't fit. All three known concepts fit with one to four pictures | | `arrange(plan, shown, size).at(step)` gives every shape and word with its place. Draw exactly that, and work out no places again |
-| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | `arrange()` already gives every arrow its angle. `tests/layouts/draw.ts` is a rough drawing of its list, to start from. Give arrows and labels a light edge, and text `text-rendering: geometricPrecision`, or a browser rounds the letter widths |
-| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | Boxes that hold other parts have no layout yet. Twelve numbers in a row fit on a phone, and twenty don't |
-| 11 Movement | Not started | `feature/day11-movement` | | |  | |
+| 9 Parts, first half: dots, lines, arrows, labels | Done | `feature/day09-parts-1` | `player/draw/` draws any step as SVG in light and dark. Parts carry their meaning, id and values. Labels stand right beside their own dot | 16 saved pictures, 5 meanings with a form of their own, every label in 3,340 random pictures closest to its own dot | | `drawStep(plan, shown, n, size, theme)`. The forms for each meaning are in the table on top of `parts.ts` |
+| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | `drawShape` in `player/draw/parts.ts` leaves out boxes, bars and grids. Give each meaning a form there too, and add them to `tests/draw/parts.ts`. After that `tests/layouts/draw.ts` can go. Boxes that hold other parts have no layout yet. Twelve numbers in a row fit on a phone, and twenty don't |
+| 11 Movement | Not started | `feature/day11-movement` | | |  | Shapes have `along` and `fade` for the time between two steps. A label may choose another side of its dot from one step to the next when things move, so let it slide there |
 | 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | The two lines, names, numbers and sentences come from `arrange()` too. With four pictures on a phone they need about 650 of the 844 pixels |
 | 13 The server on Render, and the memory test | Not started | `feature/day13-render` | | | Cloudflare and Render accounts, with their keys | resvg reads the two `.otf` files in `player/font/`. Tried on Day 8, and the sheets came out right |
 | 14 The app goes live, release v0.2.0 | Not started | `feature/day14-app-live` | | | A try on phone and laptop, the release | |

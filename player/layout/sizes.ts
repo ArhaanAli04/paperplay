@@ -1,3 +1,6 @@
+/** A part that grows gets this much larger. Its label keeps that far away from the start, so that nothing has to move. */
+export const GROWN = 1.3;
+
 /** The two sizes that every visual has. All lengths are CSS pixels. */
 export type SizeName = "phone" | "laptop";
 
@@ -14,6 +17,8 @@ export interface Size {
   letters: { line: number; name: number; number: number; sentence: number; label: number };
   /** The largest radius of a dot. */
   dot: number;
+  /** How thick a plain line is. */
+  stroke: number;
 }
 
 export interface Rooms {
@@ -49,6 +54,7 @@ export const SIZES: Record<SizeName, Size> = {
     side: 0,
     letters: { line: 14, name: 15, number: 16, sentence: 13, label: 12 },
     dot: 7,
+    stroke: 1.5,
   },
   // A laptop is 1366 wide, with an edge of 32 on both sides
   laptop: {
@@ -64,5 +70,6 @@ export const SIZES: Record<SizeName, Size> = {
     side: 308,
     letters: { line: 17, name: 18, number: 20, sentence: 16, label: 14 },
     dot: 10,
+    stroke: 2,
   },
 };

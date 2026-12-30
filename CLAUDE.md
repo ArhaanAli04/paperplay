@@ -66,6 +66,8 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Make the types and Python's copy after a change of the definitions | `node player/formats/make.ts` | Day 7 |
 | See if the checkers in TypeScript and Python agree, after a change to one | in `agents/`: `uv run python ../scripts/compare_checkers.py 20000` | Day 7 |
 | Draw sheets of the layouts to look at, as SVG | `node tests/layouts/sheet.ts <folder>` | Day 8 |
+| Draw sheets of the parts and the known concepts to look at, as SVG | `node tests/draw/sheet.ts <folder>` | Day 9 |
+| Save the pictures again after a change that is meant, then look at the difference | `npx vitest run player/draw -u` | Day 9 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
 | Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |

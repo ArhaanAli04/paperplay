@@ -13,6 +13,12 @@ const COUNTS = [1, 2, 3, 4];
 const boxOf = (shape: Exclude<Shape, { type: "line" }>): Box => ("r" in shape ? { x: shape.x - shape.r, y: shape.y - shape.r, width: 2 * shape.r, height: 2 * shape.r } : shape);
 const wordBox = ({ x, y, width, size }: Word): Box => ({ x, y: y - size * UP, width, height: size * (UP + DOWN) });
 
+/** From a label to the edge of a dot. Worked out here once more, so that a mistake in the layout can't hide itself. */
+const apart = (label: Box, dot: Box) => {
+  const [x, y] = [dot.x + dot.width / 2, dot.y + dot.height / 2];
+  return Math.hypot(x - Math.max(label.x, Math.min(x, label.x + label.width)), y - Math.max(label.y, Math.min(y, label.y + label.height))) - dot.width / 2;
+};
+
 /** Everything that is wrong with a picture, in words. Moving parts may touch each other. */
 function wrongWith(picture: Picture, moving = false): string[] {
   const wrong: string[] = [];
@@ -27,6 +33,10 @@ function wrongWith(picture: Picture, moving = false): string[] {
       for (const b of solid) {
         const own = a.id === b.id && (b.type === "box" || b.type === "cell");
         if (!own && meet(a.box, b.box)) wrong.push(`the label of ${a.id} lies on ${b.id}`);
+        if (a.id !== b.id && (b.type === "dot" || b.type === "pointer")) {
+          const home = solid.find(({ id }) => id === a.id);
+          if (home && apart(a.box, b.box) < apart(a.box, home.box) + 2) wrong.push(`the label of ${a.id} isn't clearly closer to ${a.id} than to ${b.id}`);
+        }
         if (own && !inside({ ...a.box, x: a.box.x - b.box.x, y: a.box.y - b.box.y }, b.box)) wrong.push(`the label of ${a.id} is larger than its box`);
       }
     }

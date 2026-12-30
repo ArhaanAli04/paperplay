@@ -4,6 +4,7 @@ Tests that belong to more than one folder, the known concepts with their right a
 
 | Folder | Holds |
 | --- | --- |
+| `draw/` | Every part in every meaning, saved pictures to compare with, and `sheet.ts`, which draws them to look at |
 | `formats/` | One good step record, drawing plan and visual, and 45 broken ones with the answer that each has to get |
 | `known-concepts/` | Concepts with their right answers: correct code, step records and hand-written drawing plans |
 | `layouts/` | Random examples for the seven layouts, and `sheet.ts`, which draws them to look at |

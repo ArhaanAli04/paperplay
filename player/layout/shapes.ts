@@ -1,4 +1,6 @@
 /** The plain list of what to draw and where. Drawing uses it, and so do the checks: what isn't in here isn't in the picture. */
+import type { Facts } from "../formats/types.ts";
+
 export interface Box {
   x: number;
   y: number;
@@ -6,17 +8,36 @@ export interface Box {
   height: number;
 }
 
+/** What a part stands for at this moment. The same meaning looks the same in every concept. */
+export type Meaning = "waiting" | "active" | "seen" | "result" | "rejected";
+
+/** What every part has, besides its form and its place. */
+interface Shown {
+  id: string;
+  colour: Meaning;
+  /** Larger or thicker than usual. */
+  grown: boolean;
+  /** The values of the record that it stands for, so that a check can read them back. */
+  values: Facts;
+  /** Between two steps: how much of a line or an arrow is there already, from 0 to 1. All of it, if it's left out. */
+  along?: number;
+  /** Between two steps: how much of a part can be seen, from 0 to 1. */
+  fade?: number;
+}
+
 /** A part, at its place in the room of its approach. */
-export type Shape =
+export type Shape = Shown & Form;
+
+type Form =
   /** x and y are its middle. A pointer is an arrow that shows a direction, in degrees: 0 is right, 90 is down. */
-  | { id: string; type: "dot"; x: number; y: number; r: number }
-  | { id: string; type: "pointer"; x: number; y: number; r: number; angle: number }
+  | { type: "dot"; x: number; y: number; r: number }
+  | { type: "pointer"; x: number; y: number; r: number; angle: number }
   /** x and y are the upper left corner. */
-  | ({ id: string; type: "box" | "cell" } & Box)
+  | ({ type: "box" | "cell" } & Box)
   /** Grows to the right or up. */
-  | ({ id: string; type: "bar"; grows: "right" | "up" } & Box)
+  | ({ type: "bar"; grows: "right" | "up" } & Box)
   /** From the edge of one part to the edge of another. With a head, it's an arrow. */
-  | { id: string; type: "line"; x1: number; y1: number; x2: number; y2: number; head: boolean };
+  | { type: "line"; x1: number; y1: number; x2: number; y2: number; head: boolean };
 
 /** One line of text. x is where it starts, y is the line that its letters stand on. */
 export interface Word {
@@ -31,15 +52,27 @@ export interface Word {
 export interface Label extends Word {
   /** The id of the part that it belongs to. */
   of: string;
+  /** What that part means at this moment. */
+  colour: Meaning;
+  /** A label that is a part itself, and not the name of another one. */
+  alone: boolean;
+  fade?: number;
 }
 
 export interface Panel extends Box {
   approach: string;
+  /** The number of its step, which stays the same once it has finished, and the count at that step. */
+  n: number;
+  count: number;
+  /** What somebody hears who can't see it. */
+  spoken: string;
   shapes: Shape[];
   labels: Label[];
 }
 
 export interface Picture {
+  /** How thick a plain line is. */
+  stroke: number;
   width: number;
   height: number;
   /** The two plain lines above the picture. */
@@ -61,21 +94,24 @@ export function inside(a: Box, room: { width: number; height: number }, edge = 0
 }
 
 /** Does a line go through a box? */
-export function crosses(x1: number, y1: number, x2: number, y2: number, box: Box): boolean {
+export const crosses = (x1: number, y1: number, x2: number, y2: number, box: Box) => lengthIn(x1, y1, x2, y2, box) > 0;
+
+/** How much of a line lies inside a box. */
+export function lengthIn(x1: number, y1: number, x2: number, y2: number, box: Box): number {
   let [from, to] = [0, 1];
   for (const [start, way, low, high] of [
     [x1, x2 - x1, box.x, box.x + box.width],
     [y1, y2 - y1, box.y, box.y + box.height],
   ] as const) {
     if (way === 0) {
-      if (start < low || start > high) return false;
+      if (start < low || start > high) return 0;
       continue;
     }
     const [a, b] = [(low - start) / way, (high - start) / way];
     from = Math.max(from, Math.min(a, b));
     to = Math.min(to, Math.max(a, b));
   }
-  return from < to;
+  return Math.max(0, to - from) * Math.hypot(x2 - x1, y2 - y1);
 }
 
 /** Places are kept to a hundredth of a pixel, so that a saved list stays short and never says -0. */
