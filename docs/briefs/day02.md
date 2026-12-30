@@ -165,4 +165,6 @@ Everything in the scope is built. A session may not change branch protection, so
 - A pull request with a test that failed on purpose had the job app red, and GitHub said `blocked`.
 - After the test was fixed in the same pull request, GitHub said `clean`. It was then closed without merging.
 
+**Found while closing the day:** the browser download on GitHub hung once, for over five minutes instead of the usual 34 to 53 seconds. `scripts/install-browsers.sh` now stops a try after 150 seconds and starts again, up to three times.
+
 **A lesson for later days.** GitHub mails the owner for every failed run. The first push had no lock files yet, so its runs were sure to fail, and three mails went out. From now on the lock files are made before the push wherever that's possible, and no push goes out that is sure to be red.

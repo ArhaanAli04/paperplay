@@ -35,7 +35,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps webkit chromium
+      - run: bash scripts/install-browsers.sh
       - run: npm run build
       - run: npx playwright test pictures
         env:
