@@ -44,3 +44,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 11 | Where does Pause stop? | At the end of the step, so the picture always shows a state that really existed | `player/play/clock.ts` |
 | 2026-12-30 | 11 | How fast is a step? | Without stops if most parts move at most steps, as in a flock. Otherwise with time to read, and about a minute for a whole film | `filmOf` in `player/play/film.ts` |
 | 2026-12-30 | 11 | SVG or canvas? | SVG up to 150 parts, canvas above that | `MANY` in `player/play/player.ts` |
+| 2026-12-30 | 12 | Where does a step's sentence stand on a phone? | Right under its own picture. The buttons come below all pictures and are always in view | `player/layout/sizes.ts` |
+| 2026-12-30 | 12 | Which layout does a window get? | The laptop's from 1180 pixels on, if the visual fits into one row. Otherwise the phone's | `WIDE` in `app/src/visual/VisualScreen.tsx` |
+| 2026-12-30 | 12 | How do you find the start and the goal? | A dot that the question names gets a filled label, in every concept | `named` in `player/layout/arrange.ts` |
+| 2026-12-30 | 12 | How is unfinished work tried out? | On a branch `try/dayNN`, with the same tests, in a run that never fails. A merge still needs `tests.yml` | `.github/workflows/try.yml` |
+| 2026-12-30 | 12 | How is speed tested on machines that aren't equally fast? | By comparing our work with plain drawing on the same machine. The test also has to notice drawing that is slow on purpose | `tests/screens/flock.speed.ts` |

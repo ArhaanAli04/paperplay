@@ -25,6 +25,8 @@ export interface Node {
   turn: number | undefined;
   /** Moving things may touch each other, because the method really moves them there. */
   moves: boolean;
+  /** The question above the picture names this dot, such as the start and the goal of a route. */
+  named: boolean;
 }
 
 export interface Link {

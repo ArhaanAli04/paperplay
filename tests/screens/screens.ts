@@ -17,6 +17,8 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.evaluate(() => document.fonts.ready);
       const slider = page.getByRole("slider", { name: "Step" });
       await slider.fill(String(Math.ceil(Number(await slider.getAttribute("max")) / 2)));
+      // Without the frame around the slider, which only shows after a key
+      await slider.blur();
     },
   })),
   {

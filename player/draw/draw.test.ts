@@ -81,6 +81,13 @@ describe("the shortest route says what its record says", () => {
     expect(read(at(10), "a-star").seen).toBeUndefined();
   });
 
+  test("the start and the goal of the question stand out in every picture", () => {
+    const onGround = (picture: El) => all(picture).filter(({ attrs, children }) => attrs["data-label"] !== undefined && children.some(({ tag }) => tag === "rect")).map(({ attrs }) => attrs["data-label"]);
+    expect(onGround(at(5)).toSorted()).toEqual(["place-K", "place-K", "place-L", "place-L"]);
+    // A question without the name of a dot marks nothing
+    expect(onGround(pictureOf({ ...plan, problem: "Find the shortest way." }, shown.map(({ record }) => record), 5))).toEqual([]);
+  });
+
   test("the values and the count can be read back", () => {
     const picture = at(5);
     const place = all(picture).find(({ attrs }) => attrs["data-part"] === "place-K");

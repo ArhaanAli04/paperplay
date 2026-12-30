@@ -62,6 +62,8 @@ export interface Label extends Word {
   colour: Meaning;
   /** Beside its part, inside it, or alone: then the label is a part itself. */
   stands: "beside" | "inside" | "alone";
+  /** The question names its dot. Then it stands on a ground of its own, so that nobody has to search for it. */
+  named?: true;
   fade?: number;
 }
 
