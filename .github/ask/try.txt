@@ -1,1 +1,1 @@
-flock --no-deps --repeat-each=12 --workers=1
+bench --no-deps --repeat-each=2 --workers=1
