@@ -1,0 +1,103 @@
+{
+  "run": "day05-free-2",
+  "provider": "openrouter",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "approaches": {
+    "reynolds": {
+      "tries": [
+        {
+          "file": "birds/reynolds-1.js",
+          "right": false,
+          "problems": [
+            "Move 1, bird 0: its speed is [-0.16705368595512016,-0.5164337899843816]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.15756683709827468,-0.3676583901488524]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":14.797300170175731,\"y\":7.453878168016672,\"angle\":-1.9756857132058856}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+            "Move 1, bird 0: its speed is [-0.3463981823108173,0.11137458156207153]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.22306324093389387,0.3320282978061774]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":13.377604680135846,\"y\":12.639182158745825,\"angle\":2.1623581211809633},{\"id\":1,\"x\":16.59018452744931,\"y\":0.5934700137004256,\"angle\":-0.6300331078649789}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+            "Move 1, bird 0: its speed is [0.02194946165681616,0.020045718872391344]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.2936288474157404,0.07647964137438831]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":19.43672990426421,\"y\":16.029227739199996,\"angle\":2.447247599856984},{\"id\":1,\"x\":12.873925040476024,\"y\":2.0381057262420654,\"angle\":-0.9510284887596099},{\"id\":2,\"x\":6.5962422313168645,\"y\":11.16198415402323,\"angle\":2.0847764901431964},{\"id\":3,\"x\":19.918542029336095,\"y\":17.698377957567573,\"angle\":-2.29420568164108},{\"id\":4,\"x\":7.006425424478948,\"y\":15.648368611000478,\"angle\":2.4433127276566196}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}."
+          ]
+        },
+        {
+          "file": "birds/reynolds-2.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate the coordinated motion of a flock (or herd or school) where no individual leads, by giving each individual simple local rules.",
+        "idea": "Each bird (boid) independently steers using three prioritized urges: avoid crowding neighbors, match their velocity, and move toward their center, with higher-priority urges getting first claim on the limited turning force.",
+        "steps": [
+          "1. Initialize each boid with a position, orientation, velocity (vector), maximum speed, minimum speed (default 0), maximum acceleration (fraction of max speed), and a neighborhood defined by a sensitivity radius and an exponential falloff exponent.",
+          "2. For each boid at each simulation step:",
+          "   a. Find all flockmates within the spherical neighborhood (centered on the boid, radius = sensitivity radius). Weight each neighbor's influence by an inverse exponential of distance (typically inverse square or inverse cube).",
+          "   b. Compute three acceleration requests (3D vectors, each truncated to unit magnitude or less):",
+          "      i. Collision Avoidance (highest priority): For each neighbor, compute a vector pointing away from that neighbor, weighted by proximity. Sum these vectors to get a steering acceleration that pushes the boid away from imminent collisions. This uses only relative positions, ignoring velocities.",
+          "      ii. Velocity Matching (second priority): Compute the average velocity (heading and speed) of the neighbors. The request is a vector toward that average velocity, scaled by a strength parameter. This uses only velocities, ignoring positions.",
+          "      iii. Flock Centering (lowest priority): Compute the centroid (average position) of the neighbors. The request is a vector from the boid's position toward that centroid, scaled by a strength parameter.",
+          "   c. Combine requests via prioritized acceleration allocation:",
+          "      - Start with an empty acceleration accumulator (vector) and a magnitude accumulator (scalar = 0).",
+          "      - Process the three requests in priority order (Collision Avoidance, then Velocity Matching, then Flock Centering).",
+          "      - For each request: add its vector to the acceleration accumulator; add its magnitude (length) to the magnitude accumulator.",
+          "      - If after adding a request the magnitude accumulator exceeds the boid's maximum acceleration, scale that request's vector down so that the total magnitude exactly equals the maximum acceleration, then stop processing further requests (they get zero allocation).",
+          "   d. The resulting accumulator vector is the behaviorally desired acceleration. Pass it to the flight model.",
+          "   e. Flight model: apply the acceleration to update velocity (clamp speed between min and max), then update position by translating along the local forward axis (geometric flight). Update orientation by banking to align local up with the acceleration's lateral component (coordinated turn).",
+          "3. Repeat step 2 for each frame of the animation."
+        ],
+        "stops": "When the simulation reaches a user-specified number of frames or time limit; the flocking algorithm itself runs continuously without an internal stopping condition.",
+        "result": "A time series of positions, orientations, and velocities for all boids, producing the aggregate motion of a polarized, non-colliding flock.",
+        "unclear": [
+          "Exact mathematical formulas for each behavior's raw acceleration request (e.g., how to weight neighbors by distance, how to compute the avoidance vector from multiple neighbors).",
+          "Specific values for parameters: sensitivity radius, falloff exponent, strength fractions for each behavior, maximum speed, maximum acceleration fraction, banking details.",
+          "How to handle the neighborhood when a boid has zero neighbors (e.g., isolated boid).",
+          "Boundary conditions: world boundaries, obstacles (the paper mentions obstacle avoidance but gives only a high-level steer-to-avoid concept).",
+          "Initialization details: exact distributions for initial position, heading, velocity.",
+          "Time step size and integration method for the flight model.",
+          "How to compute the centroid for flock centering (simple average of positions? weighted by sensitivity?).",
+          "Whether the priority order can change dynamically (the paper says it can but gives no rules)."
+        ],
+        "quotes": [
+          "Stated briefly as rules, and in order of decreasing precedence, the behaviors that lead to simulated flocking are: 1. Collision Avoidance: avoid collisions with nearby flockmates 2. Velocity Matching: attempt to match velocity with nearby flockmates 3. Flock Centering: attempt",
+          "Prioritized acceleration allocation is based on a strict priority ordering of all component behaviors... The acceleration requests are considered in priority order and added into an accumulator... until the sum of the accumulated magnitudes gets larger than the maximum acceleration"
+        ]
+      },
+      "realQuotes": 1
+    },
+    "vicsek": {
+      "tries": [
+        {
+          "file": "birds/vicsek-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate collective motion of self-driven particles that align with neighbors to study kinetic phase transition from disordered to ordered motion.",
+        "idea": "Each particle moves at constant speed and updates its direction to match the average direction of nearby particles plus random noise.",
+        "steps": [
+          "1. Set parameters: number of particles N, box size L (periodic boundaries), interaction radius r = 1, speed v = 0.03, noise amplitude \u03b7, time step \u0394t = 1.",
+          "2. Initialize: place N particles uniformly at random in [0, L) \u00d7 [0, L); assign each a direction \u03b8_i(0) uniformly at random in [0, 2\u03c0); set velocity vector v_i(0) = v (cos \u03b8_i(0), sin \u03b8_i(0)).",
+          "3. For each time step t = 0, 1, 2, ... do simultaneously for all particles i:",
+          "   a. Find all particles j (including i) whose distance from i (with periodic boundaries) is \u2264 r.",
+          "   b. Compute average sine and cosine: S_i = (1/k) \u03a3_{j\u2208neighbors} sin \u03b8_j(t), C_i = (1/k) \u03a3_{j\u2208neighbors} cos \u03b8_j(t), where k is the number of neighbors.",
+          "   c. Compute mean direction: \u27e8\u03b8\u27e9_r = atan2(S_i, C_i) (using four-quadrant arctangent).",
+          "   d. Draw random perturbation \u0394\u03b8_i uniformly from [\u2212\u03b7/2, \u03b7/2].",
+          "   e. Set new direction: \u03b8_i(t+1) = \u27e8\u03b8\u27e9_r + \u0394\u03b8_i.",
+          "   f. Set new velocity: v_i(t+1) = v (cos \u03b8_i(t+1), sin \u03b8_i(t+1)).",
+          "   g. Update position: x_i(t+1) = x_i(t) + v_i(t+1) \u0394t (apply periodic wrap to keep in box).",
+          "4. After each step, compute order parameter v_a = |(1/(Nv)) \u03a3_i v_i(t+1)|.",
+          "5. Repeat step 3 for desired number of time steps."
+        ],
+        "stops": "No explicit stopping condition given; simulations run until steady state is reached (typically thousands of steps).",
+        "result": "Particle trajectories, velocity fields, and the global order parameter v_a as function of noise \u03b7 and density \u03c1, showing a continuous phase transition at critical \u03b7_c(\u03c1).",
+        "unclear": [
+          "Exact number of time steps to run for equilibration and measurement.",
+          "How to choose \u03b7_c(L) and \u03c1_c(L) for finite-size scaling (paper uses 'straightest' log-log plots).",
+          "Whether to use atan2 or principal-value arctan for \u27e8\u03b8\u27e9_r (paper writes arctg[\u27e8sin\u27e9/\u27e8cos\u27e9]).",
+          "Initial random seed and distribution details (uniform in box, uniform in [0,2\u03c0)).",
+          "How to handle the case when a particle has no neighbors (k=0) \u2014 not addressed."
+        ],
+        "quotes": [
+          "at each time step a given particle driven with a constant absolute velocity assumes the average direction of motion of the particles in its neighborhood of radius r with some random perturbation added",
+          "\u03b8(t + 1) = \u27e8\u03b8(t)\u27e9_r + \u0394\u03b8, where \u27e8\u03b8(t)\u27e9_r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle"
+        ]
+      },
+      "realQuotes": 2
+    }
+  },
+  "plans": {}
+}

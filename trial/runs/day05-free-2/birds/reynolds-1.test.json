@@ -1,0 +1,10 @@
+{
+  "right": false,
+  "failed": 13,
+  "tried": 25,
+  "problems": [
+    "Move 1, bird 0: its speed is [-0.16705368595512016,-0.5164337899843816]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.15756683709827468,-0.3676583901488524]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":14.797300170175731,\"y\":7.453878168016672,\"angle\":-1.9756857132058856}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+    "Move 1, bird 0: its speed is [-0.3463981823108173,0.11137458156207153]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.22306324093389387,0.3320282978061774]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":13.377604680135846,\"y\":12.639182158745825,\"angle\":2.1623581211809633},{\"id\":1,\"x\":16.59018452744931,\"y\":0.5934700137004256,\"angle\":-0.6300331078649789}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+    "Move 1, bird 0: its speed is [0.02194946165681616,0.020045718872391344]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.2936288474157404,0.07647964137438831]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":19.43672990426421,\"y\":16.029227739199996,\"angle\":2.447247599856984},{\"id\":1,\"x\":12.873925040476024,\"y\":2.0381057262420654,\"angle\":-0.9510284887596099},{\"id\":2,\"x\":6.5962422313168645,\"y\":11.16198415402323,\"angle\":2.0847764901431964},{\"id\":3,\"x\":19.918542029336095,\"y\":17.698377957567573,\"angle\":-2.29420568164108},{\"id\":4,\"x\":7.006425424478948,\"y\":15.648368611000478,\"angle\":2.4433127276566196}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}."
+  ]
+}

@@ -126,6 +126,7 @@ test("a drawing plan may only use what is really there", () => {
   expect(says('"part": "place-{place}"', '"part": "place-{town}"')).toContain("{town}, but that step has no such fact");
   expect(says('"part": "place-{place}"', '"part": "corner-{place}"')).toContain("fits no part");
   expect(says('"{route}"', '"{length}"')).toContain("one fact that is a list");
+  expect(says('"x": "{x}", ', "")).toContain('needs "x" and "y"');
 });
 
 test("answers in the wrong shape are turned down with a reason", () => {
@@ -135,6 +136,7 @@ test("answers in the wrong shape are turned down with a reason", () => {
   const plan = (change: string, to: string) => planFrom(saved("plan-route").replace(change, to), ["check", "finish"], records);
   expect(plan('"dot"', '"circle"')).toMatchObject({ problem: expect.stringContaining("doesn't exist") });
   expect(plan('"seen"', '"green"')).toMatchObject({ problem: 'The colour "green" doesn\'t exist.' });
+  expect(plan('"from": "count"', '"from": "length"')).toMatchObject({ problem: expect.stringContaining('"from": "count"') });
   expect(plan("Route found.", "Now it has finally found the very best route.")).toMatchObject({ problem: expect.stringContaining("eight words") });
   expect(plan("Checks {place}.", "Checks {town}.")).toMatchObject({ problem: expect.stringContaining("{town}") });
 });

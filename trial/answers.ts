@@ -58,6 +58,7 @@ export function realQuotes(quotes: string[], paper: string): number {
 export type Plan = Record<string, Json>;
 
 /** Only what the rough pictures of Day 5 need. Day 7 builds the full definition. */
+/** Says everything that's wrong at once, because there's only one repair. */
 export function planFrom(text: string, kinds: string[], records: StepRecord[]): Checked<Plan> {
   const found = findJson(text);
   if (!found.ok) return found;
@@ -69,40 +70,49 @@ export function planFrom(text: string, kinds: string[], records: StepRecord[]): 
     number?: { from?: unknown; label?: unknown };
   };
   if (!Array.isArray(plan.parts) || plan.parts.length === 0) return bad(`"parts" has to be a list with at least one part.`);
-  const names: string[] = [];
+  const problems: string[] = [];
   for (const part of plan.parts) {
     if (typeof part?.id !== "string") return bad("Every part needs an id.");
-    if (!PARTS.some((type) => type === part.type)) return bad(`The part "${part.id}" has the type ${JSON.stringify(part.type)}, which doesn't exist.`);
-    names.push(part.id);
+    if (!PARTS.some((type) => type === part.type)) problems.push(`The part "${part.id}" has the type ${JSON.stringify(part.type)}, which doesn't exist.`);
     const wrong = fieldsOf(part, records);
-    if (wrong) return bad(wrong);
-  }
-  if (!LAYOUTS.some((type) => type === plan.layout?.type)) return bad(`The layout ${JSON.stringify(plan.layout?.type)} doesn't exist.`);
-  for (const kind of kinds) {
-    const [looks, says] = [plan.looks?.[kind], plan.say?.[kind]];
-    if (!Array.isArray(looks)) return bad(`"looks" has no list for "${kind}".`);
-    const colour = looks.find((look) => look?.colour !== undefined && !COLOURS.some((one) => one === look.colour))?.colour;
-    if (colour !== undefined) return bad(`The colour ${JSON.stringify(colour)} doesn't exist.`);
-    if (typeof says !== "string") return bad(`"say" has no sentence for "${kind}".`);
-    if (says.split(/\s+/).length > 8) return bad(`The sentence for "${kind}" has more than eight words.`);
-    const steps = records.flatMap((record) => record.steps.filter((step) => step.kind === kind));
-    const facts = new Set(steps.flatMap((step) => Object.keys(step.facts)));
-    for (const { part, path } of looks) {
-      const used = typeof path === "string" ? path : part;
-      if (typeof used !== "string") return bad(`Every look for "${kind}" needs a "part" or a "path".`);
-      const missing = braces(used).find((name) => !facts.has(name));
-      if (missing) return bad(`A look for "${kind}" uses {${missing}}, but that step has no such fact.`);
-      if (typeof path === "string" && !steps.every((step) => Array.isArray(step.facts[braces(path)[0] ?? ""]))) {
-        return bad(`The path ${path} for "${kind}" has to be one fact that is a list.`);
-      }
-      const start = used.split(/[{*]/)[0] ?? "";
-      if (path === undefined && !names.some((name) => name.split("{")[0] === start)) return bad(`The look "${used}" for "${kind}" fits no part.`);
+    if (wrong) problems.push(wrong);
+    if (plan.layout?.type === "free" && (part.type === "dot" || part.type === "arrow") && !(part.x && part.y) && !part.from) {
+      problems.push(`The part "${part.id}" needs "x" and "y", because the layout is "free".`);
     }
-    const unknown = braces(says).find((name) => name !== "count" && !facts.has(name));
-    if (unknown) return bad(`The sentence for "${kind}" uses {${unknown}}, but that step has no such fact.`);
   }
-  if (plan.number?.from !== "count" || typeof plan.number.label !== "string") return bad(`"number" needs "from": "count" and a label.`);
-  return { ok: true, value: found.value as Plan };
+  if (!LAYOUTS.some((type) => type === plan.layout?.type)) problems.push(`The layout ${JSON.stringify(plan.layout?.type)} doesn't exist.`);
+  const names = plan.parts.map((part) => String(part.id).split("{")[0] ?? "");
+  for (const kind of kinds) problems.push(...looksOf(kind, plan.looks?.[kind], names, records), ...sentenceOf(kind, plan.say?.[kind], records));
+  if (plan.number?.from !== "count" || typeof plan.number.label !== "string") problems.push(`"number" needs "from": "count" and a label.`);
+  return problems.length > 0 ? bad(problems.join(" ")) : { ok: true, value: found.value as Plan };
+}
+
+function looksOf(kind: string, looks: { colour?: unknown; part?: unknown; path?: unknown }[] | undefined, names: string[], records: StepRecord[]): string[] {
+  if (!Array.isArray(looks)) return [`"looks" has no list for "${kind}".`];
+  const steps = records.flatMap((record) => record.steps.filter((step) => step.kind === kind));
+  return looks.flatMap(({ colour, part, path }) => {
+    const problems = colour === undefined || COLOURS.some((one) => one === colour) ? [] : [`The colour ${JSON.stringify(colour)} doesn't exist.`];
+    const used = typeof path === "string" ? path : part;
+    if (typeof used !== "string") return [...problems, `Every look for "${kind}" needs a "part" or a "path".`];
+    const missing = braces(used).find((name) => !factsOf(kind, records).has(name));
+    if (missing) return [...problems, `A look for "${kind}" uses {${missing}}, but that step has no such fact.`];
+    if (typeof path === "string") {
+      const lists = steps.every((step) => Array.isArray(step.facts[braces(path)[0] ?? ""]));
+      return lists ? problems : [...problems, `The path ${path} for "${kind}" has to be one fact that is a list.`];
+    }
+    return names.includes(used.split(/[{*]/)[0] ?? "") ? problems : [...problems, `The look "${used}" for "${kind}" fits no part.`];
+  });
+}
+
+function sentenceOf(kind: string, says: unknown, records: StepRecord[]): string[] {
+  if (typeof says !== "string") return [`"say" has no sentence for "${kind}".`];
+  const problems = says.split(/\s+/).length > 8 ? [`The sentence for "${kind}" has more than eight words.`] : [];
+  const unknown = braces(says).find((name) => name !== "count" && !factsOf(kind, records).has(name));
+  return unknown ? [...problems, `The sentence for "${kind}" uses {${unknown}}, but that step has no such fact.`] : problems;
+}
+
+function factsOf(kind: string, records: StepRecord[]): Set<string> {
+  return new Set(records.flatMap((record) => record.steps.filter((step) => step.kind === kind).flatMap((step) => Object.keys(step.facts))));
 }
 
 /** The names in braces in a piece of text. */
@@ -112,7 +122,8 @@ export function braces(text: string): string[] {
 
 /** The list that gives one part for each entry: from the example, or from the facts of one step. */
 export function entriesFor(source: unknown, record: StepRecord, step?: StepRecord["steps"][number]): Json[] | null {
-  const [where, name, ...rest] = typeof source === "string" ? source.split(".") : [];
+  // "step.facts.birds" means the same as "step.birds"
+  const [where, name, ...rest] = typeof source === "string" ? source.replace("step.facts.", "step.").split(".") : [];
   if (!name || rest.length > 0) return null;
   const from = where === "example" ? (record.example as Facts) : where === "step" ? (step ?? record.steps[0])?.facts : undefined;
   const list = from?.[name];
