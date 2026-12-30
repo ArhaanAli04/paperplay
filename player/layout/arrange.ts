@@ -46,7 +46,7 @@ export function arrange(plan: DrawingPlan, shown: Shown[], sizeName: SizeName): 
     at: (n) => {
       const step = (i: number) => Math.min(Math.max(1, Math.round(n)), shown[i]?.record.steps.length ?? 1) - 1;
       const panels = shown.map(({ name, record }, i): Panel => ({ approach: record.approach, ...tell(plan, record, name, step(i)), ...(words.rooms[i] ?? NOWHERE), ...looking(raised(all[i]?.[step(i)] ?? { shapes: [], labels: [] }, top), looks[i]?.[step(i)]) }));
-      return { width: size.width, height: words.height, stroke: size.stroke, lines: words.lines, panels, names: words.names, ...words.at(step) };
+      return { width: size.width, height: words.height, stroke: size.stroke, lines: words.lines, panels, names: words.names, ...(words.side ? { side: words.side } : {}), ...words.at(step) };
     },
   };
 }
@@ -109,6 +109,8 @@ const NOWHERE: Box = { x: 0, y: 0, width: 0, height: 0 };
 function framesOf(plan: DrawingPlan, record: StepRecord): Frame[] {
   const lists = new Map<string, Json[]>();
   let last: Frame | undefined;
+  // Only words, since a number such as 3 could be a dot by chance
+  const wanted = new Set(names(plan.problem).map((name) => field(record.example, name)).filter((value) => typeof value === "string"));
   return record.steps.map((step, i) => {
     let changed = i === 0;
     for (const { for: from } of plan.parts) {
@@ -119,43 +121,45 @@ function framesOf(plan: DrawingPlan, record: StepRecord): Frame[] {
       lists.set(from, list);
       changed = true;
     }
-    if (changed || !last) last = frameOf(plan, lists);
+    if (changed || !last) last = frameOf(plan, lists, wanted);
     return last;
   });
 }
 
 const TYPES = { dot: "dot", box: "box", bar: "bar", grid: "cell", label: "label", arrow: "pointer" } as const;
 
-function frameOf(plan: DrawingPlan, lists: Map<string, Json[]>): Frame {
+function frameOf(plan: DrawingPlan, lists: Map<string, Json[]>, wanted: Set<string>): Frame {
   const nodes: Node[] = [];
   const links: Link[] = [];
   for (const part of plan.parts) {
     for (const entry of lists.get(part.for) ?? []) {
-      const text = (name: "id" | "from" | "to") => fill(part[name] ?? "", (wanted) => field(entry, wanted)) ?? "";
+      const text = (name: "id" | "from" | "to") => fill(part[name] ?? "", (one) => field(entry, one)) ?? "";
       const id = text("id");
       if (part.type === "line" || part.from !== undefined) links.push({ id, from: text("from"), to: text("to"), head: part.type === "arrow", values: valuesOf(part, entry) });
-      else nodes.push(nodeOf(part, entry, id));
+      else nodes.push(nodeOf(part, entry, id, wanted));
     }
   }
   return { nodes, links };
 }
 
-function nodeOf(part: Part, entry: Json, id: string): Node {
+function nodeOf(part: Part, entry: Json, id: string, wanted: Set<string>): Node {
   const number = (text: string | undefined) => {
     const value = text === undefined ? undefined : field(entry, names(text)[0] ?? "");
     return typeof value === "number" ? value : 0;
   };
+  const key = names(part.id).length === 1 ? show(field(entry, names(part.id)[0] ?? "")) : undefined;
   return {
     id,
     type: part.type === "line" ? "dot" : TYPES[part.type],
     values: valuesOf(part, entry),
     inside: part.inside === undefined ? undefined : fill(part.inside, (name) => field(entry, name)),
-    key: names(part.id).length === 1 ? show(field(entry, names(part.id)[0] ?? "")) : undefined,
+    key,
     text: part.label === undefined ? undefined : part.label.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(entry, name))),
     at: part.x === undefined ? undefined : [number(part.x), number(part.y)],
     amount: number(part.size),
     turn: part.heading === undefined || part.heading === "movement" ? undefined : (number(part.heading) * 180) / Math.PI,
     moves: part.for.startsWith("step."),
+    named: part.type === "dot" && key !== undefined && wanted.has(key),
   };
 }
 
@@ -336,6 +340,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
     named.push(...headings.flat());
     top = end + Math.max(...numbers) + 2 + Math.max(...sentences) + (r < rows.length - 1 ? gap : 0);
   }
+  let rest: Box | undefined;
   if (side > 0) {
     // The column at the side: each approach's name, and under it what it does right now
     let next = start;
@@ -346,6 +351,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
       next = (sentenceTop[i] ?? 0) + high(one.record.steps.map((_, n) => write(sentenceOf(one, n), 0, 0, side, letters.sentence, 400))) + gap * 0.75;
     }
     top = Math.max(top, next);
+    rest = { x: size.width - side, y: tidy(next), width: side, height: tidy(top - next) };
   }
   return {
     problems: [...new Set(problems)],
@@ -353,6 +359,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
     lines: [...first, ...second],
     names: named,
     rooms,
+    side: rest,
     at: (step: (i: number) => number) => ({
       numbers: shown.flatMap((one, i) => write(numberOf(one, step(i)), left(i), numberTop[i] ?? 0, room.width, letters.number, 600)),
       sentences: shown.flatMap((one, i) => write(sentenceOf(one, step(i)), side > 0 ? size.width - side : left(i), sentenceTop[i] ?? 0, side > 0 ? side : room.width, letters.sentence, 400)),

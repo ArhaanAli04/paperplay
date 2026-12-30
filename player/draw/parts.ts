@@ -20,7 +20,7 @@
  */
 import { DOWN, UP } from "../font/measure.ts";
 import { type Label, type Meaning, type Shape, tidy, type Word } from "../layout/shapes.ts";
-import { GROWN } from "../layout/sizes.ts";
+import { GROUND, GROWN } from "../layout/sizes.ts";
 import { type El, el } from "./element.ts";
 import type { Theme } from "./theme.ts";
 
@@ -179,17 +179,19 @@ export function words({ text, x, y, size, weight }: Word, fill: string, attrs: R
 
 /** The name of a part, or a part that is only text. The light edge keeps it readable where it crosses a line. */
 export function drawLabel(label: Label, { theme, stroke }: Brush): El {
-  const { of, colour, stands, fade, x, y, width, size } = label;
+  const { of, colour, stands, named, fade, x, y, width, size } = label;
   const edge = { stroke: theme.room, "stroke-width": tidy(size * 0.28), "stroke-linejoin": "round", "paint-order": "stroke" };
   // The line through a rejected name has no light edge, or it would hide the letters
   const through = (at: number, paint: string) => el("path", { d: `M${tidy(x - 1)} ${tidy(at)} L${tidy(x + width + 1)} ${tidy(at)}`, stroke: paint, "stroke-width": stroke, fill: "none" });
   const off = colour === "rejected";
   const said = { "data-label": of, "data-colour": colour, opacity: seen(fade) };
   if (stands === "inside") return el("g", said, words(label, colour === "result" ? theme.page : off ? theme.soft : theme.ink), off ? through(y - size * 0.34, theme.soft) : undefined);
+  const [aside, above] = GROUND;
+  const ground = { x: tidy(x - aside), y: tidy(y - size * UP - above), width: tidy(width + 2 * aside), height: tidy(size * (UP + DOWN) + 2 * above), rx: 3 };
+  if (named) return el("g", said, el("rect", { ...ground, fill: off ? theme.soft : theme.ink }), words(label, theme.room), off ? through(y - size * 0.34, theme.room) : undefined);
   if (stands === "beside") return el("g", said, words(label, off ? theme.soft : theme.ink, edge), off ? through(y - size * 0.34, theme.soft) : undefined);
 
   const ink = theme.parts[colour];
-  const ground = { x: tidy(x - 4), y: tidy(y - size * UP - 1), width: tidy(width + 8), height: tidy(size * (UP + DOWN) + 2), rx: 3 };
   if (colour === "active") return el("g", said, el("rect", { ...ground, fill: theme.room, stroke: ink, "stroke-width": stroke }), words(label, theme.ink));
   if (colour === "result") return el("g", said, el("rect", { ...ground, fill: ink }), words(label, theme.room));
   const rule = colour === "seen" ? through(y + size * 0.22, ink) : off ? through(y - size * 0.34, ink) : undefined;

@@ -6,7 +6,7 @@
 import { DOWN, UP, widthOf } from "../font/measure.ts";
 import type { Frame, Node } from "./places.ts";
 import { type Box, inside, type Label, lengthIn, meet, type Shape, tidy } from "./shapes.ts";
-import { GROWN, type Size } from "./sizes.ts";
+import { GROUND, GROWN, type Size } from "./sizes.ts";
 
 /** Directions around a part, in degrees: 0 is right, 90 is below. The ones that read best come first. */
 const AROUND = [0, 270, 180, 90, 315, 225, 45, 135, 337.5, 292.5, 202.5, 247.5, 22.5, 67.5, 157.5, 112.5];
@@ -54,7 +54,8 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
     if (node.text === undefined) continue;
     const own = solid.find(({ id }) => id === node.id);
     if (!own) continue;
-    const text = { width: widthOf(node.text, letters, 600), height: letters * (UP + DOWN) };
+    const [aside, above] = node.named ? GROUND : [0, 0];
+    const text = { width: widthOf(node.text, letters, 600) + 2 * aside, height: letters * (UP + DOWN) + 2 * above };
     if (text.width > room.width - 2) return { ok: false, problem: `the label "${node.text}" needs ${Math.ceil(text.width)} pixels, and there are ${Math.floor(room.width - 2)}` };
     const at = ownPlace(node, own.box, text, layout, holders.has(node.id));
     if (at) {
@@ -153,7 +154,8 @@ export function apart(box: Box, { box: part, round }: Pick<Solid, "box" | "round
   return gap - (round ? (part.width / 2) * GROWN : 0);
 }
 
-function labelAt({ id, type }: Node, text: string, box: Box, size: number, open: boolean): Label {
+function labelAt({ id, type, named }: Node, text: string, box: Box, size: number, open: boolean): Label {
   const stands = type === "label" ? "alone" : (type === "box" || type === "cell") && !open ? "inside" : "beside";
-  return { of: id, colour: "waiting", stands, text, x: tidy(box.x), y: tidy(box.y + size * UP), width: tidy(box.width), size, weight: 600 };
+  const [aside, above] = named ? GROUND : [0, 0];
+  return { of: id, colour: "waiting", stands, ...(named ? { named } : {}), text, x: tidy(box.x + aside), y: tidy(box.y + above + size * UP), width: tidy(box.width - 2 * aside), size, weight: 600 };
 }

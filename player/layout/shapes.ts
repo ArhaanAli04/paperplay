@@ -62,6 +62,8 @@ export interface Label extends Word {
   colour: Meaning;
   /** Beside its part, inside it, or alone: then the label is a part itself. */
   stands: "beside" | "inside" | "alone";
+  /** The question names its dot. Then it stands on a ground of its own, so that nobody has to search for it. */
+  named?: true;
   fade?: number;
 }
 
@@ -88,6 +90,8 @@ export interface Picture {
   names: Word[];
   numbers: Word[];
   sentences: Word[];
+  /** On the laptop, what's left of the column at the side. A page may put something there, such as the papers. */
+  side?: Box;
 }
 
 /** Do two boxes lie on each other? With a gap, they also have to stay apart. */

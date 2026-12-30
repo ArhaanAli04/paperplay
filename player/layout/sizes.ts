@@ -73,3 +73,6 @@ export const SIZES: Record<SizeName, Size> = {
     stroke: 2,
   },
 };
+
+/** The ground of a named label reaches this far around its letters: at the sides, and above and below. */
+export const GROUND = [4, 1] as const;

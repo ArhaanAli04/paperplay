@@ -1,0 +1,53 @@
+name: try
+
+# Tries out the screens in real browsers while a day's work isn't finished. A cloud session has no browser, so it needs this.
+# A try answers a question, so it never fails by itself: the result is a warning and stands in the log.
+# It replaces nothing. Before a merge, tests.yml has to be green on the day's branch, with exactly the same tests.
+# Start it with a push to a branch such as try/day12. .github/ask/try.txt may hold words for Playwright, such as: visual --repeat-each=3
+
+on:
+  push:
+    branches: ["try/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    # Six machines, because they aren't equally fast: a test that sits right at its limit shows here
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-packages
+          key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Try the screens
+        run: |
+          read -ra words < .github/ask/try.txt || true
+          if bash scripts/install-browsers.sh && npm run build && npx playwright test "${words[@]}"; then
+            echo "TRY: everything passed"
+          else
+            echo "TRY: something failed"
+            echo "::warning::This try found something that doesn't work yet. The log says what."
+          fi

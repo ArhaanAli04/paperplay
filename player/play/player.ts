@@ -34,6 +34,9 @@ export class Player {
   private waiting: number | undefined;
   private before: number | undefined;
   private told = "";
+  /** How much larger than planned the page shows a canvas. */
+  private scale = 1;
+  private readonly watcher: ResizeObserver | undefined;
 
   constructor(arranged: Extract<Arranged, { ok: true }>, options: Options) {
     this.options = options;
@@ -43,6 +46,16 @@ export class Player {
     const parts = Math.max(...[1, arranged.steps].map((n) => arranged.at(n).panels.reduce((sum, { shapes }) => sum + shapes.length, 0)));
     this.element = parts > MANY ? canvasFor(this.shown) : toPage(this.shown);
     this.show();
+    if (!(this.element instanceof HTMLCanvasElement)) return;
+    // A canvas has as many dots as it is large on the screen, or it would look blurred
+    const width = Number(this.shown.attrs.width);
+    this.watcher = new ResizeObserver(([entry]) => {
+      const scale = (entry?.contentRect.width ?? 0) / width;
+      if (scale === 0 || Math.abs(scale - this.scale) < 0.01) return;
+      this.scale = scale;
+      this.show();
+    });
+    this.watcher.observe(this.element);
   }
 
   play(): void {
@@ -79,6 +92,7 @@ export class Player {
 
   /** Nothing moves any more once the visual has left the page. */
   end(): void {
+    this.watcher?.disconnect();
     if (this.waiting !== undefined) cancelAnimationFrame(this.waiting);
     this.waiting = undefined;
     this.before = undefined;
@@ -102,7 +116,7 @@ export class Player {
   private show(): void {
     const next = draw(this.film.at(this.clock.moment), this.options.theme);
     if (this.element instanceof HTMLCanvasElement) {
-      paint(this.element, next, Math.min(SHARPEST, window.devicePixelRatio));
+      paint(this.element, next, Math.min(SHARPEST, window.devicePixelRatio * this.scale));
       const spoken = String(next.attrs["aria-label"]);
       if (this.element.getAttribute("aria-label") !== spoken) this.element.setAttribute("aria-label", spoken);
     } else change(this.element, this.shown, next);
@@ -117,7 +131,8 @@ export class Player {
 
 function canvasFor({ attrs }: El): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  Object.assign(canvas.style, { width: `${attrs.width}px`, height: `${attrs.height}px`, display: "block" });
+  // Like an SVG, it's as wide as planned, unless the page says otherwise
+  Object.assign(canvas.style, { width: "100%", maxWidth: `var(--widest, ${attrs.width}px)`, display: "block" });
   canvas.setAttribute("role", "img");
   return canvas;
 }

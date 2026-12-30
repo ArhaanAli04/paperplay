@@ -68,7 +68,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Draw sheets of the layouts to look at, as SVG | `node tests/layouts/sheet.ts <folder>` | Day 8 |
 | Draw sheets of the parts and the known concepts to look at, as SVG | `node tests/draw/sheet.ts <folder>` | Day 9 |
 | Save the pictures again after a change that is meant, then look at the difference | `npx vitest run player/draw -u` | Day 9 |
-| Look at every part and play every concept in a browser | `npm run gallery` | Day 10 |
+| Look at every part and play every concept in a browser | `npm run gallery`. `/visual.html?concept=route&count=2` is the real screen | Day 10 |
 | Write every picture of a film, 30 a second, for a video | `node tests/draw/film.ts <concept> <folder>` | Day 11 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
@@ -78,6 +78,8 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 
 - One set of settings at the top covers `app/`, `player/`, `sandbox/`, `worker/`, `trial/` and `tests/`. A new file in any of them is linted, type-checked and tested without a further step.
 - Unit tests lie next to the code as `*.test.ts` or `*.test.tsx`. Screen tests are `tests/screens/*.spec.ts`, and `*.speed.ts` measures speed. Python tests are in `agents/tests/`.
+- A cloud session has no browser. So push work on screens to `try/dayNN` until its log is clean, and only then to the day's branch. The owner gets a mail for every failed run.
+- A test never depends on how fast a machine is. It compares with something on the same machine.
 - A new screen is added to `tests/screens/screens.ts` too, so that its pictures are taken.
 
 ## The workflows on GitHub
@@ -85,6 +87,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | File | Does | Starts |
 | --- | --- | --- |
 | `tests.yml` | Jobs `app`, `agents` and `screens`. All three have to be green before a merge | Every pull request, every push to `develop`, `main` or a `feature/` branch, or by hand |
+| `try.yml` | The same screen tests for unfinished work, on six machines. It never fails, so nobody gets a mail: its log says “TRY: everything passed” or “TRY: something failed”. `.github/ask/try.txt` may hold words for Playwright, and is empty at the end of a day | A push to a branch `try/dayNN` |
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
 | `pictures.yml` | Takes a picture of every screen in both sizes, light and dark, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand |
 | `trial.yml` | Tries out real AI models on the three known concepts and commits the results to `trial/runs/` | Change `.github/ask/trial.json` and push, or by hand. See `live-test.md` |
