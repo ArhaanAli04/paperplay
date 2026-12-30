@@ -7,7 +7,7 @@ import { concepts } from "./concepts/index.ts";
 import { mistakes, plant } from "./mistakes.ts";
 import { type Answer, RunStops, type Question } from "./model.ts";
 import { type Order, Run } from "./run.ts";
-import type { StepRecord } from "./types.ts";
+import type { Facts, StepRecord } from "./types.ts";
 
 const file = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 const saved = (name: string) => file(`../tests/saved-answers/trial/${name}.txt`);
@@ -103,16 +103,40 @@ test("three wrong versions are the end, and code that's missing counts as a try"
   expect(approaches["top-k"]?.tries[2]?.problems?.[0]).toContain("no code block");
 });
 
+const step = (kind: string, facts: Facts) => ({ n: 1, kind, facts, count: 1 });
+const records: StepRecord[] = [
+  {
+    version: 1,
+    approach: "x",
+    example: { places: [{ name: "A", x: 1, y: 2 }], roads: [["A", "B", 3]] },
+    settings: {},
+    steps: [step("check", { place: "A" }), step("finish", { route: ["A", "B"], length: 3 })],
+    result: {},
+  },
+];
+
+test("a drawing plan may only use what is really there", () => {
+  const says = (change: string, to: string) => {
+    const plan = planFrom(saved("plan-route").replace(change, to), ["check", "finish"], records);
+    return plan.ok ? "fine" : plan.problem;
+  };
+  expect(says("", "")).toBe("fine");
+  expect(says('"example.places"', '"places"')).toContain('"places" isn\'t one');
+  expect(says('"{x}"', '"{left}"')).toContain('uses {left}, but the entries of example.places in "x" have no such field');
+  expect(says('"part": "place-{place}"', '"part": "place-{town}"')).toContain("{town}, but that step has no such fact");
+  expect(says('"part": "place-{place}"', '"part": "corner-{place}"')).toContain("fits no part");
+  expect(says('"{route}"', '"{length}"')).toContain("one fact that is a list");
+  expect(says('"x": "{x}", ', "")).toContain('needs "x" and "y"');
+});
+
 test("answers in the wrong shape are turned down with a reason", () => {
   expect(readingFrom('{"problem": "x"}')).toEqual({ ok: false, problem: '"idea" has to be a sentence.' });
   expect(readingFrom("no")).toMatchObject({ ok: false });
   expect(findCode("```js\nfunction method() {}\n```")).toEqual({ ok: true, value: "function method() {}" });
-  const step = (kind: string, facts: Record<string, string>) => ({ n: 1, kind, facts, count: 1 });
-  const steps = [step("check", { place: "A" }), step("finish", { route: "A B" })];
-  const records: StepRecord[] = [{ version: 1, approach: "x", example: {}, settings: {}, steps, result: {} }];
   const plan = (change: string, to: string) => planFrom(saved("plan-route").replace(change, to), ["check", "finish"], records);
   expect(plan('"dot"', '"circle"')).toMatchObject({ problem: expect.stringContaining("doesn't exist") });
   expect(plan('"seen"', '"green"')).toMatchObject({ problem: 'The colour "green" doesn\'t exist.' });
+  expect(plan('"from": "count"', '"from": "length"')).toMatchObject({ problem: expect.stringContaining('"from": "count"') });
   expect(plan("Route found.", "Now it has finally found the very best route.")).toMatchObject({ problem: expect.stringContaining("eight words") });
   expect(plan("Checks {place}.", "Checks {town}.")).toMatchObject({ problem: expect.stringContaining("{town}") });
 });

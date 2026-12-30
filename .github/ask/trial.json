@@ -1,5 +1,5 @@
 {
-  "run": "day04-free-3",
+  "run": "day05-free-2",
   "mode": "trial",
   "provider": "openrouter",
   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",

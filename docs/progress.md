@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 4, Done. Day 5 is next
-- **Finished:** Days 1 to 4
+- **Day:** Day 5 is built and waits for a look. Day 6 is next
+- **Finished:** Days 1 to 5, apart from the owner's look at the pictures
 - **Half done:** nothing
-- **Next step:** Day 5, on `feature/day05-free-run-2`, after midnight UTC because of the free requests. `docs/briefs/day04.md` says what to change first
-- **Waiting for the owner:** nothing
+- **Next step:** Day 6, on `feature/day06-haiku`. The free half comes first: keep the correct code and records in `tests/known-concepts/`. The Haiku half waits for the key and the owner's message
+- **Waiting for the owner:** a look at the three rough pictures from Day 5. For Day 6, `ANTHROPIC_API_KEY` and “run the Haiku tests”
 
 ## Docs to refresh
 
@@ -26,7 +26,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
 | 3 The trial kit | Done | `feature/day03-trial-kit` | `trial/` with the three concepts, their known answers, a small sandbox and the one function for models. `trial.yml` and `live-test.md` | 6 correct methods pass, 15 of 15 planted mistakes caught, 6 of 6 papers readable, 3 live requests | | The key works. `z-ai/glm-5.3:free` was busy both times. If it still is, use `nvidia/nemotron-3-ultra-550b-a55b:free`, which answered at once. Two papers are scans with spelling mistakes in their text |
 | 4 The free model, first run | Done | `feature/day04-free-run-1` | `trial/results.md`, three runs, and a fairer check for the three bird rules | 3 of 3 concepts right, 5 of 6 methods on the first try, 21 requests, $0 | | The model is `nvidia/nemotron-3-ultra-550b-a55b:free`. Code is very good, drawing plans are weak. Change the sample plan before the next run |
-| 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |
+| 5 Second run and rough pictures | Waiting for you | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | A look at the rough pictures | Ask Haiku exactly the same questions. The free half of Day 6 needs nothing from the owner |
 | 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |
 | 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | |
 | 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | |
