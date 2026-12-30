@@ -45,6 +45,9 @@ function parts(): HTMLElement {
   return one;
 }
 
+/** The step of each concept, so that turning the phone doesn't start it again. */
+const steps = new Map<string, string>();
+
 function concept({ title, plan, shown }: Made): HTMLElement {
   const one = section(title);
   const arranged = arrange(plan, shown, size());
@@ -53,12 +56,13 @@ function concept({ title, plan, shown }: Made): HTMLElement {
     return one;
   }
   const [label, slider, told] = [document.createElement("label"), document.createElement("input"), document.createElement("output")];
-  Object.assign(slider, { type: "range", min: "1", max: String(arranged.steps), value: "1" });
+  Object.assign(slider, { type: "range", min: "1", max: String(arranged.steps), value: steps.get(title) ?? "1" });
   slider.setAttribute("aria-label", `Step of ${title}`);
   label.append("Step", slider, told);
   let picture = toPage(draw(arranged.at(1), theme()));
   one.append(label, picture);
   const show = () => {
+    steps.set(title, slider.value);
     told.textContent = `${slider.value} of ${arranged.steps}`;
     const next = toPage(draw(arranged.at(Number(slider.value)), theme()));
     picture.replaceWith(next);
