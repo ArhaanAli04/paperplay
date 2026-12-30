@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 3, Done. Day 4 is next
-- **Finished:** Days 1 to 3
+- **Day:** Day 4, Done. Day 5 is next
+- **Finished:** Days 1 to 4
 - **Half done:** nothing
-- **Next step:** Day 4, on `feature/day04-free-run-1`. The first run is a change to `.github/ask/trial.json`, as `live-test.md` says
+- **Next step:** Day 5, on `feature/day05-free-run-2`, after midnight UTC because of the free requests. `docs/briefs/day04.md` says what to change first
 - **Waiting for the owner:** nothing
 
 ## Docs to refresh
@@ -25,7 +25,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 1 The repository and its memory | Done | `develop` | The plan, the timeline, `CLAUDE.md`, six commands, the safety scan, the day check, and an empty folder for each part | 46 days checked, 6 commands, 0 packages | | `develop` has no checks yet, so “green on `develop`” starts with Day 2's own. Leave `reference/` out of every lint and test. This computer has Node 22 and `.nvmrc` says 26, so GitHub has the last word |
 | 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
 | 3 The trial kit | Done | `feature/day03-trial-kit` | `trial/` with the three concepts, their known answers, a small sandbox and the one function for models. `trial.yml` and `live-test.md` | 6 correct methods pass, 15 of 15 planted mistakes caught, 6 of 6 papers readable, 3 live requests | | The key works. `z-ai/glm-5.3:free` was busy both times. If it still is, use `nvidia/nemotron-3-ultra-550b-a55b:free`, which answered at once. Two papers are scans with spelling mistakes in their text |
-| 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
+| 4 The free model, first run | Done | `feature/day04-free-run-1` | `trial/results.md`, three runs, and a fairer check for the three bird rules | 3 of 3 concepts right, 5 of 6 methods on the first try, 21 requests, $0 | | The model is `nvidia/nemotron-3-ultra-550b-a55b:free`. Code is very good, drawing plans are weak. Change the sample plan before the next run |
 | 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |
 | 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |
 | 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | |

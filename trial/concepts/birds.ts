@@ -161,20 +161,29 @@ class ReynoldsRules {
     const { avoid, match, centre } = value as unknown as { avoid: Vector; match: Vector; centre: Vector };
     const group = others.filter((other) => other.id !== before.id && other.distance <= this.settings.near);
     const close = group.filter((other) => other.distance < this.settings.tooClose);
-    const mean = (of: (one: Seen) => number) => (group.length ? group.reduce((sum, one) => sum + of(one), 0) / group.length : 0);
+    // The paper lets nearer birds count more, without one fixed formula. So any average is fine, as long as each bird
+    // that counts pulls the right way.
     const away = close.map(({ offset: [x, y] }): Vector => [-x, -y]);
-    const pace: Vector = [mean((one) => one.vx) - before.vx, mean((one) => one.vy) - before.vy];
-    const middle: Vector = [mean((one) => one.offset[0]), mean((one) => one.offset[1])];
+    const pace = group.map((other): Vector => [other.vx - before.vx, other.vy - before.vy]);
+    const middle = group.map((other) => other.offset);
 
     const rules = [
       { name: "avoid" as const, push: avoid, towards: away, says: "away from the birds that are too close" },
-      { name: "match" as const, push: match, towards: group.length ? [pace] : [], says: "towards the average speed and direction of the birds near it" },
-      { name: "centre" as const, push: centre, towards: [middle], says: "towards the middle of the birds near it" },
+      { name: "match" as const, push: match, towards: pace, says: "the way that brings its speed closer to the average of the birds near it, so it depends on the difference to its own speed" },
+      { name: "centre" as const, push: centre, towards: middle, says: "towards the middle of the birds near it" },
     ];
+    // In the paper, an earlier rule may use up all the strength, so a later one may add nothing. The first one can't.
+    let first = true;
     for (const { name, push, towards, says } of rules) {
       const real = towards.filter((one) => Math.hypot(...one) > TINY);
       if (real.length > 0) this.could[name]++;
-      if (Math.hypot(...push) < TINY) continue;
+      if (Math.hypot(...push) < TINY) {
+        // Several birds can cancel each other out. A single one can't
+        if (first && real.length === 1) return `"${name}" is [0, 0], but there is a bird that it has to react to. The way to it may lead across an edge.`;
+        first &&= real.length === 0;
+        continue;
+      }
+      first = false;
       this.did[name]++;
       if (!between(push, real)) return `"${name}" is ${show(push)}, but it has to point ${says}, or be [0, 0] if there are none.`;
     }

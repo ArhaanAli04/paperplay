@@ -1,0 +1,133 @@
+{
+  "run": "day04-free-3",
+  "provider": "openrouter",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "approaches": {
+    "reynolds": {
+      "tries": [
+        {
+          "file": "birds/reynolds-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate the coordinated motion of a flock of birds (or herd, school) without a leader, using only local rules for each individual.",
+        "idea": "Each bird steers based on three urges — avoid crowding neighbors, match their speed and direction, and move toward the center of nearby birds — with the urges applied in strict priority order so that safety overrides alignment and cohesion.",
+        "steps": [
+          "Initialize each boid with a random position, heading, and velocity within given bounds; set its maximum speed, maximum acceleration (as fraction of max speed), and behavior strengths (collision avoidance, velocity matching, flock centering).",
+          "Repeat each simulation frame: for every boid, do the following.",
+          "Find neighbors: collect all other boids whose distance from this boid is less than the neighborhood radius; weight each neighbor's influence by an inverse exponential of distance (typically inverse square or cube).",
+          "Compute three acceleration requests (each a 3D vector, later truncated to unit length):",
+          "  1. Collision Avoidance: for each neighbor, add a vector pointing away from that neighbor, scaled by the distance weight; sum all such vectors.",
+          "  2. Velocity Matching: compute the average velocity vector of all neighbors; the request is the difference between that average and the boid's own velocity.",
+          "  3. Flock Centering: compute the centroid (average position) of all neighbors; the request points from the boid toward that centroid.",
+          "Multiply each request by its behavior's strength parameter (0–1).",
+          "Truncate each request vector to magnitude ≤ 1.",
+          "Arbitrate requests in fixed priority order (Collision Avoidance > Velocity Matching > Flock Centering): initialize an accumulator vector and a magnitude sum to zero; for each request in order, if adding its magnitude would exceed the boid's maximum acceleration, scale that request down so the total magnitude exactly equals the maximum, add it, and stop; otherwise add the full request and continue.",
+          "Apply the resulting acceleration to the boid's flight model: update velocity by adding acceleration, clamp speed between minimum and maximum, then update orientation by rotating the local forward axis toward the velocity direction (pitch and yaw), and bank the local up axis to align with the lateral acceleration (gravity + centripetal).",
+          "Update position by moving forward along the new orientation by speed × time-step."
+        ],
+        "stops": "The simulation runs for a specified number of frames or until a scripted end condition (e.g., migratory goal reached, time limit).",
+        "result": "A sequence of positions and orientations for every boid at each frame, producing the animated flock motion.",
+        "unclear": [
+          "Exact mathematical formula for the distance weight (paper says inverse exponential with radius and exponent parameters, and mentions inverse square/cube but does not fix the function).",
+          "Precise computation of the collision avoidance vector (sum of normalized offset vectors? weighted by inverse distance squared?).",
+          "How velocity matching request is scaled before truncation (difference of velocities? normalized?).",
+          "Whether flock centering uses the centroid of neighbor positions or the centroid of neighbor positions relative to the boid.",
+          "Values for parameters: neighborhood radius, exponent, behavior strengths, max speed, max acceleration, min speed, gravity vector, time-step.",
+          "How the migratory urge (global target) is blended with the three flocking behaviors.",
+          "Details of the steer-to-avoid obstacle avoidance (silhouette edge detection, radial vector computation)."
+        ],
+        "quotes": [
+          "Stated briefly as rules, and in order of decreasing precedence, the behaviors that lead to simulated flocking are: 1. Collision Avoidance: avoid collisions with nearby flockmates 2. Velocity Matching: attempt to match velocity with nearby flockmates 3. Flock Centering: attempt",
+          "The acceleration requests are considered in priority order and added into an accumulator... This process continues until the sum of the accumulated magnitudes gets larger than the maximum acceleration value... The last acceleration request is trimmed back to compensate for"
+        ]
+      },
+      "realQuotes": 1
+    },
+    "vicsek": {
+      "tries": [
+        {
+          "file": "birds/vicsek-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate how self-driven particles spontaneously form ordered flocks without a leader by aligning with neighbors under noise.",
+        "idea": "Each particle moves at constant speed and repeatedly adopts the average heading of all particles within a fixed radius, then adds a small random turn.",
+        "steps": [
+          "1. Choose system size L, number of particles N, density ρ = N/L², interaction radius r = 1, speed v = 0.03, time step Δt = 1, noise amplitude η, and total time steps T.",
+          "2. Initialize each particle i with random position x_i(0) uniformly in [0, L)×[0, L) (periodic boundaries) and random direction θ_i(0) uniformly in [0, 2π). Set velocity v_i(0) = v (cos θ_i(0), sin θ_i(0)).",
+          "3. For t = 0 to T-1 do:",
+          "   a. For each particle i, find all particles j (including i) whose distance |x_i(t) - x_j(t)| ≤ r under periodic boundary conditions.",
+          "   b. Compute the average direction ⟨θ(t)⟩_r for particle i as the angle of the vector sum: ⟨θ(t)⟩_r = atan2( Σ sin θ_j(t), Σ cos θ_j(t) ) over those neighbors.",
+          "   c. Draw a random perturbation Δθ_i uniformly from [-η/2, η/2].",
+          "   d. Update direction: θ_i(t+1) = ⟨θ(t)⟩_r + Δθ_i.",
+          "   e. Update velocity: v_i(t+1) = v (cos θ_i(t+1), sin θ_i(t+1)).",
+          "   f. Update position: x_i(t+1) = x_i(t) + v_i(t+1) Δt, applying periodic boundaries.",
+          "4. After the loop, compute the global order parameter v_a = |(1/(Nv)) Σ v_i(T)|.",
+          "5. Optionally record trajectories, velocity fields, or v_a over time."
+        ],
+        "stops": "After completing the specified number of time steps T, or when v_a reaches a steady state (not specified in paper).",
+        "result": "Time series of particle positions and velocities, and the global order parameter v_a indicating degree of flocking (0 = disordered, 1 = fully ordered).",
+        "unclear": [
+          "Exact value of total time steps T or convergence criterion for steady state.",
+          "How to handle the atan2 branch cut when averaging angles (paper uses arctan of ratio, but atan2 is standard).",
+          "Whether the random perturbation is drawn per particle per step (implied) or once globally.",
+          "How to compute distance under periodic boundaries efficiently (minimum image convention).",
+          "Whether the neighborhood includes the particle itself (paper says 'including particle i').",
+          "Initial transient discard time before measuring v_a."
+        ],
+        "quotes": [
+          "the only rule of the model is: at each time step a given particle driven with a constant absolute velocity assumes the average direction of motion of the particles in its neighborhood of radius r with some random perturbation added",
+          "θ(t + 1) = ⟨θ(t)⟩_r + Δθ, where ⟨θ(t)⟩_r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle. The average direction was given by the angle"
+        ]
+      },
+      "realQuotes": 2
+    }
+  },
+  "plans": {
+    "birds": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "bird-{id}",
+            "for": "birds",
+            "type": "arrow",
+            "x": "{x}",
+            "y": "{y}",
+            "angle": "{angle}",
+            "size": 5,
+            "label": ""
+          }
+        ],
+        "layout": {
+          "type": "free"
+        },
+        "looks": {
+          "move": [
+            {
+              "part": "bird-*",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "part": "bird-*",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "move": "Birds fly as one flock.",
+          "finish": "Flock aligned."
+        },
+        "number": {
+          "from": "count",
+          "label": "alignment score"
+        }
+      }
+    }
+  }
+}

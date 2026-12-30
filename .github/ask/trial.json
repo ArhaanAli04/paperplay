@@ -1,8 +1,9 @@
 {
-  "run": "day03-key-2",
-  "mode": "hello",
+  "run": "day04-free-3",
+  "mode": "trial",
   "provider": "openrouter",
   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "concepts": ["birds"],
   "dailyLimit": 45,
   "paidUpToUsd": 0
 }
