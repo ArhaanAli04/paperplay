@@ -85,6 +85,7 @@ There is no code yet. `app/`, `player/`, `sandbox/`, `worker/`, `agents/` and `t
 - `tests/screens/home.spec.ts`
 - `.github/workflows/`: `tests.yml`, `lock.yml`, `pictures.yml`
 - `scripts/check_workflows.py`: every Action pinned, no job without its own access rules
+- `scripts/save-to-branch.sh`: commits what a workflow made to the day's branch
 
 **New packages**
 
@@ -120,3 +121,41 @@ There is no code yet. `app/`, `player/`, `sandbox/`, `worker/`, `agents/` and `t
 
 - This computer can't download browsers, so the screen tests run only on GitHub.
 - Branch protection may need the owner.
+
+## Outcome
+
+Everything in the scope is built, apart from one part that only the owner can do: switching on branch protection. A session is refused there. The rules are ready in `.github/branch-protection.json`, and GitHub can import that file.
+
+**Checks**
+
+| Step | Result | Note |
+| --- | --- | --- |
+| TypeScript: lint, types, unit test, build | pass | Here and on GitHub |
+| Python: lint, form, types, test | pass | Here and on GitHub |
+| Screen tests | pass, on GitHub | 4 in WebKit as a phone, 4 in Chromium as a laptop |
+| Workflow rules | pass | 3 workflows, every Action pinned |
+| Safety scan | pass | |
+| Planted mistakes | all caught | The linter found all 5 in a bad component: a hook inside an if, `any`, a forgotten promise, a picture without a description, `console.log`. The workflow check found all 7 in a bad workflow |
+
+**What each job took on GitHub:** app about 18 seconds, agents about 15, screens about 85 the first time and 57 with the browsers saved.
+
+**What was seen working on GitHub**
+
+- `lock.yml` made both lock files from the package lists alone, and committed them.
+- `pictures.yml` committed four pictures. They're in `docs/pictures/day02/`: the name in the middle, readable in light and dark, at both sizes.
+- The first push had no lock files, so its tests were red. The log of the failed job could be read, and the next push was green.
+- A workflow could be started by hand on the day's branch.
+- Downloading a workflow's file was refused, so pictures and reports have to come through the branch.
+
+**What a person sees**
+
+| Change | Screen | What they see |
+| --- | --- | --- |
+| The first page | Home, phone and laptop, light and dark | The name PaperPlay in the middle |
+| `GET /health` | none, backend only | |
+
+**Numbers:** 57 npm packages installed on this computer, 1 unit test, 1 Python test, 8 screen tests. The app is 68 KB when sent, nearly all of it React.
+
+**Changed from the plan above:** nothing. The subagents weren't needed, as decided.
+
+**Not covered:** a blocked merge with protection on. That's checked as soon as the owner has imported the rules, and the result is added here.

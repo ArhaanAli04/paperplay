@@ -44,3 +44,6 @@ Thumbs.db
 .vscode/
 .claude/settings.local.json
 .claude/worktrees/
+
+# Pictures before a workflow saves them
+/out/
