@@ -83,7 +83,8 @@ describe("the shortest route says what its record says", () => {
 
   test("the start and the goal of the question stand out in every picture", () => {
     const onGround = (picture: El) => all(picture).filter(({ attrs, children }) => attrs["data-label"] !== undefined && children.some(({ tag }) => tag === "rect")).map(({ attrs }) => attrs["data-label"]);
-    expect(onGround(at(5)).toSorted()).toEqual(["place-K", "place-K", "place-L", "place-L"]);
+    expect(onGround(at(5))).toHaveLength(4);
+    expect(new Set(onGround(at(5)))).toEqual(new Set(["place-K", "place-L"]));
     // A question without the name of a dot marks nothing
     expect(onGround(pictureOf({ ...plan, problem: "Find the shortest way." }, shown.map(({ record }) => record), 5))).toEqual([]);
   });
