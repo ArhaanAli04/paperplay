@@ -80,7 +80,7 @@ Everything in the scope is built. The results are in `trial/results.md`.
 | Requests | 19, $0. The day's count is 41 of 50 |
 | Tests | 45 in TypeScript, of which 4 are for the pictures |
 
-**Waits for the owner:** a look at the three sheets. Does each one make sense? It can wait until the decision on Day 6.
+**The owner's look:** the shortest route was understood. For the other two, the first question was what they are and what they're for. There's no verdict of the owner's own on them: next word is noted as clear and the birds as not clear, and the owner didn't object. `trial/results.md` has more.
 
 **For Day 6:**
 - Haiku gets exactly the same questions as today, with the new drawing question.
@@ -90,6 +90,8 @@ Everything in the scope is built. The results are in `trial/results.md`.
 - A drawing plan needs: a path to mark, a list from the example or from each step, and a direction for things that move.
 - "active" that turns into "seen" by itself works well and keeps plans short.
 - The number needs a word for one and a word for many, or the app says "1 places checked".
+
+**For Days 7 and 27:** a sheet doesn't explain itself. The drawing plan needs one plain line that says what the problem is, and what the shapes stand for.
 
 **For Day 27, the Artist:** show which names exist, use a sample whose end marks only the result, and name every mistake at once.
 

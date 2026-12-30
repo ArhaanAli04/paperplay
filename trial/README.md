@@ -1,6 +1,6 @@
 # trial
 
-The early trial: can a free AI model get a concept right? Three concepts with known answers go through a free model and then Claude Haiku, before weeks of work depend on the answer. Used on Days 3 to 6. What's worth keeping moves to `tests/known-concepts/` on Day 6.
+The early trial: can a free AI model get a concept right? Three concepts with known answers go through a free model and then Claude Haiku, before weeks of work depend on the answer. Used on Days 3 to 6. The correct code and records are kept in `tests/known-concepts/`.
 
 **How a run goes**
 
@@ -25,5 +25,6 @@ The early trial: can a free AI model get a concept right? Three concepts with kn
 | `run.ts`, `cli.ts` | One run with its saved place, and the command that the workflow calls |
 | `runs/` | What came out of real runs. Beside each version of the code, `<method>-<try>.test.json` says what the tests found |
 | `results.md` | What the runs showed, in plain words |
+| `compare.ts`, `comparison.md` | One table for all models, written from the saved runs. `node trial/compare.ts` brings it up to date |
 
 `.claude/commands/live-test.md` says how to start one.

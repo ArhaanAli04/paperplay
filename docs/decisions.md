@@ -20,3 +20,5 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 4 | What if our own check was wrong? | Correct it, judge the saved answers again, ask again from the start, and show both results | |
 | 2026-12-30 | 5 | May the second run be on the same day? | Yes. The timeline's reason was the free requests, and a run needs only 16 to 20. The owner said to start | |
 | 2026-12-30 | 5 | How exact are the rough pictures? | They show only what the model's drawing plan says, also when that looks weak, because that's what the trial has to find out | |
+| 2026-12-30 | 6 | Which correct code do later days use? | The free model's own, all six from its second run. The hand-made versions stay in `trial/hand/` | `tests/known-concepts/` |
+| 2026-12-30 | 6 | What counts in the comparison? | Every first try, also when our own check was changed afterwards. So 10 of 12, not 11 | `COMPARED` in `trial/compare.ts` |

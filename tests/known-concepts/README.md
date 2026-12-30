@@ -1,0 +1,25 @@
+# known-concepts
+
+Concepts whose right answer is known. Every later part of the build is tested against them: the drawing on Days 7 to 14, the sandbox on Days 15 and 16, and the Checker on Days 17 to 20.
+
+| File in each folder | Holds |
+| --- | --- |
+| `about.json` | The concept, what a right answer looks like, each approach with its paper, and where its code came from |
+| `<approach>.js` | A correct method. It takes an example and records its steps |
+| `<approach>.record.json` | What that code recorded for the example that people see |
+
+**Where they come from.** All six methods were written by a free AI model on Day 5, from the papers. They passed every check in `trial/`, and were read by hand. `trial/hand/` has correct versions of the same methods written without a model.
+
+**They're AI-written code.** Only run them in the sandbox, like any other.
+
+**What to expect from each**
+
+| Concept | Worth knowing |
+| --- | --- |
+| `route` | 14 places. Dijkstra checks 9 of them and A* checks 5, and both find the same route |
+| `next-word` | 9 words. Top-k keeps 3 and nucleus keeps 6. Both happen to pick the same word |
+| `birds` | 24 birds, 40 moves. Everything moves in every step, so these are the largest records, up to 200 KB. The flock that follows three rules reaches 71 percent at most and ends at 54. The other one reaches 95. No approach is the winner |
+
+`tests/unit/known-concepts.test.ts` runs each method again and compares it with its record. If you change a check or the sandbox, that test says whether these still hold.
+
+Six more concepts from part 8 of `PLAN.md` join on the days that need them.
