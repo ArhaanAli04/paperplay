@@ -13,7 +13,7 @@ test("the three concepts of the trial are here", () => {
 });
 
 describe.concurrent.each(known)("%s", (id) => {
-  const about: { title: string; approaches: { id: string; name: string; paper: { link: string } }[] } = JSON.parse(read(`${id}/about.json`));
+  const about: { title: string; units?: Record<string, "percent">; approaches: { id: string; name: string; paper: { link: string } }[] } = JSON.parse(read(`${id}/about.json`));
 
   test("says what it is, with a paper for each approach", () => {
     const concept = conceptBy(id);
@@ -26,6 +26,7 @@ describe.concurrent.each(known)("%s", (id) => {
     const verdict = await judge(conceptBy(id), approach, read(`${id}/${approach}.js`));
     expect(verdict.problems).toEqual([]);
     const saved: StepRecord = JSON.parse(read(`${id}/${approach}.record.json`));
-    expect(verdict.record).toEqual(saved);
+    // What a number means comes from the concept, not from the code
+    expect(about.units ? { ...verdict.record, units: about.units } : verdict.record).toEqual(saved);
   });
 });

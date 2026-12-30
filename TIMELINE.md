@@ -319,6 +319,8 @@ Focus: find out whether a free AI model can get a concept right, before weeks of
 
 A mixed result is likely, such as good code but poor drawing descriptions. Then each job gets the cheapest model that did it well, and the table on Day 18 is filled in from that.
 
+**The result, on Dec 30, 2026:** free models do well. You kept the plan: free models do every job first, and Haiku is the backup. So nothing changes in the days after.
+
 ## Phase 3: Player (Days 7–14)
 
 Focus: the one piece of drawing code that turns any step record into a clear moving picture, on a phone and a laptop. No AI is used in this phase, so none of its days wait for free requests.

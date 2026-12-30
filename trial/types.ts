@@ -14,6 +14,7 @@ export interface StepRecord {
   approach: string;
   example: Json;
   settings: Json;
+  units?: Record<string, "percent">;
   steps: Step[];
   result: Json;
 }
