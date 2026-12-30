@@ -1,0 +1,55 @@
+[
+  {
+    "id": "dijkstra-1959",
+    "title": "A Note on Two Problems in Connexion with Graphs",
+    "authors": "E. W. Dijkstra",
+    "year": 1959,
+    "files": ["https://jmvidal.cse.sc.edu/library/dijkstra59a.pdf"],
+    "says": ["path", "nodes P and Q", "branch"]
+  },
+  {
+    "id": "hart-1968",
+    "title": "A Formal Basis for the Heuristic Determination of Minimum Cost Paths",
+    "authors": "P. E. Hart, N. J. Nilsson and B. Raphael",
+    "year": 1968,
+    "files": [
+      "https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf"
+    ],
+    "says": ["Search Algorithm", "open", "closed", "optimal path"]
+  },
+  {
+    "id": "fan-2018",
+    "title": "Hierarchical Neural Story Generation",
+    "authors": "A. Fan, M. Lewis and Y. Dauphin",
+    "year": 2018,
+    "files": ["https://arxiv.org/pdf/1805.04833"],
+    "says": ["top-k", "most likely", "story"]
+  },
+  {
+    "id": "holtzman-2019",
+    "title": "The Curious Case of Neural Text Degeneration",
+    "authors": "A. Holtzman, J. Buys, L. Du, M. Forbes and Y. Choi",
+    "year": 2019,
+    "files": ["https://arxiv.org/pdf/1904.09751"],
+    "says": ["Nucleus Sampling", "smallest set", "probability mass"]
+  },
+  {
+    "id": "reynolds-1987",
+    "title": "Flocks, Herds, and Schools: A Distributed Behavioral Model",
+    "authors": "C. W. Reynolds",
+    "year": 1987,
+    "files": [
+      "https://www.cs.princeton.edu/courses/archive/spr01/cs598b/papers/reynolds87.pdf",
+      "https://cedric.cnam.fr/~cubaud/PROCEDURAL/reynoldsSIGGRAPH87.pdf"
+    ],
+    "says": ["Collision Avoidance", "Velocity Matching", "Flock Centering"]
+  },
+  {
+    "id": "vicsek-1995",
+    "title": "Novel type of phase transition in a system of self-driven particles",
+    "authors": "T. Vicsek, A. Czirok, E. Ben-Jacob, I. Cohen and O. Shochet",
+    "year": 1995,
+    "files": ["https://arxiv.org/pdf/cond-mat/0611743"],
+    "says": ["average direction", "random", "interaction radius"]
+  }
+]

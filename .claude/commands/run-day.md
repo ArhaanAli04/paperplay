@@ -86,7 +86,7 @@ With `ask`, stop here: sum up the brief in 5 to 10 lines, list the decisions, an
    | Workflow or container file | read it as YAML, and check it with the tool that's here |
    | Prompt or AI request | its tests with saved answers |
 
-   If a package list changed, make the lock files here and commit them together: `npm install --package-lock-only --ignore-scripts`, and `uv lock` in `agents/`. If that's refused, `lock.yml` makes them.
+   If a package list changed, make the lock files here and commit them together: `npm install --package-lock-only --ignore-scripts`, and `uv lock` in `agents/`. Use the Node version in `.nvmrc`, or `lock.yml` tidies the file with a commit of its own. If that's refused, `lock.yml` makes them.
 
    Don't push what is sure to fail, because GitHub mails the owner for every failed run.
 

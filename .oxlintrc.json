@@ -12,7 +12,12 @@
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     "import/no-cycle": "error",
     "no-console": "error",
+    "no-await-in-loop": "off",
     "no-warning-comments": "error"
   },
-  "ignorePatterns": ["reference/**", "**/dist/**", "**/node_modules/**"]
+  "overrides": [
+    { "files": ["trial/**"], "rules": { "typescript/no-unsafe-type-assertion": "off" } },
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "unicorn/consistent-function-scoping": "off" } }
+  ],
+  "ignorePatterns": ["reference/**", "trial/hand/**", "trial/runs/**", "**/dist/**", "**/node_modules/**"]
 }
