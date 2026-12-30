@@ -1,0 +1,46 @@
+# Keys and settings: only .env.example goes in
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# TypeScript
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+.wrangler/
+
+# Test output that isn't saved on purpose
+playwright-report/
+test-results/
+
+# Local data and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Papers are linked, never stored. The only PDFs are made-up ones for tests
+*.pdf
+!tests/**/*.pdf
+
+# Computer and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
+.claude/worktrees/

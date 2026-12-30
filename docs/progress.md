@@ -1,0 +1,71 @@
+# Progress
+
+Every session reads this right after `CLAUDE.md` and keeps it true.
+
+## Where things stand
+
+- **Day:** 1, In progress
+- **Branch:** `develop`
+- **Finished:** 
+- **Half done:** 
+- **Next step:** 
+- **Waiting for the owner:** 
+
+## Docs to refresh
+
+Changes made here that the owner's own copies of the plan and the timeline don't have yet. A session that the owner started brings them up to date, then clears the list.
+
+None.
+
+## All days
+
+Status is one of: Not started, In progress, Waiting for you, Waiting for requests, Done. What each one means is in `TIMELINE.md`, under “How every day runs”.
+
+| Day | Status | Branch | What changed | Numbers | Waits for the owner | Note for the next day |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 The repository and its memory | In progress | `develop` | | | | |
+| 2 Tests that run on every change | Not started | `feature/day02-tests` | | | Branch protection for `main` and `develop`, if a session can't switch it on | |
+| 3 The trial kit | Not started | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
+| 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
+| 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |
+| 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |
+| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | |
+| 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | |
+| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | |
+| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | |
+| 11 Movement | Not started | `feature/day11-movement` | | |  | |
+| 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | |
+| 13 The server on Render, and the memory test | Not started | `feature/day13-render` | | | Cloudflare and Render accounts, with their keys | |
+| 14 The app goes live, release v0.2.0 | Not started | `feature/day14-app-live` | | | A try on phone and laptop, the release | |
+| 15 The sandbox on the server | Not started | `feature/day15-sandbox-server` | | |  | |
+| 16 The same sandbox on the phone and laptop | Not started | `feature/day16-sandbox-browser` | | |  | |
+| 17 The Checker’s tools | Not started | `feature/day17-check-tools` | | |  | |
+| 18 The one place that talks to AI models | Not started | `feature/day18-model-client` | | |  | |
+| 19 The Checker agent | Not started | `feature/day19-checker` | | |  | |
+| 20 Planted bugs and settings, release v0.3.0 | Not started | `feature/day20-planted-bugs` | | | The release | |
+| 21 The database | Not started | `feature/day21-database` | | | Neon, Langfuse and OpenAlex accounts, with their keys | |
+| 22 Login, for you only | Not started | `feature/day22-login` | | |  | |
+| 23 The run: from start to finish with stand-in agents | Not started | `feature/day23-run-engine` | | |  | |
+| 24 The Builders | Not started | `feature/day24-builders` | | |  | |
+| 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | |
+| 26 What it costs, and the switch | Not started | `feature/day26-cost-and-switch` | | |  | |
+| 27 The Artist | Not started | `feature/day27-artist` | | |  | |
+| 28 The Reviewer, part one: plain checks | Not started | `feature/day28-reviewer-checks` | | |  | |
+| 29 The Reviewer, part two: an AI looks | Not started | `feature/day29-reviewer-looks` | | |  | |
+| 30 Saving and opening visuals | Not started | `feature/day30-saved-visuals` | | |  | |
+| 31 Three concepts, all by AI, release v0.4.0 | Not started | `feature/day31-phase5-live` | | | First sign-in, a look at three visuals, “run the Haiku tests”, the release | |
+| 32 Searching for papers | Not started | `feature/day32-paper-search` | | |  | |
+| 33 Reading papers safely | Not started | `feature/day33-paper-reading` | | |  | |
+| 34 The Finder | Not started | `feature/day34-finder` | | |  | |
+| 35 The Decider, and “can’t draw this” | Not started | `feature/day35-decider` | | |  | |
+| 36 Your check, and the whole run joined up | Not started | `feature/day36-your-check` | | |  | |
+| 37 The Compare button | Not started | `feature/day37-compare` | | |  | |
+| 38 Any concept, for real, release v0.5.0 | Not started | `feature/day38-phase6-live` | | | Two or three concepts to try, the release | |
+| 39 Uploading a paper | Not started | `feature/day39-pdf-upload` | | |  | |
+| 40 Your own example: lists, words and numbers | Not started | `feature/day40-own-example-1` | | |  | |
+| 41 Your own example: maps, and settings that change the winner | Not started | `feature/day41-own-example-2` | | |  | |
+| 42 Every way it can go wrong | Not started | `feature/day42-states` | | |  | |
+| 43 All nine known concepts, with real AI | Not started | `feature/day43-nine-concepts` | | |  | |
+| 44 Safety and comfort | Not started | `feature/day44-safety-review` | | |  | |
+| 45 Ready for later, and written down, release v0.9.0 | Not started | `feature/day45-docs-and-later` | | | The release, then a week of use | |
+| 46 What the week showed, release v1.0.0 | Not started | `feature/day46-week-fixes` | | | The list from the week, the release | |

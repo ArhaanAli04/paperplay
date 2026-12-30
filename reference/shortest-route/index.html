@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Methods side by side</title>
+<meta name="claude:search" content="Two maps of the same small town sit side by side. Press Play and two methods look for the shortest way from home to college at the same time, one spreading in every direction and one heading toward college. Orange streets show where each has looked and a blue line shows the route. A visual comparison of two pathfinding algorithms, Dijkstra and A*, on a new map each time.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12181b);--ink:light-dark(#15201f,#eef3f1);--soft:light-dark(#53615f,#a9b7b3);--line:light-dark(#d9dfdd,#2d383b);
+--land:light-dark(#e4e2da,#232d31);--st:light-dark(#ffffff,#46545a);--water:light-dark(#a8d4ee,#1b4a68);--park:light-dark(#c3e2b2,#29492f);
+--seen:light-dark(#f08a1d,#ff9f3a);--way:light-dark(#1546d8,#8fc0ff);--seent:light-dark(#a85200,#ffb468);--wayt:light-dark(#1546d8,#8fc0ff);--case:light-dark(#ffffff,#12181b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:18px 16px 40px}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(27px,6vw,40px);margin-bottom:14px}
+h2{font-size:18px;line-height:1.2}
+p{margin:0}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.maps small{display:block;font-size:13px;color:var(--soft);margin:2px 0 6px}
+svg{display:block;width:100%;height:auto;border-radius:10px;background:var(--land)}
+.st{stroke:var(--st);stroke-width:5;stroke-linecap:round}
+.see{stroke:var(--seen);stroke-width:5.6;stroke-linecap:round;opacity:0}
+.see.on{opacity:1}
+.halo{fill:none;stroke:var(--case);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.way{fill:none;stroke:var(--way);stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round}
+.tag rect{fill:var(--ink)}.tag text{fill:var(--bg);font:600 18px Inter,system-ui,sans-serif;text-anchor:middle}
+.pin{fill:var(--ink);stroke:var(--bg);stroke-width:2.5}
+.n{font-size:15px;margin-top:6px;color:var(--seent);font-variant-numeric:tabular-nums}
+.n b{font-size:24px;font-weight:600}
+.btns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;margin:10px 0 12px}
+button{font:600 17px Inter,system-ui,sans-serif;min-height:50px;border-radius:10px;cursor:pointer;padding:8px 18px;color:var(--ink);background:none;border:1.5px solid var(--ink)}
+#play{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--seen);outline-offset:2px}
+#say{font-size:17px;line-height:1.45;min-height:75px}
+.o{color:var(--seent);font-weight:600}.b{color:var(--wayt);font-weight:600}
+.how{border-top:1px solid var(--line);margin-top:20px;padding-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.how p{margin:4px 0 6px}.how a{color:var(--ink);text-underline-offset:3px;font-size:14px;display:inline-block;padding:6px 0}
+.foot{font-size:14px;color:var(--soft);margin-top:20px}
+</style>
+</head>
+<body><main>
+<h1>Two ways to find the shortest route</h1>
+<div class="maps">
+<div><h2>Looks in every direction</h2><small>Dijkstra’s method, 1959</small><div id="m0"></div><p class="n"><b id="n0">0</b> corners checked</p></div>
+<div><h2>Heads toward college first</h2><small>A* method, 1968</small><div id="m1"></div><p class="n"><b id="n1">0</b> corners checked</p></div>
+</div>
+<div class="btns"><button id="play">Play</button><button id="fresh">New map</button></div>
+<p id="say" aria-live="polite"></p>
+<div class="how">
+<div><h2>How the left side decides</h2><p>It always checks the next corner closest to home, whichever way that leads.</p><a href="https://jmvidal.cse.sc.edu/library/dijkstra59a.pdf">Read Dijkstra’s paper</a></div>
+<div><h2>How the right side decides</h2><p>It also looks at how far each corner is from college, so it tries the most promising ones first.</p><a href="https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf">Read the A* paper</a></div>
+</div>
+<p class="foot">This sample shows one problem on made-up maps. Both methods really run on each map.</p>
+</main>
+<script>
+{
+/*ENGINE*/
+const C=11,R=16,GAP=20,VW=(C-1)*GAP+28,VH=(R-1)*GAP+28;
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// A small town: a bent street grid with a lake, some missing streets and a few diagonal ones.
+const town=seed=>{
+ const r=rng(seed),P=[],E=[],id=(c,y)=>y*C+c;
+ for(let y=0;y<R;y++)for(let c=0;c<C;c++)P.push([14+c*GAP+(r()-.5)*8,14+y*GAP+(r()-.5)*8]);
+ const home=id(3+Math.floor(r()*5),11+Math.floor(r()*2)),goal=id(1+Math.floor(r()*9),2);
+ const lake={c:1+r()*8,y:5+r()*3,a:1.1+r()*.8,b:.9+r()*.6};
+ const wet=i=>{const c=i%C,y=Math.floor(i/C);return((c-lake.c)/lake.a)**2+((y-lake.y)/lake.b)**2<1};
+ for(let y=0;y<R;y++)for(let c=0;c<C;c++){
+  const a=id(c,y),add=(b,keep)=>{if(!wet(a)&&!wet(b)&&r()<keep)E.push([a,b])};
+  if(c<C-1)add(id(c+1,y),.87);if(y<R-1)add(id(c,y+1),.87);
+  if(c<C-1&&y<R-1&&r()<.07)add(id(c+1,y+1),1);
+ }
+ return{seed,P,E,home,goal,lake};
+};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+// One search loop. guess(i) is what the method adds to the distance walked so far:
+// nothing for Dijkstra, the straight line to the goal for A*.
+const search=(T,guess)=>{
+ const n=T.P.length,near=Array.from({length:n},()=>[]);
+ T.E.forEach(([a,b],e)=>{const w=dist(T.P[a],T.P[b]);near[a].push([b,w,e]);near[b].push([a,w,e])});
+ const walked=Array(n).fill(Infinity),from=Array(n).fill(-1),done=Array(n).fill(false),checked=[];
+ walked[T.home]=0;
+ for(;;){
+  let k=-1,best=Infinity;
+  for(let i=0;i<n;i++)if(!done[i]&&walked[i]<Infinity){const f=walked[i]+guess(i);if(f<best){best=f;k=i}}
+  if(k<0)return null;
+  done[k]=true;checked.push(k);
+  if(k===T.goal)break;
+  for(const[b,w]of near[k])if(!done[b]&&walked[k]+w<walked[b]){walked[b]=walked[k]+w;from[b]=k}
+ }
+ const path=[];for(let i=T.goal;i>=0;i=from[i])path.unshift(i);
+ return{checked,path,length:walked[T.goal]};
+};
+const every=T=>search(T,()=>0);
+const toward=T=>search(T,i=>dist(T.P[i],T.P[T.goal]));
+/*END*/
+const $=i=>document.getElementById(i),calm=matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let T,runs,tick=0,timer=0,seed=1;
+const pt=i=>T.P[i].map(v=>v.toFixed(1)).join(' ');
+const tag=(i,word,up)=>{const[x,y]=T.P[i],w=word.length*10.4+14,cx=Math.max(w/2+2,Math.min(VW-w/2-2,x)),t=up?y-37:y+12;
+ return`<g class="tag"><rect x="${cx-w/2}" y="${t}" width="${w}" height="26" rx="7"/><text x="${cx}" y="${t+19}">${word}</text></g><circle class="pin" cx="${x}" cy="${y}" r="8"/>`};
+const map=k=>{
+ const L=T.lake,q=T.E.map(([a,b])=>`M${pt(a)}L${pt(b)}`);
+ return`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Town map with home and college"><rect x="${T.seed%2?120:8}" y="${VH-74}" width="100" height="62" rx="10" fill="var(--park)"/><ellipse cx="${14+L.c*GAP}" cy="${14+L.y*GAP}" rx="${L.a*GAP+5}" ry="${L.b*GAP+5}" fill="var(--water)"/><path class="st" fill="none" d="${q.join('')}"/>${q.map((d,e)=>`<path class="see" id="e${k}_${e}" d="${d}"/>`).join('')}<g id="r${k}"></g>${tag(T.home,'Home')}${tag(T.goal,'College',true)}</svg>`};
+const paint=()=>{
+ runs.forEach((o,k)=>{
+  const n=Math.min(tick,o.checked.length),got=new Set(o.checked.slice(0,n));
+  T.E.forEach(([a,b],e)=>$(`e${k}_${e}`).classList.toggle('on',got.has(a)&&got.has(b)));
+  $('n'+k).textContent=n;
+  const d='M'+o.path.map(pt).join('L');
+  $('r'+k).innerHTML=n===o.checked.length?`<path class="halo" d="${d}"/><path class="way" d="${d}"/>`:'';
+ });
+ const[a,b]=runs.map(o=>o.checked.length),over=tick>=Math.max(a,b);
+ $('say').innerHTML=over?`Both found <span class="b">the same shortest route</span>. The right side ${b<a?`checked ${b} corners instead of ${a}, because it looked toward college first.`:'had to check just as many corners this time.'}`
+  :tick>=b?'The right side has <span class="b">found the route</span>. The left side is still looking.'
+  :tick>0?'<span class="o">Orange streets</span> are the ones each side has looked at.'
+  :'Which side finds the way from home to college with less searching? Press Play.';
+ $('play').textContent=timer?'Start again':over?'Play again':'Play';
+};
+const stop=()=>{clearInterval(timer);timer=0};
+const end=()=>Math.max(...runs.map(o=>o.checked.length));
+const play=()=>{stop();tick=calm?end():0;if(!calm)timer=setInterval(()=>{if(++tick>=end())stop();paint()},Math.min(80,9000/end()));paint()};
+const load=s=>{stop();seed=s;do{T=town(seed);runs=[every(T),toward(T)];if(!runs[0])seed++}while(!runs[0]);tick=0;$('m0').innerHTML=map(0);$('m1').innerHTML=map(1);paint()};
+$('play').onclick=play;
+$('fresh').onclick=()=>{load(1+Math.floor(Math.random()*1e6));play()};
+load(seed);
+}
+</script>
+</body>
+</html>
