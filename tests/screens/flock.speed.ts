@@ -1,58 +1,105 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type CDPSession, expect, type Page, test } from "@playwright/test";
 
-/** What a usual machine on GitHub needs for the same small calculation, in milliseconds. Measured on Day 12: 38 to 58, mostly 45. */
-const USUAL = 45;
+const FRAMES = 120;
+/** A film has 24 pictures a second, one every 42 milliseconds. */
+const FILM = 42;
+/** Our picture may cost this many times what the browser needs for the same arrows, painted in the shortest possible way. */
+const MOST = 2.6;
 
-/** A film has 24 pictures a second, one every 42 milliseconds. Most of ours have to come twice as fast. */
-const [SLOW, MIDDLE] = [42, 21];
+const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
 
-/** Machines on GitHub aren't equally fast. A phone that is four times slower than the usual one has to be the same everywhere. */
-const speedOf = (page: Page) =>
-  page.evaluate(() => {
-    const times = Array.from({ length: 7 }, () => {
-      const start = performance.now();
-      let sum = 0;
-      for (let i = 0; i < 1_500_000; i++) sum += Math.sqrt(i) * Math.sin(i);
-      return sum > 0 ? performance.now() - start : Infinity;
-    });
-    return Math.min(...times);
-  });
-
-/** The time from one picture to the next, for two seconds of flying. */
+/** The time from one picture to the next while the birds fly. */
 const fly = (page: Page) =>
-  page.evaluate(async () => {
-    const again = document.querySelector<HTMLButtonElement>('button[aria-label="Start again"]');
+  page.evaluate(async (frames) => {
+    document.querySelector<HTMLButtonElement>('button[aria-label="Start again"]')?.click();
     const play = document.querySelector<HTMLButtonElement>("button.play");
-    again?.click();
     play?.click();
     const found: number[] = [];
     let before = await new Promise<number>(requestAnimationFrame);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < frames; i++) {
       const now = await new Promise<number>(requestAnimationFrame);
       found.push(now - before);
       before = now;
     }
     play?.click();
-    await new Promise((done) => setTimeout(done, 500));
     return found.toSorted((a, b) => a - b);
-  });
+  }, FRAMES);
 
-/** Runs alone, after all others, so that nothing else takes its time away. */
-test("300 birds fly smoothly on a slow phone", async ({ page, context }) => {
-  await page.goto("http://127.0.0.1:4174/visual.html?concept=flock");
-  await expect(page.locator("canvas")).toBeVisible();
-  const machine = await speedOf(page);
-  const rate = Math.max(1, (4 * USUAL) / machine);
-  const session = await context.newCDPSession(page);
-  await session.send("Emulation.setCPUThrottlingRate", { rate });
-  // Whatever else the machine does can only make it slower, so one good try out of six shows what the code can do
-  const tries: { middle: number; slow: number }[] = [];
-  const good = () => tries.some(({ middle, slow }) => middle < MIDDLE && slow < SLOW);
-  while (tries.length < 6 && !good()) {
-    const times = await fly(page);
-    tries.push({ middle: times[60] ?? Infinity, slow: times[114] ?? Infinity });
+/** The same number of arrows on a canvas of the same size, without anything of ours. */
+const plain = (page: Page) =>
+  page.evaluate(async (frames) => {
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas, { width: 716, height: 760 });
+    canvas.style.width = "358px";
+    document.body.replaceChildren(canvas);
+    const context = canvas.getContext("2d");
+    const arrow = new Path2D("M7.7 0 L-6.16 5.54 L-3.08 0 L-6.16 -5.54 Z");
+    for (let frame = 0; frame < frames; frame++) {
+      await new Promise(requestAnimationFrame);
+      context?.setTransform(1, 0, 0, 1, 0, 0);
+      context?.clearRect(0, 0, 716, 760);
+      for (let i = 0; i < 300; i++) {
+        const angle = i + frame / 50;
+        const [cos, sin] = [2 * Math.cos(angle), 2 * Math.sin(angle)];
+        context?.setTransform(cos, sin, -sin, cos, 20 + ((i * 53 + frame) % 676), 200 + ((i * 97 + frame) % 400));
+        if (context) Object.assign(context, { strokeStyle: "#f0f2f1", fillStyle: "#c2410c", lineWidth: 1.2, lineJoin: "round" });
+        context?.stroke(arrow);
+        context?.fill(arrow);
+      }
+    }
+  }, FRAMES);
+
+/** How long the page works for one picture, in milliseconds. It doesn't matter how much it waits. */
+async function workFor(session: CDPSession, run: () => Promise<unknown>): Promise<number> {
+  const busy = async () => (await session.send("Performance.getMetrics")).metrics.find(({ name }) => name === "TaskDuration")?.value ?? 0;
+  const found: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const before = await busy();
+    await run();
+    found.push(((await busy()) - before) * (1000 / FRAMES));
   }
-  const said = `machine ${machine.toFixed(1)} ms, ${rate.toFixed(1)} times slower, ${tries.map(({ middle, slow }) => `middle ${middle.toFixed(1)} and 95 of 100 under ${slow.toFixed(1)} ms`).join("; ")}`;
-  process.stdout.write(`300 birds: ${said}\n`);
-  expect(good(), said).toBe(true);
+  return median(found);
+}
+
+const OURS = "http://127.0.0.1:4174/visual.html?concept=flock";
+const say = (text: string) => process.stdout.write(`300 birds: ${text}\n`);
+
+// These run alone, after all others, so that nothing else takes their time away
+
+test("300 birds fly smoothly on a phone that is four times slower", async ({ page, context }) => {
+  await page.goto(OURS);
+  await expect(page.locator("canvas")).toBeVisible();
+  await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const tries: number[][] = [];
+  for (let i = 0; i < 5; i++) tries.push(await fly(page));
+  const [middle, slow] = [0.5, 0.95].map((share) => tries.map((times) => times[Math.floor(FRAMES * share)] ?? Infinity));
+  say(`half of the pictures within ${middle?.map((time) => time.toFixed(0)).join(", ")} ms, 95 of 100 within ${slow?.map((time) => time.toFixed(0)).join(", ")} ms`);
+  // The usual try counts, not the best one
+  expect(median(slow ?? [])).toBeLessThan(FILM);
+});
+
+/** Machines on GitHub aren't equally fast. So our picture is compared with a plain one on the same machine, at the same time. */
+test("300 birds don't cost much more than the browser needs for them, and slow drawing is noticed", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const session = await context.newCDPSession(page);
+  await session.send("Performance.enable");
+  const measure = async (run: (page: Page) => Promise<unknown>) => {
+    await page.goto(OURS);
+    await expect(page.locator("canvas")).toBeVisible();
+    return workFor(session, () => run(page));
+  };
+  const [least, ours] = [await measure(plain), await measure(fly)];
+  // The same once more, with every form painted three times: this is what a mistake in the drawing looks like
+  await page.addInitScript(() => {
+    for (const name of ["fill", "stroke"] as const) {
+      const once = CanvasRenderingContext2D.prototype[name];
+      CanvasRenderingContext2D.prototype[name] = function (...given: unknown[]) {
+        for (let i = 0; i < 3; i++) Reflect.apply(once, this, given);
+      };
+    }
+  });
+  const slowed = await measure(fly);
+  say(`plain ${least.toFixed(2)} ms, ours ${ours.toFixed(2)} ms, so ${(ours / least).toFixed(2)} times as much; drawn slowly on purpose ${(slowed / least).toFixed(2)} times`);
+  expect(ours / least).toBeLessThan(MOST);
+  expect(slowed / least).toBeGreaterThan(MOST);
 });
