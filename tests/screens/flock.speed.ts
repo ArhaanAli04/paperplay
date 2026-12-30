@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-/** What a usual machine on GitHub needs for the same small calculation, in milliseconds. */
-const USUAL = 30;
+/** What a usual machine on GitHub needs for the same small calculation, in milliseconds. Measured on Day 12: 38 to 58, mostly 45. */
+const USUAL = 45;
 
 /** Machines on GitHub aren't equally fast. A phone that is four times slower than the usual one has to be the same everywhere. */
 const speedOf = (page: Page) =>
@@ -39,7 +39,7 @@ test("300 birds fly smoothly on a slow phone", async ({ page, context }) => {
   await page.goto("http://127.0.0.1:4174/visual.html?concept=flock");
   await expect(page.locator("canvas")).toBeVisible();
   const machine = await speedOf(page);
-  const rate = Math.max(1, Math.min(4, (4 * USUAL) / machine));
+  const rate = Math.max(1, (4 * USUAL) / machine);
   const session = await context.newCDPSession(page);
   await session.send("Emulation.setCPUThrottlingRate", { rate });
   // Whatever else the machine does can only make it slower, so the best of three says what the code can do

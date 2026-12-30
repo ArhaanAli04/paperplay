@@ -1,1 +1,1 @@
-
+flock --no-deps --repeat-each=12 --workers=1

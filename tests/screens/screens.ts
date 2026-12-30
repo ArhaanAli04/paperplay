@@ -9,6 +9,16 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.getByRole("heading", { name: "PaperPlay" }).waitFor();
     },
   },
+  ...[["route", 2], ["search", 1], ["memory", 3], ["sorting", 4]].map(([concept, count]) => ({
+    name: `visual-${count}-${concept}`,
+    open: async (page: Page) => {
+      await page.goto(`http://127.0.0.1:4174/visual.html?concept=${concept}&count=${count}`);
+      await page.locator(".picture > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const slider = page.getByRole("slider", { name: "Step" });
+      await slider.fill(String(Math.ceil(Number(await slider.getAttribute("max")) / 2)));
+    },
+  })),
   {
     name: "gallery",
     whole: true,
