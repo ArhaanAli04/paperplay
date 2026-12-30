@@ -8,7 +8,7 @@ GitHub Actions runs the full set on every push. This runs what it can here first
 
 - **A failure in today's work:** fix it and run that step again.
 - **A failure that was there before, or has nothing to do with today:** don't fix it. Write it under "Known issues" in `CLAUDE.md`, name it in the report, and go on. The exception is one that keeps the checks on GitHub from going green, because nothing can be merged then. Fix that first, on its own `chore/` branch.
-- **A tool or package that isn't here:** mark the step "on GitHub". Install nothing at night.
+- **A tool or package that isn't here:** install it if the day's brief names it. If that isn't possible, mark the step "on GitHub".
 
 ## 1. What changed
 

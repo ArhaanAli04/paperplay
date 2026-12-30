@@ -43,7 +43,7 @@ B=$(git branch --show-current)
    Open one only if the first line shows none. The base is always `develop`.
 7. **Checks.** Look at the newest commit with `gh api "repos/$R/commits/$(git rev-parse HEAD)/check-runs" --jq '.check_runs[] | [.name,.status,.conclusion] | @tsv'`. Use the waiting time for work that doesn't depend on the result. If a check fails, read its log, fix the cause, and commit again.
 
-   A commit made by a workflow, such as a new lock file, doesn't start the tests. Pull it, then start `tests.yml` by hand or push the next commit.
+   A commit made by a workflow, such as a new lock file or pictures, has no finished tests: its run on the pull request shows "action required". Pull it, then start `tests.yml` by hand or push the next commit. `CLAUDE.md` has the exact command.
 
 ## Merge
 

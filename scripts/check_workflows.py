@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Checks every GitHub workflow against PaperPlay's rules.
+
+- Each Action is pinned to an exact commit, with its version behind it.
+- Each job says what it may do, and how long it may take.
+- No workflow runs on pull_request_target, which would give strangers' code our access.
+- A job that may write to the repository installs no packages and gets no key.
+"""
+
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+INSTALLS = re.compile(r"\b(npm (ci|install|i)|npx|uv (sync|run|pip)|pip install)\b")
+KEY = re.compile(r"secrets\.(?!GITHUB_TOKEN\b)")
+
+
+def look(path: Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    flow: dict[Any, Any] = yaml.safe_load(text)
+    problems = [
+        f"no version behind the pin: {line.strip()}"
+        for line in text.splitlines()
+        if re.search(r"^\s*(- )?uses: ", line) and not re.search(r"# v\d+", line)
+    ]
+    # YAML reads the word on as True
+    if "pull_request_target" in str(flow.get("on", flow.get(True))):
+        problems.append("runs on pull_request_target")
+    if "permissions" not in flow:
+        problems.append("the workflow has no permissions line")
+    for name, job in flow["jobs"].items():
+        problems += [f"job {name} has no {part}" for part in ("permissions", "timeout-minutes") if part not in job]
+        steps = job.get("steps", [])
+        problems += [
+            f"job {name} uses {step['uses']} without an exact commit"
+            for step in steps
+            if "uses" in step and not PINNED.match(step["uses"])
+        ]
+        if "write" in str(job.get("permissions")):
+            if any(INSTALLS.search(str(step.get("run", ""))) for step in steps):
+                problems.append(f"job {name} may write and installs packages")
+            if KEY.search(str(job)):
+                problems.append(f"job {name} may write and gets a key")
+    return problems
+
+
+def main() -> int:
+    folder = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+    files = sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")])
+    problems = [f"{path.name}: {problem}" for path in files for problem in look(path)]
+    print("\n".join(problems) if problems else f"{len(files)} workflows follow the rules")
+    return 1 if problems or not files else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

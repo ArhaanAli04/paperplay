@@ -14,7 +14,7 @@ PaperPlay is the app in this plan. You type any concept, or upload a research pa
 - **Your control:** the app pauses after choosing approaches, and you can remove or swap one.
 - **Drawing:** AI arranges ready-made parts such as dots, boxes, lines and bars. One shared player plays every concept.
 - **Cost:** hosting is free. The AI starts on free models, with Claude Haiku 5.5 as the paid backup.
-- **Status:** building started on Dec 30, 2026, and goes on by itself every night. `docs/progress.md` says how far it is. Your part is in part 12.
+- **Status:** building started on Dec 30, 2026. Each build starts with a message from you. `docs/progress.md` says how far it is. Your part is in part 12.
 
 **How to read it**
 
@@ -720,6 +720,7 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 29 | Building starts by itself every night, with at least one day done each night and a short message in the morning. It begins this week, once the repository is there | A message from you each evening | At least one day gets finished each night |
 | Dec 29 | After every finished day, check whether there’s room for another whole day. If there is, the next one starts straight away | Stopping after one day each night | It uses the nights well. The rules are in the project notes |
 | Dec 30 | The build follows a fixed set of commands: run-night, run-day, pre-commit, ship, finish-day and release. Commit messages are one short line with no credit to Claude | A list of steps only | They bring a brief for each day, a review against rules, and learning notes |
+| Dec 30 | Each build starts with a message, for now | Building that starts by itself every night | A start without a message isn’t set up yet |
 | Dec 30 | No daily post material | An entry for posts after every build day | It isn’t needed |
 
 **Also looked at and not chosen**
@@ -738,7 +739,7 @@ Only your part is still to be done. The start, the build order and the timeline 
 
 ### 1. When does building start?
 
-**Decided:** this week, as soon as the `paperplay` repository is there. After that, building starts by itself every night. The timeline says how a night runs, what it can’t do without you, and which days can go ahead while something waits for you.
+**Decided:** building started on Dec 30, 2026. You start each build with a message, such as “build tonight”, and it then runs without you. The timeline says how a night runs, what it can’t do without you, and which days can go ahead while something waits for you.
 
 ### 2. What’s your part?
 

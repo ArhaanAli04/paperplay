@@ -31,7 +31,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 
 | When | Follow |
 | --- | --- |
-| A night that starts by itself, with nobody there | `run-night.md` |
+| The owner says "build tonight", and nobody is there while it runs | `run-night.md` |
 | Building one day | `run-day.md`, then `finish-day.md` |
 | Before every commit | `pre-commit.md` |
 | Every commit, push, pull request and merge into `develop` | `ship.md` |
@@ -59,9 +59,47 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | --- | --- | --- |
 | Look for keys and private words in uncommitted changes | `bash scripts/safety-scan.sh` | Day 1 |
 | Check that all 46 days are in the timeline and in the progress table | `python3 scripts/check_days.py` | Day 1 |
-| Lint, types, tests and build | Day 2 adds the exact commands here | |
+| Get the packages | `npm ci --ignore-scripts` and `(cd agents && uv sync --locked)` | Day 2 |
+| TypeScript: lint, types, tests and build in one go | `npm run check` | Day 2 |
+| The same, one at a time | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | Day 2 |
+| Python: lint, form, types, tests | in `agents/`: `uv run ruff check ..`, `uv run ruff format --check ..`, `uv run mypy`, `uv run pytest` | Day 2 |
+| Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
+| Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
+| Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |
 
 Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions uses exactly those.
+
+- One set of settings at the top covers `app/`, `player/`, `sandbox/`, `worker/`, `trial/` and `tests/`. A new file in any of them is linted, type-checked and tested without a further step.
+- Unit tests lie next to the code as `*.test.ts` or `*.test.tsx`. Screen tests are `tests/screens/*.spec.ts`. Python tests are in `agents/tests/`.
+- A new screen is added to `tests/screens/screens.ts` too, so that its pictures are taken.
+
+## The workflows on GitHub
+
+| File | Does | Starts |
+| --- | --- | --- |
+| `tests.yml` | Jobs `app`, `agents` and `screens`. All three have to be green before a merge | Every pull request, every push to `develop`, `main` or a `feature/` branch, or by hand |
+| `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
+| `pictures.yml` | Takes a picture of every screen in both sizes, light and dark, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand |
+
+**What a cloud session may do there, tried on Day 2.** `R` is `owner/paperplay`.
+
+| What | Works? | How |
+| --- | --- | --- |
+| Start a workflow by hand | Yes | `gh api -X POST "repos/$R/actions/workflows/tests.yml/dispatches" -f ref=<branch>` |
+| See what's running | Yes | The first command below |
+| Read the log of a failed job | Yes | The second and third command below |
+| Download a workflow's file (artifact) | No, refused | A workflow commits what a session has to see to the day's branch, as `pictures.yml` does |
+| Open a pull request | Yes | As in `ship.md` |
+| Merge a pull request | Not tried yet | As in `ship.md` |
+| Change branch protection or secrets | No, refused | The owner does it. The rules are in `.github/branch-protection.json` |
+
+```bash
+gh api "repos/$R/actions/runs?per_page=5" --jq '.workflow_runs[] | [.name,.event,.status,.conclusion,.id] | @tsv'
+gh api "repos/$R/actions/runs/<run>/jobs" --jq '.jobs[] | [.name,.conclusion,.id] | @tsv'
+gh api "repos/$R/actions/jobs/<job>/logs" | tail -60
+```
+
+A commit made by a workflow has no finished tests. On a pull request GitHub shows its run as "action required", because a bot made it. Start `tests.yml` by hand on the branch, or push the next commit.
 
 ## Rules that never bend
 
@@ -113,4 +151,4 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 
 ## Known issues
 
-None yet. One line each: what's wrong, since which day, and what it blocks.
+One line each: what's wrong, since which day, and what it blocks. None yet.
