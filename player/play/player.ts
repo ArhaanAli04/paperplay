@@ -33,6 +33,7 @@ export class Player {
   private shown: El;
   private waiting: number | undefined;
   private before: number | undefined;
+  private told = "";
 
   constructor(arranged: Extract<Arranged, { ok: true }>, options: Options) {
     this.options = options;
@@ -102,9 +103,14 @@ export class Player {
     const next = draw(this.film.at(this.clock.moment), this.options.theme);
     if (this.element instanceof HTMLCanvasElement) {
       paint(this.element, next, Math.min(SHARPEST, window.devicePixelRatio));
-      this.element.setAttribute("aria-label", String(next.attrs["aria-label"]));
+      const spoken = String(next.attrs["aria-label"]);
+      if (this.element.getAttribute("aria-label") !== spoken) this.element.setAttribute("aria-label", spoken);
     } else change(this.element, this.shown, next);
     this.shown = next;
+    // Only when there's something new to show, or the whole page would be laid out again for every picture
+    const now = `${this.step} ${this.playing}`;
+    if (this.told === now) return;
+    this.told = now;
     this.options.changed?.({ step: this.step, steps: this.film.steps, playing: this.playing });
   }
 }
