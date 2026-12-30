@@ -22,6 +22,16 @@ test("every concept can be moved to its last step", async ({ page }) => {
   await expect(page.locator('[data-approach="drop"] [data-part="computer-3"]')).toHaveAttribute("data-colour", "rejected");
 });
 
+test("turning the device keeps the step", async ({ page }) => {
+  const search = page.locator("section", { has: page.getByRole("heading", { name: "Binary search" }) });
+  await search.getByRole("slider").fill("2");
+  await expect(search.locator("output")).toHaveText("2 of 3");
+  const before = await search.locator("svg").getAttribute("width");
+  await page.setViewportSize((page.viewportSize()?.width ?? 0) > 700 ? { width: 390, height: 844 } : { width: 844, height: 390 });
+  await expect(search.locator("svg")).not.toHaveAttribute("width", before ?? "");
+  await expect(search.locator("output")).toHaveText("2 of 3");
+});
+
 test("the gallery isn't part of the app", async ({ page }) => {
   await page.goto("/tests/gallery/index.html");
   await expect(page.getByRole("heading", { name: "Gallery" })).toHaveCount(0);

@@ -75,6 +75,7 @@ function concept({ title, plan, shown }: Made): HTMLElement {
   speed.setAttribute("aria-label", `Speed of ${title}`);
   speed.append(...SPEEDS.map((value) => new Option(`${value}×`, String(value), value === 1, value === 1)));
   const start = button("Play", () => (player.playing ? player.pause() : player.play()));
+  const saved = steps.get(title) ?? 1;
   const player = new Player(arranged, {
     theme: theme(),
     still: less.matches,
@@ -85,7 +86,7 @@ function concept({ title, plan, shown }: Made): HTMLElement {
       start.textContent = now.playing ? "Pause" : "Play";
     },
   });
-  player.go(steps.get(title) ?? 1);
+  player.go(saved);
   playing.push(player);
   slider.addEventListener("input", () => player.go(Number(slider.value)));
   speed.addEventListener("change", () => player.pace(Number(speed.value)));

@@ -40,3 +40,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 10 | What does a part look like after its active step? | Seen, or what it was before if that was rejected or a result. A part that left the picture starts again when it comes back | `player/layout/looks.ts` |
 | 2026-12-30 | 10 | How large is a box that holds other parts? | As large as its fullest moment needs, and the same as every other box beside it. So nothing jumps | `sizesOfOpen` in `player/layout/places.ts` |
 | 2026-12-30 | 10 | Where is the gallery? | On a page of its own in `tests/gallery/`, so that the app can't contain it | `npm run gallery` |
+| 2026-12-30 | 11 | What is the truth while something moves? | One number, the moment. Every picture is worked out from it, so playing and jumping can't differ | `player/play/film.ts` |
+| 2026-12-30 | 11 | Where does Pause stop? | At the end of the step, so the picture always shows a state that really existed | `player/play/clock.ts` |
+| 2026-12-30 | 11 | How fast is a step? | Without stops if most parts move at most steps, as in a flock. Otherwise with time to read, and about a minute for a whole film | `filmOf` in `player/play/film.ts` |
+| 2026-12-30 | 11 | SVG or canvas? | SVG up to 150 parts, canvas above that | `MANY` in `player/play/player.ts` |
