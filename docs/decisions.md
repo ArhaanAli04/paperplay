@@ -16,3 +16,5 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 3 | How strict are the known answers? | Exact where the paper has a formula. Where it only has words, as for Reynolds' three rules, the direction has to be right and the strength is free | Change `trial/concepts/birds.ts` |
 | 2026-12-30 | 3 | What happens when a model can't be reached? | The run stops and keeps its place. It never counts as a wrong answer, because that would make a busy model look like a bad one | `trial/model.ts` |
 | 2026-12-30 | 3 | How many jobs does the trial have? | Up to seven that take turns, so that a method can be corrected twice. The rule stays: no job has both a key and AI-written code, and a check enforces it | `trial.yml` |
+| 2026-12-30 | 4 | Which free model does the trial use? | `nvidia/nemotron-3-ultra-550b-a55b:free`. GLM 5.3 is rated higher, but was busy every time | `model` in `.github/ask/trial.json` |
+| 2026-12-30 | 4 | What if our own check was wrong? | Correct it, judge the saved answers again, ask again from the start, and show both results | |

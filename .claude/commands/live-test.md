@@ -52,7 +52,7 @@ If a job fails, read its log. **Don't start it again before the cause is known**
    - `summary.md`: right or wrong for each method, how many tries, and what was wrong
    - `requests/`: every question and answer, with tokens, cost and time. Paper text is left out
    - one folder for each concept, with every version of the code and the step records of the correct ones
-2. Read the answers yourself, not only the summary. A wrong result can also be a mistake in our check or in our question.
+2. Read the answers yourself, not only the summary. A wrong result can also be a mistake in our check or in our question, as on Day 4. Then correct it, judge the same answers again, ask once more from the start, and show both results.
 3. Write in the day's brief, under "Outcome": what ran, the results, the number of requests used, and the cost.
 4. That commit has no finished checks. Push the next commit, or start `tests.yml` by hand.
 
@@ -60,7 +60,7 @@ If a job fails, read its log. **Don't start it again before the cause is known**
 
 Two things stop a run: the day's limit, and a model that can't be reached. Neither counts as a wrong answer, and `summary.md` then says "Stopped before the end" with the reason.
 
-**The model is busy (429, "rate-limited upstream").** Free models are shared by everybody, so this is normal. Start the same run again after half an hour. If it's still busy after three tries, use the next free model, under a new run name.
+**The model is busy (429, "rate-limited upstream").** Free models are shared by everybody, so this is normal. On Days 3 and 4, OpenRouter didn't count the requests that were turned away. Start the same run again after half an hour. If it's still busy after three tries, use the next free model, under a new run name.
 
 **The day's limit is reached.** Mark the day Waiting for requests, and write in `docs/progress.md` which run has to go on. After midnight UTC, start the same run again. It skips everything that's already done.
 

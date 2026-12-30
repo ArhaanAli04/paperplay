@@ -32,7 +32,7 @@ OpenRouter's [free list](https://openrouter.ai/collections/free-models) had 16 m
 - **A, `z-ai/glm-5.3:free`:** made for hard programming, takes about a million tokens of text, and the plan names it first. It was busy on Day 3.
 - **B, `nvidia/nemotron-3-ultra-550b-a55b:free`:** a large general model for reasoning and programming, takes a million tokens too, and answered at once on Day 3.
 - **Recommendation:** A, and B when A stays busy.
-- **Taken:** see "Outcome".
+- **Taken:** B, by the main agent. A was busy again, an hour after Day 3. A model that can't be reached is no use to the app, however strong it is. Day 5 can try A once more.
 
 ## Plan
 
@@ -54,3 +54,39 @@ Every result in the table has its saved answer in `requests/` and its test outpu
 
 - A model can be lucky or unlucky once. Day 5 runs everything a second time.
 - A long answer can break off at 32,000 tokens.
+
+### What to do with a check that was too strict
+Found while reading the failed bird method by hand.
+
+- **A, correct the check, judge the same answers again, and stop there:** no more requests. But the model's third try was led astray by our wrong complaint, and there's no drawing plan.
+- **B, correct it, and ask for the birds again from the start:** five to eight more requests, and a fair result.
+- **Recommendation:** B, and show both results.
+- **Taken:** B, by the main agent.
+
+## Outcome
+
+Everything in the scope is built. The results are in `trial/results.md`.
+
+| What | Result |
+| --- | --- |
+| Shortest route | Right, both methods on the first try |
+| Next word | Right, both methods on the first try |
+| Birds | Right on the second try by the corrected check, and on the first try when asked again |
+| Drawing plans | All three have the right shape. One of them makes full sense |
+| Requests | 21 of the day's 45, $0. Two more were turned away by a busy model, and OpenRouter didn't count them |
+| Verify | Each result links to its code, its test output and the saved answer |
+
+**Files:** `trial/results.md`, three run folders, the corrected check in `trial/concepts/birds.ts` with two new tests, test output saved beside each version, and a table of requests, tokens and time in each `summary.md`.
+
+**One slip:** the first push of the day had a test that didn't expect the new files. The next push followed within two minutes and stopped that run before it finished. The checks here now run through one script that ends with an error, so a push can't follow a red check.
+
+**For Day 5:**
+- The new run has to start after midnight UTC, which is 5:30 AM in India.
+- The rough pictures will show what the drawing plans are worth. Expect the route's end and the birds' direction to look wrong.
+- Before that run, change the sample plan in `trial/requests.ts`, so that its end shows one result and not everything.
+
+**For Day 7:** a drawing plan needs a clear way to say that a thing moves with a fact of each step, as the birds do.
+
+**For Days 17 to 20:** a method can follow every rule and still show nothing, when its strengths are badly chosen. The Checker needs a test for "does the example show the point?".
+
+**Moved to another day:** nothing.
