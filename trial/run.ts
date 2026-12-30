@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { findCode, type Plan, planFrom, readingFrom, realQuotes } from "./answers.ts";
 import { conceptBy } from "./concepts/index.ts";
 import { judge } from "./judge.ts";
-import { type Answer, LimitReached, type Question, type Saved } from "./model.ts";
+import { type Answer, RunStops, type Question, type Saved } from "./model.ts";
 import { drawRequest, type Earlier, type Reading, readRequest, writeRequest } from "./requests.ts";
 import type { StepRecord } from "./types.ts";
 
@@ -162,7 +162,7 @@ export class Run {
     try {
       await work();
     } catch (error) {
-      if (!(error instanceof LimitReached)) throw error;
+      if (!(error instanceof RunStops)) throw error;
       this.state.stopped = error.message;
     } finally {
       this.save();

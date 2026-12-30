@@ -22,6 +22,8 @@ export interface Question {
   prompt: string;
   /** Paper text inside the prompt. It's sent, but never saved. */
   paper?: { id: string; text: string };
+  /** Send it once, and not again when the model is busy. */
+  once?: boolean;
 }
 
 export type Outcome = "ok" | "empty" | "cut" | "refused" | "error";
@@ -47,8 +49,11 @@ export interface Saved extends Answer {
   prompt: string;
 }
 
-/** Thrown before a request is sent, when it isn't allowed. The run stops there and can be carried on later. */
-export class LimitReached extends Error {}
+/**
+ * Thrown when a request isn't allowed, or when the model can't be reached. The run stops there and can be carried on
+ * later. It isn't an answer, so it must never count as a wrong one.
+ */
+export class RunStops extends Error {}
 
 export interface Outside {
   key: string;
@@ -63,6 +68,9 @@ const MOST_OUT = 32_000;
 const LONGEST_MS = 12 * 60_000;
 /** OpenRouter allows 20 free requests a minute. */
 const PAUSE_MS = 3_500;
+/** A busy model gets a minute to calm down, or as long as it asks for, up to five minutes. */
+const BUSY_MS = 60_000;
+const LONGEST_WAIT_MS = 5 * 60_000;
 
 /** Dollars for a million tokens in and out. Haiku costs five times as much when the question is over 100,000 tokens. */
 const HAIKU = { short: [0.1, 0.5], long: [0.5, 2.5], longFrom: 100_000 } as const;
@@ -83,7 +91,7 @@ export class Model {
       throw new Error(`${settings.model} isn't a free model. On OpenRouter, only models that end in ":free" are allowed.`);
     }
     if (settings.provider === "anthropic" && !(settings.paidUpToUsd > 0)) {
-      throw new LimitReached("Haiku costs money, and this run isn't allowed to spend any.");
+      throw new RunStops("Haiku costs money, and this run isn't allowed to spend any.");
     }
     this.settings = settings;
     this.outside = outside;
@@ -104,6 +112,7 @@ export class Model {
   async ask(question: Question): Promise<Answer> {
     const started = this.outside.now();
     const free = this.settings.provider === "openrouter";
+    const most = question.once ? 1 : 2;
     let requests = 0;
     let raw: Raw;
     do {
@@ -117,8 +126,8 @@ export class Model {
       );
       this.usd += raw.usd;
       // One more try, and only for trouble on the way, not for a bad answer
-      if (raw.again && requests < 2) await this.outside.wait(Math.min(raw.waitMs ?? 20_000, 65_000));
-    } while (raw.again && requests < 2);
+      if (raw.again && requests < most) await this.outside.wait(Math.min(raw.waitMs ?? BUSY_MS, LONGEST_WAIT_MS));
+    } while (raw.again && requests < most);
 
     const answer: Answer = {
       outcome: raw.outcome,
@@ -140,7 +149,8 @@ export class Model {
       system: question.system,
       prompt: withoutPaper(question),
     });
-    if (free && raw.usd > 0) throw new LimitReached(`A free model cost $${raw.usd}. Nothing more is sent.`);
+    if (free && raw.usd > 0) throw new RunStops(`A free model cost $${raw.usd}. Nothing more is sent.`);
+    if (answer.outcome === "error") throw new RunStops(`The model can't be reached. ${answer.problem ?? ""}`);
     return answer;
   }
 
@@ -148,12 +158,12 @@ export class Model {
     if (free) {
       const used = await this.today();
       if (used >= this.settings.dailyLimit) {
-        throw new LimitReached(`${used} free requests were used today, and the limit here is ${this.settings.dailyLimit}.`);
+        throw new RunStops(`${used} free requests were used today, and the limit here is ${this.settings.dailyLimit}.`);
       }
       const pause = this.lastAt + PAUSE_MS - this.outside.now();
       if (pause > 0) await this.outside.wait(pause);
     } else if (this.usd >= this.settings.paidUpToUsd) {
-      throw new LimitReached(`This run has cost $${this.usd.toFixed(4)}, and its limit is $${this.settings.paidUpToUsd}.`);
+      throw new RunStops(`This run has cost $${this.usd.toFixed(4)}, and its limit is $${this.settings.paidUpToUsd}.`);
     }
   }
 

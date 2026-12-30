@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { findCode, planFrom, readingFrom, realQuotes } from "./answers.ts";
 import { concepts } from "./concepts/index.ts";
 import { mistakes, plant } from "./mistakes.ts";
-import { type Answer, LimitReached, type Question } from "./model.ts";
+import { type Answer, RunStops, type Question } from "./model.ts";
 import { type Order, Run } from "./run.ts";
 import type { StepRecord } from "./types.ts";
 
@@ -30,7 +30,7 @@ function madeUpModel(limit = Infinity) {
   return {
     asked,
     ask: async (question: Question) => {
-      if (asked.length >= limit) throw new LimitReached("the day is over");
+      if (asked.length >= limit) throw new RunStops("the day is over");
       asked.push(question);
       const [concept = "", approach = "", job = ""] = question.id.split("/");
       if (job === "read") return good(saved("reading"));

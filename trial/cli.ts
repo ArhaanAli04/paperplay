@@ -9,7 +9,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { concepts } from "./concepts/index.ts";
-import { Model } from "./model.ts";
+import { Model, RunStops } from "./model.ts";
 import { type Order, Run } from "./run.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -29,6 +29,7 @@ if (command === "test") {
     now: Date.now,
     wait: (ms) => new Promise((done) => setTimeout(done, ms)),
   });
+  if (order.provider === "openrouter") say(`free requests used today before this step: ${await model.today()}`);
   if (command === "draw") await run.draw(model);
   else if (order.mode === "hello") await hello(model);
   else if (order.mode === "trial") {
@@ -38,8 +39,7 @@ if (command === "test") {
       text: readFileSync(join(root, "papers-text", `${id}.txt`), "utf8"),
     }));
   }
-  const used = order.provider === "openrouter" ? `, ${await model.today()} free requests used today` : "";
-  say(`${model.requests} requests in this step, $${model.usd.toFixed(4)}${used}`);
+  say(`${model.requests} requests in this step, $${model.usd.toFixed(4)}`);
 } else {
   throw new Error("use: node trial/cli.ts ask|test|draw");
 }
@@ -50,13 +50,20 @@ if (process.env.GITHUB_OUTPUT) {
   appendFileSync(process.env.GITHUB_OUTPUT, `more=${more && run.open() > 0 ? "yes" : "no"}\ngo=${more ? "yes" : "no"}\n`);
 }
 
-/** One small request, to see that the key works. */
+/** One small request, to see that the key works. A busy model isn't a failure of ours, so it only leaves a warning. */
 async function hello(model: Model): Promise<void> {
-  const answer = await model.ask({
+  const question = {
     id: "hello",
+    once: true,
     system: "You answer in as few words as possible.",
     prompt: `Which is shorter: a road of 3 km, or two roads of 1 km and 1.5 km together? Answer with one JSON object: { "shorter": "one" } or { "shorter": "two" }.`,
+  };
+  const answer = await model.ask(question).catch((error: unknown) => {
+    if (!(error instanceof RunStops)) throw error;
+    say(`::warning::${error.message}`);
+    return null;
   });
+  if (!answer) return;
   say(`${answer.outcome}: ${answer.text.trim().slice(0, 200)} ${answer.problem ?? ""}`);
   if (answer.outcome !== "ok") process.exitCode = 1;
 }

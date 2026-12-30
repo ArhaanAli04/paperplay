@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { LimitReached, Model, type Outside, type Saved, type Settings } from "./model.ts";
+import { RunStops, Model, type Outside, type Saved, type Settings } from "./model.ts";
 
 const KEY = "sk-or-v1-made-up-for-a-test";
 const free: Settings = { provider: "openrouter", model: "some/model:free", dailyLimit: 45, paidUpToUsd: 0 };
@@ -54,7 +54,7 @@ test("a free answer is put together, counted and saved without the paper", async
 
 test("nothing is sent once the day's limit is reached, or when the number can't be read", async () => {
   const full = world([], 45);
-  await expect(new Model(free, full.outside).ask(question)).rejects.toThrow(LimitReached);
+  await expect(new Model(free, full.outside).ask(question)).rejects.toThrow(RunStops);
   const unknown = world([], "many");
   await expect(new Model(free, unknown.outside).ask(question)).rejects.toThrow("none is sent");
   expect([...full.sent, ...unknown.sent]).toEqual([]);
@@ -62,7 +62,7 @@ test("nothing is sent once the day's limit is reached, or when the number can't 
 
 test("a model that costs money can't be used by mistake", () => {
   expect(() => new Model({ ...free, model: "some/model" }, world([]).outside)).toThrow("isn't a free model");
-  expect(() => new Model({ ...paid, paidUpToUsd: 0 }, world([]).outside)).toThrow(LimitReached);
+  expect(() => new Model({ ...paid, paidUpToUsd: 0 }, world([]).outside)).toThrow(RunStops);
 });
 
 test("everything stops if a free model costs something after all", async () => {
@@ -80,14 +80,19 @@ test("a busy provider gets one more try, and both count", async () => {
   expect(await model.today()).toBe(5);
 
   const twice = world([busy, busy]);
-  const answer = await new Model(free, twice.outside).ask(question);
-  expect(answer).toMatchObject({ outcome: "error", requests: 2, problem: "429: slow down [hidden]" });
+  await expect(new Model(free, twice.outside).ask(question)).rejects.toThrow(RunStops);
+  expect(twice.saved[0]).toMatchObject({ outcome: "error", requests: 2, problem: "429: slow down [hidden]" });
+
+  const once = world([busy]);
+  await expect(new Model(free, once.outside).ask({ ...question, once: true })).rejects.toThrow("429: slow down");
+  expect(once.saved[0]).toMatchObject({ requests: 1 });
 });
 
-test("a setting that the provider refuses is reported and not tried again", async () => {
+test("a setting that the provider refuses stops the run and isn't tried again", async () => {
   const refuse = () => Response.json({ error: { message: `No endpoints found. Key ${KEY}` } }, { status: 404 });
-  const { outside } = world([refuse]);
-  expect(await new Model(free, outside).ask(question)).toMatchObject({ outcome: "error", requests: 1, problem: "404: No endpoints found. Key [key]" });
+  const { outside, saved } = world([refuse]);
+  await expect(new Model(free, outside).ask(question)).rejects.toThrow("404: No endpoints found. Key [key]");
+  expect(saved[0]).toMatchObject({ outcome: "error", requests: 1 });
 });
 
 test("broken-off, refused and empty answers aren't taken for good ones", async () => {

@@ -58,6 +58,10 @@ If a job fails, read its log. **Don't start it again before the cause is known**
 
 ## If it stops early
 
-`summary.md` then says "Stopped before the end". Mark the day Waiting for requests, and write in `docs/progress.md` which run has to go on. After midnight UTC, start the same run again. It skips everything that's already done.
+Two things stop a run: the day's limit, and a model that can't be reached. Neither counts as a wrong answer, and `summary.md` then says "Stopped before the end" with the reason.
+
+**The model is busy (429, "rate-limited upstream").** Free models are shared by everybody, so this is normal. Start the same run again after half an hour. If it's still busy after three tries, use the next free model, under a new run name.
+
+**The day's limit is reached.** Mark the day Waiting for requests, and write in `docs/progress.md` which run has to go on. After midnight UTC, start the same run again. It skips everything that's already done.
 
 If OpenRouter refuses a request because of an account setting, such as its privacy page, write down which setting it names. Only the owner can change that.

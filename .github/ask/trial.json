@@ -1,8 +1,8 @@
 {
-  "run": "day03-key",
+  "run": "day03-key-2",
   "mode": "hello",
   "provider": "openrouter",
-  "model": "z-ai/glm-5.3:free",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
   "dailyLimit": 45,
   "paidUpToUsd": 0
 }
