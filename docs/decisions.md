@@ -18,3 +18,5 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 3 | How many jobs does the trial have? | Up to seven that take turns, so that a method can be corrected twice. The rule stays: no job has both a key and AI-written code, and a check enforces it | `trial.yml` |
 | 2026-12-30 | 4 | Which free model does the trial use? | `nvidia/nemotron-3-ultra-550b-a55b:free`. GLM 5.3 is rated higher, but was busy every time | `model` in `.github/ask/trial.json` |
 | 2026-12-30 | 4 | What if our own check was wrong? | Correct it, judge the saved answers again, ask again from the start, and show both results | |
+| 2026-12-30 | 5 | May the second run be on the same day? | Yes. The timeline's reason was the free requests, and a run needs only 16 to 20. The owner said to start | |
+| 2026-12-30 | 5 | How exact are the rough pictures? | They show only what the model's drawing plan says, also when that looks weak, because that's what the trial has to find out | |

@@ -11,4 +11,4 @@ Model: `nvidia/nemotron-3-ultra-550b-a55b:free`. Three tries at most for each me
 | --- | --- | --- | --- | --- | --- | --- |
 | How birds flock | draw | 2 | 38081 | 8577 | 40 | $0.0000 |
 
-Drawing plan for How birds flock: not usable. The sentence for "move" uses {n}, but that step has no such fact.
+Drawing plan for How birds flock: usable

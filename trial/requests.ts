@@ -145,7 +145,7 @@ Answer with a drawing plan in this shape. This one is for another concept, looki
 - "type" is one of ${PARTS.join(", ")}. "layout.type" is one of ${LAYOUTS.join(", ")}.
 - "for" names the list that gives one part for each entry: "example.entries" is the list "entries" in the example. When the parts move or change in each step, use the list in the facts of the step: "step.entries". A name in braces is a field of that entry. If an entry is a list itself, {0} is its first value.
 - What each type can use besides "label": dot and arrow have "x" and "y" with the layout "free", and an arrow points the way it moves. line has "from" and "to", each with the id of another part. bar has "size".
-- "looks" and "say" need an entry for each kind of step: ${concept.kinds.join(", ")}. There, a name in braces is a fact of that step. "entry-*" means all of them.
+- "looks" and "say" need an entry for each kind of step: ${concept.kinds.join(", ")}. There, a name in braces is a fact of that step, and in "say" also {n} or {count}. "entry-*" means all of them.
 - For a fact that lists several entries in order, a look can have "path": "{fact}" in place of "part". It marks those parts and the lines between them.
 - "colour" is one of ${COLOURS.join(", ")}. Everything starts as "waiting". "active" lasts for one step and then becomes "seen". The others stay.
 - "finish" shows the result, so mark what was found, and only that.

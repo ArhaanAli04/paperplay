@@ -2,6 +2,17 @@
 
 The question: can a free model get a concept right? "Right" means that the code for both methods passes every test within three tries. The bar is two of the three concepts.
 
+## In one look
+
+| | Day 4 | Day 5 |
+| --- | --- | --- |
+| Concepts right within three tries | 3 of 3 | 3 of 3 |
+| Methods right on the first try | 5 of 6 | 5 of 6 |
+| Drawing plans that make sense | 1 of 3 | 2 of 3 |
+| Requests, all free | 21 | 19 |
+
+So the answer for Nemotron 3 Ultra is yes, twice in a row. It writes correct methods. It needs a clear question to plan a good drawing, and it still fails when everything moves.
+
 ## Day 4, first run: `nvidia/nemotron-3-ultra-550b-a55b:free`
 
 **All three concepts are right, and five of the six methods were right on the first try.** One run can be lucky, so Day 5 does it again.
@@ -55,6 +66,52 @@ The check and its wording are corrected in `concepts/birds.ts`. All 15 planted m
   - *Birds:* takes each bird's direction from a fact that only one of the two methods records.
 - **Right isn't the same as clear.** In the second birds run, the three rules are all followed, but the pushes are so strong that the flock is only 42 percent aligned after 40 moves. The other method reaches 95. A viewer would think that the famous method doesn't work.
 
+## Day 5, second run: the same model
+
+Reading and coding were asked exactly as before. Only the question about drawing was changed, as planned after Day 4.
+
+| Concept | Method | Right? | Tries | Where |
+| --- | --- | --- | --- | --- |
+| Shortest route | Dijkstra | yes | 1 | [code](runs/day05-free-1/route/dijkstra-1.js), [tests](runs/day05-free-1/route/dijkstra-1.test.json), [answer](runs/day05-free-1/requests/route-dijkstra-write-1.json) |
+| Shortest route | A* | yes | 1 | [code](runs/day05-free-1/route/a-star-1.js), [tests](runs/day05-free-1/route/a-star-1.test.json), [answer](runs/day05-free-1/requests/route-a-star-write-1.json) |
+| Next word | Top-k | yes | 1 | [code](runs/day05-free-1/next-word/top-k-1.js), [tests](runs/day05-free-1/next-word/top-k-1.test.json), [answer](runs/day05-free-1/requests/next-word-top-k-write-1.json) |
+| Next word | Nucleus | yes | 1 | [code](runs/day05-free-1/next-word/nucleus-1.js), [tests](runs/day05-free-1/next-word/nucleus-1.test.json), [answer](runs/day05-free-1/requests/next-word-nucleus-write-1.json) |
+| Birds | Copy the neighbours | yes | 1 | [code](runs/day05-free-1/birds/vicsek-1.js), [tests](runs/day05-free-1/birds/vicsek-1.test.json), [answer](runs/day05-free-1/requests/birds-vicsek-write-1.json) |
+| Birds | Three rules | yes | 2 | [code](runs/day05-free-1/birds/reynolds-2.js), [tests](runs/day05-free-1/birds/reynolds-2.test.json), [answer](runs/day05-free-1/requests/birds-reynolds-write-2.json) |
+
+**The one mistake was the same as on Day 4:** the first version of the three bird rules added a random push that no rule asks for. The settings contain "noise", and the text says to use only the settings that this method needs. The complaint led it straight to the cause, and the second version only took that part out.
+
+### The drawings
+
+| Concept | Picture | Read by hand |
+| --- | --- | --- |
+| Shortest route | [sheet](runs/day05-free-1/pictures/route.png) | Clear. Only the route that was found lights up, and one side checked 9 places, the other 5 |
+| Next word | [sheet](runs/day05-free-1/pictures/next-word.png) | Clear. The picked word is blue, and the kept ones stay orange: 3 on one side, 6 on the other |
+| Birds | [sheet](runs/day05-free-2/pictures/birds.png) | Weak. The model chose dots, so nobody sees which way a bird flies, and that is the whole point |
+
+For comparison, [the sheet from Day 4's plan](runs/day04-free-2/pictures/route.png) turns the whole map blue at the end.
+
+**What was wrong with our question on Day 4:** it didn't say that a route can be marked, although `PLAN.md` has that. Its sample ended with everything lit up. It also didn't say how to draw things that move. All three are in the question now, and plain code checks that every name in a drawing plan really exists for both methods.
+
+**The birds' plan took four requests.** Two answers were turned down for real mistakes. Then the check learned to name every mistake at once, because there's only one repair. The third and fourth answers were turned down only for using the step's own number, which every step has, so the check was too strict once more. The fourth one was judged again without a new request.
+
+### What each concept needed
+
+| Concept | Requests | Tokens in | Tokens out | Time with the model |
+| --- | --- | --- | --- | --- |
+| Shortest route | 5 | 18,445 | 13,629 | 116 seconds |
+| Next word | 5 | 28,465 | 9,228 | 42 seconds |
+| Birds | 7 | 73,217 | 54,605 | 211 seconds |
+| Birds, the drawing plan again | 2 | 38,081 | 8,577 | 40 seconds |
+
+OpenRouter's count for the day ended at 41, with Days 3, 4 and 5 together.
+
+### What this means for the app
+
+- **Builders:** free models are good enough for the code. Three tries are enough.
+- **Artist:** give it good samples, show it which names exist, and check its plan with plain code before anything is drawn.
+- **Moving things:** the player has to make it easy to show a direction. Day 7 has to put that into the drawing plan.
+
 ## `z-ai/glm-5.3:free`
 
-Not measured. It was the first choice, and turned away every request on Day 3 and Day 4 because its provider was busy.
+Not measured. It was the first choice, and turned away every request on Day 3 and Day 4 because its provider was busy. Day 5 didn't need a second model, because the first one passed the bar twice.

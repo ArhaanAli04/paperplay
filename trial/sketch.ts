@@ -107,7 +107,7 @@ function frame(plan: DrawingPlan, record: StepRecord, n: number, both: StepRecor
   const colour = (id: string) => colours.get(id) ?? "waiting";
   const bars = all.filter((one) => one.type === "bar");
   const drawn = bars.length > 0 ? drawBars(bars, colour) : drawPlaces(plan, record, n, both, all, colour);
-  return { ...drawn, number: `${step.count} ${plan.number.label}`, says: fill(plan.say[step.kind] ?? "", { count: step.count, ...step.facts }) };
+  return { ...drawn, number: `${step.count} ${plan.number.label}`, says: fill(plan.say[step.kind] ?? "", { n: step.n, count: step.count, ...step.facts }) };
 }
 
 /** Bars lie on their side, one below the other, because their names don't fit under them on a phone. */

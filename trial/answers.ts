@@ -107,7 +107,8 @@ function looksOf(kind: string, looks: { colour?: unknown; part?: unknown; path?:
 function sentenceOf(kind: string, says: unknown, records: StepRecord[]): string[] {
   if (typeof says !== "string") return [`"say" has no sentence for "${kind}".`];
   const problems = says.split(/\s+/).length > 8 ? [`The sentence for "${kind}" has more than eight words.`] : [];
-  const unknown = braces(says).find((name) => name !== "count" && !factsOf(kind, records).has(name));
+  // Every step also has its own number, "n", and its count
+  const unknown = braces(says).find((name) => name !== "count" && name !== "n" && !factsOf(kind, records).has(name));
   return unknown ? [...problems, `The sentence for "${kind}" uses {${unknown}}, but that step has no such fact.`] : problems;
 }
 

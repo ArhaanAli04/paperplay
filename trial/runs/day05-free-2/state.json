@@ -101,7 +101,39 @@
   },
   "plans": {
     "birds": {
-      "gaveUp": "The sentence for \"move\" uses {n}, but that step has no such fact."
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "bird-{id}",
+            "for": "step.birds",
+            "type": "dot",
+            "x": "{x}",
+            "y": "{y}",
+            "label": ""
+          }
+        ],
+        "layout": {
+          "type": "free"
+        },
+        "looks": {
+          "move": [
+            {
+              "part": "bird-*",
+              "colour": "active"
+            }
+          ],
+          "finish": []
+        },
+        "say": {
+          "move": "Step {n}: {count}% aligned",
+          "finish": "Final alignment {count}%"
+        },
+        "number": {
+          "from": "count",
+          "label": "percent same direction"
+        }
+      }
     }
   }
 }

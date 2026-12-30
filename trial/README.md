@@ -21,6 +21,7 @@ The early trial: can a free AI model get a concept right? Three concepts with kn
 | `model.ts` | The one function that talks to a model. It counts requests, saves every answer, and refuses to spend money that wasn't allowed |
 | `requests.ts`, `answers.ts` | What the model is asked, and the checks on what it says |
 | `papers.json`, `papers.py` | The six papers. They're fetched on GitHub when a run starts, and never saved |
+| `sketch.ts`, `pictures.ts`, `png.py` | Rough pictures, drawn exactly as the model's own plan says. Thrown away after the trial |
 | `run.ts`, `cli.ts` | One run with its saved place, and the command that the workflow calls |
 | `runs/` | What came out of real runs. Beside each version of the code, `<method>-<try>.test.json` says what the tests found |
 | `results.md` | What the runs showed, in plain words |
