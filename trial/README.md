@@ -22,6 +22,7 @@ The early trial: can a free AI model get a concept right? Three concepts with kn
 | `requests.ts`, `answers.ts` | What the model is asked, and the checks on what it says |
 | `papers.json`, `papers.py` | The six papers. They're fetched on GitHub when a run starts, and never saved |
 | `run.ts`, `cli.ts` | One run with its saved place, and the command that the workflow calls |
-| `runs/` | What came out of real runs |
+| `runs/` | What came out of real runs. Beside each version of the code, `<method>-<try>.test.json` says what the tests found |
+| `results.md` | What the runs showed, in plain words |
 
 `.claude/commands/live-test.md` says how to start one.

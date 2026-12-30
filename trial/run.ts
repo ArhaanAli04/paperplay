@@ -135,6 +135,8 @@ export class Run {
       if (!last || last.right !== undefined) continue;
       const verdict = await judge(concept, approach.id, readFileSync(join(this.folder, last.file), "utf8"));
       last.right = verdict.right;
+      const { right, failed, tried, problems } = verdict;
+      this.write(`${last.file.slice(0, -3)}.test.json`, { right, failed, tried, problems });
       if (verdict.right) this.write(`${concept.id}/${approach.id}.record.json`, `${JSON.stringify(verdict.record)}\n`);
       else last.problems = verdict.problems;
       this.save();
