@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 7 is done. Day 8 is next
-- **Finished:** Days 1 to 7. Release v0.1.0 is on `main`, without its tag
+- **Day:** Day 8 is done. Day 9 is next
+- **Finished:** Days 1 to 8. Release v0.1.0 is on `main`, without its tag
 - **Half done:** nothing
-- **Next step:** Day 8, on `feature/day08-layouts`, when the owner says so. Days 8 to 17 use no model
+- **Next step:** Day 9, on `feature/day09-parts-1`, when the owner says so. Days 9 to 17 use no model
 - **Waiting for the owner:** nothing that holds up a day. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -29,12 +29,12 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 5 Second run and rough pictures | Done | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | | The owner understood the shortest route sheet. For next word and birds there's no verdict of the owner's own: noted as clear and as not clear, and not objected to |
 | 6 Haiku, the comparison and your decision, release v0.1.0 | Done | `feature/day06-free-half`, then `feature/day06-haiku` | `tests/known-concepts/` with six correct methods and their records, two runs with Haiku, `trial/comparison.md` with both models, and a money limit over all runs | Free: 10 of 12 methods right on the first try, 12 of 12 within three, ₹0. Haiku: 12 of 12 on the first try, ₹1.10 a concept | The tag v0.1.0, if wanted | The owner chose: free models first, Haiku as the backup. Released as v0.1.0. Haiku's key works. Before any more paid requests, ask the owner for a new amount |
 | 7 The step record and the drawing plan | Done | `feature/day07-formats` | `player/formats/` with one definition of the three files, a checker in TypeScript and one in Python, and hand-written drawing plans for the three known concepts. A plan now has two plain lines, arrows that point where they fly, and a number that says what it counts | 45 broken files refused with the same words in both languages. 80,000 files broken at random: no different answer | | The birds read clearly in the rough sheet now. Arrows that lie on top of each other need a light edge, and the last picture shows where they fly only because they move, so Day 11 will help most |
-| 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | The two plain lines, `problem` and `shapes`, need their place above the picture in both sizes. Labels belong only to parts that need them: the birds have none |
-| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | An arrow with `"heading": "movement"` points from its last place to this one, and in the first step to the next one. If the area wraps around, take the short way across the edge. `heading()` in `trial/sketch.ts` shows how. Give arrows a light edge |
-| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | |
+| 8 Layouts: where everything goes | Done | `feature/day08-layouts` | `player/layout/` with the seven layouts and `arrange()`, `player/font/` with Inter and its letter widths, and the font in the app | 3,340 of 3,360 random pictures fit, and in none does anything overlap or leave it. The other 20 say what doesn't fit. All three known concepts fit with one to four pictures | | `arrange(plan, shown, size).at(step)` gives every shape and word with its place. Draw exactly that, and work out no places again |
+| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | `arrange()` already gives every arrow its angle. `tests/layouts/draw.ts` is a rough drawing of its list, to start from. Give arrows and labels a light edge, and text `text-rendering: geometricPrecision`, or a browser rounds the letter widths |
+| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | Boxes that hold other parts have no layout yet. Twelve numbers in a row fit on a phone, and twenty don't |
 | 11 Movement | Not started | `feature/day11-movement` | | |  | |
-| 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | |
-| 13 The server on Render, and the memory test | Not started | `feature/day13-render` | | | Cloudflare and Render accounts, with their keys | |
+| 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | The two lines, names, numbers and sentences come from `arrange()` too. With four pictures on a phone they need about 650 of the 844 pixels |
+| 13 The server on Render, and the memory test | Not started | `feature/day13-render` | | | Cloudflare and Render accounts, with their keys | resvg reads the two `.otf` files in `player/font/`. Tried on Day 8, and the sheets came out right |
 | 14 The app goes live, release v0.2.0 | Not started | `feature/day14-app-live` | | | A try on phone and laptop, the release | |
 | 15 The sandbox on the server | Not started | `feature/day15-sandbox-server` | | |  | |
 | 16 The same sandbox on the phone and laptop | Not started | `feature/day16-sandbox-browser` | | |  | |
