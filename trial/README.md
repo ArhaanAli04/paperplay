@@ -18,7 +18,7 @@ The early trial: can a free AI model get a concept right? Three concepts with kn
 | `mistakes.ts` | 15 planted mistakes. The checks have to catch every one |
 | `judge.ts` | Runs a method on many examples and says what's wrong with it |
 | `sandbox.ts`, `sandbox-child.ts` | A small sandbox: QuickJS, in a process of its own without keys or settings. 2 seconds, 64 MB, 300 steps. Day 15 builds the full one |
-| `model.ts` | The one function that talks to a model. It counts requests, saves every answer, and refuses to spend money that wasn't allowed |
+| `model.ts` | The one function that talks to a model. It counts requests, saves every answer, and refuses to spend money that wasn't allowed. Before a paid request, it keeps room for the most that this request could cost |
 | `requests.ts`, `answers.ts` | What the model is asked, and the checks on what it says |
 | `papers.json`, `papers.py` | The six papers. They're fetched on GitHub when a run starts, and never saved |
 | `sketch.ts`, `pictures.ts`, `png.py` | Rough pictures, drawn exactly as the model's own plan says. Thrown away after the trial |

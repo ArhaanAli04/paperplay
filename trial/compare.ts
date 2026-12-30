@@ -47,8 +47,8 @@ const COMPARED: { model: string; id: string; times: Time[] }[] = [
     model: "Claude Haiku 5.5, paid",
     id: "claude-haiku-5-5",
     times: [
-      { name: "first time", run: null },
-      { name: "second time", run: null },
+      { name: "first time", run: "day06-haiku-1", clear: { route: "yes", "next-word": "yes", birds: "no" } },
+      { name: "second time", run: "day06-haiku-2", clear: { route: "yes", "next-word": "yes", birds: "no" } },
     ],
   },
 ];
@@ -151,7 +151,7 @@ This page is written by \`trial/compare.ts\` from the saved runs. Don't change i
 
 **The question:** can a free model get a concept right? The bar is that both methods are right within three tries, for at least two of the three concepts.
 
-**So far:** yes. Nemotron 3 Ultra passed it twice, with all three concepts. Claude Haiku hasn't been tried yet, so there's no comparison and no decision.
+**The answer:** yes. Nemotron 3 Ultra passed it twice, with all three concepts, for ₹0. Claude Haiku passed it twice too, with fewer mistakes, for about one rupee a concept. Which one does the work is the owner's choice.
 
 ## By concept
 
@@ -166,11 +166,11 @@ ${byJob()}
 ## How to read this
 
 - **Tries** are for the two methods of a concept, in this order: ${concepts.map(({ approaches }) => approaches.map(({ name }) => name).join(" and ")).join("; ")}.
-- **Drawing clear?** was judged by eye. The owner understood the shortest route from the second time. For the other two there's no verdict of the owner's own: next word is noted as clear and the birds as not clear by the session that built this, and the owner didn't object.
+- **Drawing clear?** was judged by eye. Haiku's were judged by the session that built this. Of the free model's, the owner understood the shortest route from the second time. For the other two there's no verdict of the owner's own: next word is noted as clear and the birds as not clear by the session that built this, and the owner didn't object.
 - **Birds, first time:** the second try of the three rules is counted as right, by the check that was corrected afterwards. Its third try is still in the numbers. When the birds were asked for again that day, both methods were right on the first try. That isn't counted here, apart from the drawing plan.
 - **Birds, second time:** the drawing plan is from the second time of asking. \`results.md\` has both stories.
 - **The drawing question was improved** between the first and the second time. Haiku gets the improved one, so compare its drawings with the second time only.
-- **Cost** is in rupees, at ₹${RUPEES} for a dollar, as in \`PLAN.md\`.
+- **Cost** covers only the three jobs that the trial has: reading, coding and drawing, for two methods. The finished app has more jobs. It's in rupees, at ₹${RUPEES} for a dollar, as in \`PLAN.md\`.
 `;
 }
 

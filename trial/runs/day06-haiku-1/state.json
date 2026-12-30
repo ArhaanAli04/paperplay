@@ -1,0 +1,380 @@
+{
+  "run": "day06-haiku-1",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "approaches": {
+    "dijkstra": {
+      "tries": [
+        {
+          "file": "route/dijkstra-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Find the shortest route (minimum total length) between two given places P and Q on a network of roads whose branch lengths are known.",
+        "idea": "It grows the set of places whose shortest distance from the start is known, always taking the nearest not-yet-settled place next, until the destination is reached.",
+        "steps": [
+          "1. Start: mark P as settled (set A) with distance 0. Put every other node in set C (not reached). Set I (chosen branches) and set II (candidate branches) are empty.",
+          "2. Take the node that was just moved into A (at the start, P). Consider every branch z from it to a node R that is not in A. Branches that lead to nodes already in A are ignored.",
+          "3a. If R is in set C: move R into set B and put z into set II as R's current candidate branch. R's distance is the distance of the node just moved plus the length of z.",
+          "3b. If R is already in set B: compute the candidate distance = distance of the node just moved + length of z. If this is strictly shorter than R's distance via its current set II branch, replace that set II branch with z and update R's distance. If it is not strictly shorter (including equal), reject z.",
+          "4. Among all nodes in set B, pick the one with the smallest distance from P. Move it from B to A, and move its set II branch into set I. Its distance is now final.",
+          "5. If the node just moved into A is Q, stop (go to the stop rule). Otherwise return to step 2 with this newly settled node.",
+          "6. Route: the branches in set I form a tree rooted at P. Starting at Q, follow Q's set I branch back to its other end, and keep going until P is reached. Reversing this chain gives the route from P to Q."
+        ],
+        "stops": "Stop as soon as node Q is moved from set B into set A.",
+        "result": "The minimum total length from P to Q (Q's final distance), and the route itself as the chain of set I branches from P to Q.",
+        "unclear": [
+          "Tie-breaking: the paper does not say which node to choose when two set B nodes have the same smallest distance, nor which branch to keep when candidate distances are equal beyond the explicit 'not shorter, so rejected' rule.",
+          "The paper does not state that branch lengths must be non-negative, though the method's correctness depends on it.",
+          "Whether the graph is undirected is not stated explicitly. Remark 1 says the method also works when a branch's length depends on its direction of travel, but does not say how to handle that in the step rules.",
+          "The paper does not say what to do if set B becomes empty before Q is reached. It only says the paper assumes at least one path exists between any two nodes, which excludes this case.",
+          "No data structure is specified for finding the minimum in set B or for storing distances and branches.",
+          "The paper does not explicitly say to store a predecessor for each node. Route recovery from set I is implied but not spelled out. Remark 2 suggests recording each branch's two nodes and the distance to the farther node.",
+          "The paper's text labels the first step of Problem 2 as 'Step 7'; this is presumably a typo for Step 1.",
+          "Initial distance of P is not stated explicitly but is implied to be zero."
+        ],
+        "quotes": [
+          "the minimal paths from P to the other nodes are constructed in order of increasing length until Q is reached.",
+          "the node with minimum distance from P is transferred from set B to set A, and the corresponding branch is transferred from set II to set I."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "a-star": {
+      "tries": [
+        {
+          "file": "route/a-star-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Find the shortest route between two places on a map of roads, where each road has a positive length and the route must be a sequence of connected places.",
+        "idea": "It always works next on the place whose total looks smallest, counting the distance already travelled to reach it plus a guess of the distance still left, where the guess never overshoots.",
+        "steps": [
+          "Model the map as nodes (places) and directed arcs (roads). Each arc i→j has a cost c(i,j) (its length), and every arc cost must be at least some fixed positive number δ.",
+          "Let s be the start node and T the set of goal nodes. For every node n keep: g(n), the cost of the cheapest path from s to n found so far (set g(n) = infinity for nodes not yet reached); a predecessor pointer; and an open or closed mark.",
+          "Set g(s) = 0. Mark s open. Compute f(s) = g(s) + ĥ(s).",
+          "For every node n, ĥ(n) is an estimate of the remaining cost from n to a goal. It must never exceed the true remaining cost h(n) (ĥ(n) ≤ h(n)), otherwise the method is not guaranteed to find the shortest route. For road maps, use the straight-line (airline) distance from n to its closest goal city, computed as sqrt(dx² + dy²) from coordinates. Setting ĥ(n) = 0 for all n is allowed and gives a plain uniform-cost search.",
+          "For best results, the estimate should also be consistent: for every arc m→n, ĥ(m) ≤ c(m,n) + ĥ(n). The straight-line estimate satisfies this when road lengths are at least the straight-line distance.",
+          "Loop: among all open nodes, select the node n with the smallest value of f(n) = g(n) + ĥ(n). Break ties arbitrarily, but if a tied node is a goal node, choose it.",
+          "If n is a goal node, mark it closed and stop the loop.",
+          "Otherwise mark n closed. For each successor m of n, with arc cost c(n,m), compute new_g = g(n) + c(n,m). If m is not yet reached, or new_g is smaller than g(m), set g(m) = new_g and set the predecessor of m to n. Compute f(m) = g(m) + ĥ(m). Mark m open unless it is already closed. If m is closed and its g was just lowered, mark it open again (this reopening rule is never needed when the estimate is consistent).",
+          "Go back to the selection step."
+        ],
+        "stops": "The method stops when the node selected for expansion is a goal node (the goal test is made at selection time, not when the node is first generated).",
+        "result": "It returns the minimum total cost g(goal) to the goal, and the route itself, obtained by following predecessor pointers from the goal back to the start and reversing that list.",
+        "unclear": [
+          "What to return if the open set becomes empty before any goal is selected; the paper does not say, though it implies no path exists in that case.",
+          "The data structure for the open set (e.g., priority queue) and how to handle stale entries when g(m) is lowered.",
+          "The numeric value of δ and whether any specific positive value must be chosen.",
+          "How to compute ĥ for a real road map beyond the straight-line example: the paper gives only the airline-distance idea and does not say how to verify that road lengths are at least that distance.",
+          "Ties among non-goal nodes are resolved arbitrarily; the paper gives no further rule.",
+          "Whether the start node may also be a goal node; the paper excludes this trivial case.",
+          "How to handle multiple goal cities: the estimate is described as distance to the closest goal city, but the paper does not give a concrete formula for the multi-goal case in code terms.",
+          "The paper's Step 4 mentions reopening closed nodes, but it also says this is unnecessary under consistency; the programmer must decide whether to include it when the estimate is not consistent."
+        ],
+        "quotes": [
+          "Let our evaluation function f(n) be defined in such a way that the available node having the smallest value of f is the node that should be expanded next.",
+          "This distance is the shortest possible length of any road connecting city n with the goal city; thus it is a lower bound on h(n)."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "top-k": {
+      "tries": [
+        {
+          "file": "next-word/top-k-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Choosing the next word of a generated text from a language model's probability distribution while keeping the choice away from very unlikely words.",
+        "idea": "At each step it keeps only the few most likely next words and lets chance pick one of them.",
+        "steps": [
+          "Set k = 10 (the paper's value for story and prompt generation).",
+          "Start with the prompt or story context so far (for stories, the conditioning prompt plus the words already generated).",
+          "At the current timestep, compute the model's probability for every word in the vocabulary being the next word. The paper says a temperature parameter for the softmax is tuned per model at generation time, so apply that temperature to the scores before the softmax. The temperature value is not reported.",
+          "Sort the vocabulary by probability, highest first, and keep only the top k = 10 words.",
+          "Draw one word at random from these k candidates, using their model probabilities as weights (the paper says 'randomly sample from the k = 10 most likely candidates'; reading this as renormalized probabilities over the 10 is an assumption).",
+          "Append the chosen word to the output and use it as input for the next timestep.",
+          "Repeat steps 3 to 6 until the stop condition is met.",
+          "Do not produce the unknown-word token: exclude it from the candidates, as the paper says no unknown tokens are generated in evaluation."
+        ],
+        "stops": "For story generation, stop after 150 words (the paper's length for evaluated stories). For prompt generation, stop when the model generates the end-of-prompt token.",
+        "result": "A generated sequence of words: a story of 150 words conditioned on a prompt, or a prompt ended by the end-of-prompt token.",
+        "unclear": [
+          "The value of the softmax temperature used at generation time is not given; the paper only says it is tuned per model by an unspecified procedure.",
+          "The exact form of temperature scaling (for example, dividing the logits by T before the softmax) is not stated.",
+          "Whether the top-k probabilities are renormalized to sum to 1 before sampling is not stated, though this is the usual reading.",
+          "Whether sampling is proportional to probability among the 10 candidates or uniform is not explicitly stated; 'randomly sample' is ambiguous.",
+          "Whether the unknown-word token is removed before the top-k cut (so it never takes a slot) or sampled and then rejected is not stated.",
+          "How ties in probability at the k-th position are broken is not stated.",
+          "Whether the 150-word limit counts tokens (including punctuation) or whitespace-separated words is not stated.",
+          "Whether the end-of-document token is allowed among the top-k candidates during story generation is not stated; the paper mentions it exists in the vocabulary.",
+          "The random number generator seed and any repeated-sampling procedure are not described.",
+          "The paper says it tunes temperature 'for each model', but the chosen temperature values for each model are not reported."
+        ],
+        "quotes": [
+          "We randomly sample from the k = 10 most likely candidates from this distribution.",
+          "The restriction of sampling from the 10 most likely candidates reduces the risk of these low-probability samples."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "nucleus": {
+      "tries": [
+        {
+          "file": "next-word/nucleus-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Choosing each next word for open-ended text generation from a language model so that the text avoids both dull repetitive loops and incoherent nonsense.",
+        "idea": "At each step, keep only the smallest group of the most likely next words whose chances together reach a set share, then randomly pick one word from that group, favoring the likelier ones.",
+        "steps": [
+          "Let the context be the words generated so far (for the first step, the given starting text). Ask the language model for a probability P(x) for every candidate next word x in its vocabulary, given that context.",
+          "Sort all candidate words in descending order of P(x).",
+          "Choose a threshold p. The paper uses p = 0.95 in its examples and says that values in [0.9, 1) are the normal range.",
+          "Walk down the sorted list, keeping a running sum of P(x). Stop at the first word where the running sum reaches p (the paper's equation uses 'at least p'). The top-p set V(p) is every word up to and including that word. This is the smallest set whose probabilities sum to at least p.",
+          "Compute p' = sum of P(x) over all x in V(p).",
+          "Build new weights: for each x in V(p), set P'(x) = P(x) / p'; for every other word, set P'(x) = 0. These weights sum to 1.",
+          "Draw one word at random using the weights P'(x).",
+          "Append the drawn word to the text, add it to the context, and go back to step 1 for the next word."
+        ],
+        "stops": "Generation stops when the model produces an end-of-document token or when the text reaches a maximum length (200 tokens in the paper's experiments). The per-word selection itself has no separate stopping rule.",
+        "result": "A continuation of the given text, built word by word. Each word is drawn from the smallest top-ranked set of candidates whose chances sum to at least p, with the chances renormalized within that set.",
+        "unclear": [
+          "Tie rule: the paper does not say how to order words with equal probability when the cutoff falls inside a tie.",
+          "Comparison at the cutoff: the prose says the running sum 'exceeds' p, while the equation says 'at least' p. The programmer must choose, and the difference matters only when the sum lands exactly on p.",
+          "Choice of p: the paper gives 0.95 for its examples and a sweep of values in its figures, but it gives no rule for picking p for a new model or task. It also does not say what to do at p = 1.",
+          "Temperature: the paper describes temperature as a separate option, and the nucleus method is written in terms of the raw model probabilities. It is not stated whether the cutoff should use temperature-scaled probabilities; the default of no temperature (or t = 1) is assumed here.",
+          "Floating point: the paper does not say how to handle rounding in the running sum, so the cutoff could land one word differently in edge cases.",
+          "Special tokens: the paper does not say whether the end-of-document token and other special tokens are included among the candidates before the cutoff is applied.",
+          "Random number generator and seed are not specified.",
+          "Whether the method is applied to the full vocabulary or to a restricted set of allowed words is not discussed. The paper uses the full model vocabulary."
+        ],
+        "quotes": [
+          "we define its top-p vocabulary V (p) ⊂V as the smallest set such that",
+          "The size of the sampling set will adjust dynamically based on the shape of the probability distribution at each time step."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "reynolds": {
+      "tries": [
+        {
+          "file": "birds/reynolds-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Make many simulated birds move together as one flock with no leader, by giving each bird the same small set of local rules.",
+        "idea": "Each simulated bird looks only at the birds close to it and, in a fixed order of importance, steers away from crowding, copies its neighbors' direction and speed, and drifts toward the middle of its neighbors, so the flock's shape comes from these local choices.",
+        "steps": [
+          "1. Give each bird a position, a velocity (heading and speed), a maximum speed, and a maximum acceleration. The paper expresses the maximum acceleration as a fraction of the maximum speed.",
+          "2. Each frame, for each bird, collect its nearby flockmates: the birds inside a sphere centered on this bird, whose size is a neighborhood radius. Ignore all other birds. (The paper's final model weights each neighbor's influence by the inverse square of its distance.)",
+          "3. Rule 1, collision avoidance (highest priority): from the nearby flockmates' relative positions, compute a steering request that points the bird away from them to avoid an imminent impact. Ignore their velocities.",
+          "4. Rule 2, velocity matching: compute a request that moves the bird's velocity toward the velocity of its nearby flockmates. Ignore their positions.",
+          "5. Rule 3, flock centering (lowest priority): compute the centroid (average position) of the nearby flockmates and compute a request that points the bird toward that centroid.",
+          "6. Make each request a 3D vector truncated to a magnitude of at most 1, then multiply it by that rule's strength, a value between 0 and 1.",
+          "7. Combine the requests in priority order 1, 2, 3 under a budget equal to the maximum acceleration. Keep a running vector sum and a running sum of magnitudes. For each request, add its magnitude to the magnitude sum. If the magnitude sum stays within the maximum acceleration, add the whole request to the vector sum. Otherwise trim the request so the magnitude sum equals the maximum acceleration, add the trimmed request to the vector sum, and stop. Requests after the stop get nothing.",
+          "8. The vector sum is the bird's desired acceleration. Apply it to the bird's velocity for the frame, limit the speed to the maximum speed, and move the bird along its heading by its speed. The paper does not give the exact integration.",
+          "9. Repeat steps 2 to 8 for every bird on every frame."
+        ],
+        "stops": "The rule set has no stopping condition of its own. It runs once per frame for as long as the animation runs.",
+        "result": "Each frame, every bird gets a new desired acceleration, and its new position and velocity. Over time the group moves as a flock with no leader, with the flock's shape emerging from the birds' local choices.",
+        "unclear": [
+          "No formulas are given for the three rules themselves: the direction and magnitude of the collision-avoidance request, the velocity-matching request (the paper does not say whether it uses the neighbors' average velocity), and the flock-centering request (magnitude as a function of distance to the centroid).",
+          "The values of the neighborhood radius, the exponent or inverse-power weighting, the maximum speed, the maximum acceleration, and the strength of each rule are not given.",
+          "The paper says the neighborhood is a sphere with sensitivity as an inverse exponential of distance, but later says attraction and repulsion use an inverse square of distance. It is unclear which weighting applies to which rule, and what the exponent is.",
+          "It is not stated how the magnitude of each rule's request depends on distance, or whether a neighbor's contribution is averaged or summed.",
+          "It is not stated what happens to a bird with no nearby flockmates: presumably all three requests are zero, but this is not said.",
+          "The paper does not say how an acceleration becomes a change of heading and speed; it describes forward movement, pitch and yaw steering, and banking, but gives no integration scheme or time step.",
+          "The priority order is given as 1, 2, 3, but the paper says it can change to suit dynamic conditions; it gives no rule for when it changes.",
+          "No tie rule is given for requests of equal priority, or for a magnitude exactly equal to the budget.",
+          "The starting values and random ranges for initial positions, headings, and speeds are described only in general terms, and the paper says randomization is not required.",
+          "The paper does not state the neighbor distance check precisely (inside the radius only, or with a forward-weighted zone), and it says the forward-weighted zone is future work."
+        ],
+        "quotes": [
+          "Stated briefly as rules, and in order of decreasing precedence, the behaviors that lead to simulated flocking are:",
+          "Static collision avoidance is based on the relative position of the flockmates and ignores their velocity. Conversely, velocity matching is based only on velocity and ignores position."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "vicsek": {
+      "tries": [
+        {
+          "file": "birds/vicsek-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Make many self-driven agents, such as birds in a flock, move in one common direction without any leader, using only a local rule that each agent follows.",
+        "idea": "Each bird repeatedly turns to face the average heading of the birds close to it, adds a little random wobble, and keeps flying at the same speed.",
+        "steps": [
+          "Choose N particles and a square periodic cell of side L, so the density is rho = N/L^2. Use interaction radius r = 1 as the distance unit and time step Delta t = 1.",
+          "Set each particle's speed to the fixed value v = 0.03. Place particles at uniformly random positions in the cell and give each a uniformly random direction theta in [0, 2*pi).",
+          "At each time step, compute every new heading from the old state, using all particles simultaneously. For particle i, take the set of particles j (including i itself) whose distance to i is at most r, using periodic boundaries for distance.",
+          "For that set, compute the mean direction: <theta>_r = arctan(<sin theta>_r / <cos theta>_r), where <sin theta>_r and <cos theta>_r are the averages of sin and cos of the headings of all particles in the set. Use a quadrant-correct form (atan2) so the mean direction is right in all four quadrants.",
+          "Draw a fresh noise value Delta theta uniformly from [-eta/2, +eta/2], independently for each particle and each step.",
+          "Set the new heading theta_i(t+1) = <theta(t)>_r + Delta theta. Keep the speed at v, so the new velocity is v*(cos theta_i(t+1), sin theta_i(t+1)).",
+          "Move every particle: x_i(t+1) = x_i(t) + v_i(t) * Delta t, wrapping positions back into the periodic cell.",
+          "Repeat the update for many time steps until the system settles.",
+          "To measure order, compute va = | (1/(N v)) * sum_i v_i |, the length of the average velocity vector. Values near 1 mean all particles move in one direction; values near 0 mean the motion is disordered."
+        ],
+        "stops": "The paper does not give an explicit stopping rule. It only says the runs go on for a number of updates until the order parameter va has settled, which happens slowly near the transition. The paper also reports averages over 5 runs with different initial conditions.",
+        "result": "The final particle positions and headings, plus the order parameter va. When noise eta is below the critical value (about 2.9 for rho = 0.4 in the large-system limit) and density is high, va approaches 1, meaning the whole group moves in one spontaneously chosen direction.",
+        "unclear": [
+          "The stopping criterion, the number of time steps, and how convergence is tested are not stated.",
+          "The paper writes the position update with v_i(t) but says the new velocity v_i(t+1) is built from theta(t+1). It is not stated whether the move uses the old or the new heading.",
+          "The paper writes the mean direction as arctg of a ratio. This is ambiguous when the cosine average is negative, so the quadrant handling is not specified.",
+          "Whether the neighbour set includes particle i is implied by the text ('including particle i') but is not explicit in the formula.",
+          "The distance metric and periodic-boundary treatment of neighbour distances are not spelled out.",
+          "How the random number generator is seeded, and the exact initial condition details beyond uniform random positions and directions, are not given.",
+          "The parameter values for a general run are not fixed; the paper uses v = 0.03 and reports results for several combinations of N, L, eta and rho. It does not give one default set.",
+          "How the noise should be handled when a particle has no neighbours other than itself is not discussed, though self-inclusion means the set is never empty.",
+          "The paper does not state how many independent runs to average or how to combine them beyond the statistical error remark.",
+          "The paper does not say how to find the critical noise or density for a new setting; it uses finite-size scaling fits whose details are not fully given."
+        ],
+        "quotes": [
+          "at each time step a given particle driven with a constant absolute velocity assumes the average direction of motion of the particles in its neighborhood of radius r with some random perturbation added",
+          "θ(t + 1) = ⟨θ(t)⟩r + ∆θ, where ⟨θ(t)⟩r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle"
+        ]
+      },
+      "realQuotes": 2
+    }
+  },
+  "plans": {
+    "route": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "place-{name}",
+            "for": "example.places",
+            "type": "dot",
+            "label": "{name}",
+            "x": "{x}",
+            "y": "{y}"
+          },
+          {
+            "id": "road-{0}-{1}",
+            "for": "example.roads",
+            "type": "line",
+            "from": "place-{0}",
+            "to": "place-{1}"
+          }
+        ],
+        "layout": {
+          "type": "free",
+          "shared": true
+        },
+        "looks": {
+          "check": [
+            {
+              "part": "place-{place}",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "path": "{route}",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "check": "Settles {place} at {distance}.",
+          "finish": "Shortest route is {length} long."
+        },
+        "number": {
+          "from": "count",
+          "label": "places checked"
+        }
+      }
+    },
+    "next-word": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "word-{word}",
+            "for": "example.words",
+            "type": "bar",
+            "label": "{word}",
+            "size": "{chance}"
+          }
+        ],
+        "layout": {
+          "type": "column",
+          "shared": true
+        },
+        "looks": {
+          "look": [
+            {
+              "part": "word-{word}",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "part": "word-{picked}",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "look": "Keeps {word}, total {total}.",
+          "finish": "Picks {picked}."
+        },
+        "number": {
+          "from": "count",
+          "label": "words kept"
+        }
+      }
+    },
+    "birds": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "bird-{id}",
+            "for": "step.birds",
+            "type": "dot",
+            "label": "{id}",
+            "x": "{x}",
+            "y": "{y}"
+          }
+        ],
+        "layout": {
+          "type": "free",
+          "shared": true
+        },
+        "looks": {
+          "move": [
+            {
+              "part": "bird-*",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "part": "bird-*",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "move": "Step {n}: birds turn together.",
+          "finish": "{aligned} birds fly as one."
+        },
+        "number": {
+          "from": "count",
+          "label": "percent flying the same way"
+        }
+      }
+    }
+  }
+}

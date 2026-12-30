@@ -8,12 +8,12 @@ Date: 2026-12-30 · Phase 2: Trial · Branch: `feature/day06-free-half` for the 
 | --- | --- | --- |
 | Keep the correct code and step records in `tests/known-concepts/` | Free | Built |
 | One comparison table, split by concept and by job | Free | Built, with the free model's results |
-| The same three concepts, twice, with Claude Haiku 5.5, and its rough pictures | Haiku | Waits |
-| The measured cost in part 6 of `PLAN.md` | Haiku | Waits |
-| The owner's decision after the trial | Haiku | Waits |
-| Release v0.1.0 | Haiku | Waits |
+| The same three concepts, twice, with Claude Haiku 5.5, and its rough pictures | Haiku | Built |
+| The measured cost in part 6 of `PLAN.md` | Haiku | Built |
+| The owner's decision after the trial | Haiku | Waits for the owner |
+| Release v0.1.0 | Haiku | Prepared, waits for the owner |
 
-The owner said to start the free half. The other half needs the secret `ANTHROPIC_API_KEY` with credit on it, and the owner's message "run the Haiku tests".
+The owner said to start the free half, and later the other half, with 25 cents at most for all paid requests together.
 
 ## Current behavior
 
@@ -86,3 +86,19 @@ Backend only: test files and a page for the decision.
 2. Put the two runs into `COMPARED` in `trial/compare.ts` and run it. Rewrite the sentence after "So far".
 3. Draw its sheets with `trial/pictures.ts`.
 4. Then the cost in `PLAN.md`, the owner's decision, and the release.
+
+## Outcome of the Haiku half
+
+| What | Result |
+| --- | --- |
+| The money limit | It used to count each step by itself. Now it counts every saved run, and keeps room for the dearest request |
+| Methods | 12 of 12 right on the first try, and each one read by hand |
+| Quotes | 24 of 24 word for word |
+| Drawings | 4 of 6 clear. The birds aren't, as with the free model |
+| Cost | $0.07 for 32 requests, so ₹6.60. One concept with two methods costs ₹1.10 |
+| The timeline's question | Yes, a free model can get a concept right. Haiku does it with fewer mistakes |
+| Tests | 62 in TypeScript, 6 of them new |
+
+**Carried on to later days,** also written into `docs/progress.md`:
+- **Day 24:** when a paper leaves a number open, try a few values, and keep one that shows what the paper describes.
+- **Day 29:** the Reviewer reads the words under the picture too. "95 birds fly as one" was wrong, because 95 is a percentage.
