@@ -65,10 +65,14 @@ test("the whole kit works from the paper to the drawing plan", { timeout: 60_000
   expect(second).toContain("What the tests found:\n- The route");
   expect(readdirSync(join(folder, "birds")).toSorted()).toEqual([
     "reynolds-1.js",
+    "reynolds-1.test.json",
     "reynolds-2.js",
+    "reynolds-2.test.json",
     "reynolds.record.json",
     "vicsek-1.js",
+    "vicsek-1.test.json",
     "vicsek-2.js",
+    "vicsek-2.test.json",
     "vicsek.record.json",
   ]);
   expect(readFileSync(join(folder, "summary.md"), "utf8")).toContain("| Shortest route | Dijkstra | 1 of 1 | yes | 2 | 1. The route");
