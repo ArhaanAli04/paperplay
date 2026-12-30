@@ -100,3 +100,51 @@ Backend only: documents and scripts. Nothing that a person sees in the app.
 - The safety scan reads its private words from the project notes. A session that can't open them runs only the general checks, and the scan says so.
 - Until Day 2 switches on branch protection, only the rules in `ship.md` keep `develop` and `main` safe.
 - Whether a night's own session can push here hasn't been proved yet. Only a session that the owner started has done it.
+
+## Outcome
+
+Everything in the scope is built. Nothing moved to another day.
+
+**Checks**
+
+| Step | Result | Note |
+| --- | --- | --- |
+| What changed | pass | New files only, 34 in the first commit |
+| Python | pass | `ruff` and strict types on `scripts/check_days.py` |
+| TypeScript | not needed | None yet |
+| Day check | pass | All 46 days in both files. It fails when a row is missing or a status is misspelled |
+| Safety scan | pass | Clean on the whole first commit. It stopped a made-up OpenRouter key and named the file and line |
+| The sample's checks | pass | 5,000 random maps, no mistakes, with the copied files |
+| Review of the lines | pass | No key, private word or real email address |
+
+**Verify: a fresh clone, read cold**
+
+`develop` is the default branch, and a clone into an empty folder opens on it. Following `run-day.md` for Day 2 from that clone gives this list:
+
+1. Branch `feature/day02-tests` from `develop`.
+2. One TypeScript workspace for `app/`, `player/`, `sandbox/` and `worker/`, with strict types and a linter.
+3. `app/`: one page with the name PaperPlay, in light and dark. `agents/`: FastAPI with `GET /health`.
+4. Vitest, pytest, and Playwright at 390 pixels with touch and at 1366 by 768 with mouse and keyboard.
+5. `tests.yml` with the jobs app, agents and screens, and `lock.yml` for the lock files. Every Action pinned to an exact commit.
+6. Try out what a session may do on GitHub: start a workflow, read a failed log, merge. Write it in `CLAUDE.md` with the exact commands.
+7. Branch protection, or the exact clicks for the owner if a session can't set it.
+8. Verify with a pull request that fails on purpose.
+9. Split: main does the workspace and the workflows, A the app and its screen tests, B the agent server and its tests.
+
+Every file and heading that the six commands name is there, apart from two that later days add: `tests.yml` on Day 2 and `live-test.md` on Day 3.
+
+**Gaps found by reading cold, and fixed today**
+
+- `run-night.md` began with a fetch and didn't say what to do on a computer without a copy of the repository. Now it does, and it stops cleanly when access is refused.
+- `run-day.md` asks for green checks on `develop`, and there are none before Day 2. The note for Day 2 in `docs/progress.md` says so.
+- `ruff check .` would also look at `reference/`, which isn't kept clean. The same note tells Day 2 to leave that folder out of every lint.
+
+**What a person sees**
+
+| Change | Screen | What they see |
+| --- | --- | --- |
+| The repository's front page on GitHub | none in the app | What PaperPlay is, how it will work, and that it's still being made |
+
+**Numbers:** 46 days in both files, 6 commands, 0 packages.
+
+**Not covered:** a push by a session that started by itself, and a merge through a pull request. Day 2 does the merge.

@@ -10,7 +10,7 @@ You're the main agent. Nobody is there to answer, so you decide everything yours
 
 ## 1. Start
 
-1. `git fetch --prune`. If any `feature/` branch got a commit in the last hour, another session is at work: stop, and say so.
+1. Get to a clean, current copy. If this computer has no copy of the repository, clone it. If it can't be cloned, or a push is refused, build nothing: say exactly what was refused in the morning message, and stop. Then `git fetch --prune`. If any `feature/` branch got a commit in the last hour, another session is at work: stop, and say so.
 2. Read `CLAUDE.md`, then `docs/progress.md` on `develop`. If a day's branch was pushed and not merged, read `docs/progress.md` on that branch too, because it's newer.
 3. Open `COSTS.md` in the project notes and follow its rules for the night's length and for starting another day. Write down the starting figure there. If the notes can't be opened, build one day only, and say so in the morning message.
 4. Choose the day, in this order:
