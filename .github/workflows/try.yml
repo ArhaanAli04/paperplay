@@ -33,13 +33,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: bash scripts/install-browsers.sh
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-packages
+          key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Try the screens
         run: |
           read -ra words < .github/ask/try.txt || true
-          if npm run build && npx playwright test "${words[@]}"; then
+          if bash scripts/install-browsers.sh && npm run build && npx playwright test "${words[@]}"; then
             echo "TRY: everything passed"
           else
             echo "TRY: something failed"
