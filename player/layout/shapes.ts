@@ -1,0 +1,82 @@
+/** The plain list of what to draw and where. Drawing uses it, and so do the checks: what isn't in here isn't in the picture. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A part, at its place in the room of its approach. */
+export type Shape =
+  /** x and y are its middle. A pointer is an arrow that shows a direction, in degrees: 0 is right, 90 is down. */
+  | { id: string; type: "dot"; x: number; y: number; r: number }
+  | { id: string; type: "pointer"; x: number; y: number; r: number; angle: number }
+  /** x and y are the upper left corner. */
+  | ({ id: string; type: "box" | "cell" } & Box)
+  /** Grows to the right or up. */
+  | ({ id: string; type: "bar"; grows: "right" | "up" } & Box)
+  /** From the edge of one part to the edge of another. With a head, it's an arrow. */
+  | { id: string; type: "line"; x1: number; y1: number; x2: number; y2: number; head: boolean };
+
+/** One line of text. x is where it starts, y is the line that its letters stand on. */
+export interface Word {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  size: number;
+  weight: 400 | 600;
+}
+
+export interface Label extends Word {
+  /** The id of the part that it belongs to. */
+  of: string;
+}
+
+export interface Panel extends Box {
+  approach: string;
+  shapes: Shape[];
+  labels: Label[];
+}
+
+export interface Picture {
+  width: number;
+  height: number;
+  /** The two plain lines above the picture. */
+  lines: Word[];
+  /** One for each approach. Its shapes and labels count from its own upper left corner. */
+  panels: Panel[];
+  names: Word[];
+  numbers: Word[];
+  sentences: Word[];
+}
+
+/** Do two boxes lie on each other? With a gap, they also have to stay apart. */
+export function meet(a: Box, b: Box, gap = 0): boolean {
+  return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
+}
+
+export function inside(a: Box, room: { width: number; height: number }, edge = 0): boolean {
+  return a.x >= edge && a.y >= edge && a.x + a.width <= room.width - edge && a.y + a.height <= room.height - edge;
+}
+
+/** Does a line go through a box? */
+export function crosses(x1: number, y1: number, x2: number, y2: number, box: Box): boolean {
+  let [from, to] = [0, 1];
+  for (const [start, way, low, high] of [
+    [x1, x2 - x1, box.x, box.x + box.width],
+    [y1, y2 - y1, box.y, box.y + box.height],
+  ] as const) {
+    if (way === 0) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const [a, b] = [(low - start) / way, (high - start) / way];
+    from = Math.max(from, Math.min(a, b));
+    to = Math.min(to, Math.max(a, b));
+  }
+  return from < to;
+}
+
+/** Places are kept to a hundredth of a pixel, so that a saved list stays short and never says -0. */
+export const tidy = (value: number) => Math.round(value * 100) / 100 || 0;

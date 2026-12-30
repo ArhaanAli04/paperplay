@@ -1,0 +1,323 @@
+/**
+ * Works out where everything goes, for a phone or a laptop. A drawing plan and its records go in, and out comes one
+ * plain list of shapes and words for any step. If something doesn't fit, it says so instead of squeezing it.
+ */
+import { field, fill, type Json, names, show } from "../formats/check.ts";
+import type { DrawingPlan, Part, StepRecord } from "../formats/types.ts";
+import { DOWN, linesOf, UP, type Weight, widthOf } from "../font/measure.ts";
+import { placeLabels } from "./labels.ts";
+import { type Common, type Frame, LAYOUTS, type Link, type Node } from "./places.ts";
+import { type Box, type Panel, type Picture, type Shape, tidy, type Word } from "./shapes.ts";
+import { roomsFor, type Size, type SizeName, SIZES } from "./sizes.ts";
+
+export interface Shown {
+  name: string;
+  record: StepRecord;
+}
+
+export type Arranged = { ok: true; /** The picture at step n. An approach that has finished stays at its last step. */ at: (n: number) => Picture; steps: number } | { ok: false; problems: string[] };
+
+/** Parts may get smaller, down to this. */
+const SCALES = [1, 0.85, 0.7, 0.55];
+/** The space between two lines of text, for a size of 1. */
+const LEADING = 1.35;
+
+/** The plan and the records have to be checked before, each by itself and together. */
+export function arrange(plan: DrawingPlan, shown: Shown[], sizeName: SizeName): Arranged {
+  const size = SIZES[sizeName];
+  const [usual, ...others] = roomsFor(size, plan.layout.type, shown.length);
+  if (!usual) return { ok: false, problems: [`${shown.length} approaches can't be shown. Between one and four can`] };
+  const frames = shown.map(({ record }) => framesOf(plan, record));
+  let [rooms, drawn] = [usual, drawAll(plan.layout.type, frames, { size, room: usual })];
+  for (const other of others) {
+    if (typeof drawn !== "string") break;
+    [rooms, drawn] = [other, drawAll(plan.layout.type, frames, { size, room: other })];
+  }
+  const { top, height } = typeof drawn === "string" ? { top: 0, height: rooms.height } : used(drawn, rooms.height);
+  const all = drawn;
+  const words = wordsOf(plan, shown, size, { ...rooms, height });
+  const problems = [...words.problems, ...(typeof all === "string" ? [all] : [])];
+  if (problems.length > 0 || typeof all === "string") return { ok: false, problems: problems.map((problem) => `${size.on}: ${problem}.`) };
+  return {
+    ok: true,
+    steps: Math.max(...shown.map(({ record }) => record.steps.length)),
+    at: (n) => {
+      const step = (i: number) => Math.min(Math.max(1, Math.round(n)), shown[i]?.record.steps.length ?? 1) - 1;
+      const panels = shown.map(({ record }, i): Panel => ({ approach: record.approach, ...(words.rooms[i] ?? NOWHERE), ...raised(all[i]?.[step(i)] ?? { shapes: [], labels: [] }, top) }));
+      return { width: size.width, height: words.height, lines: words.lines, panels, names: words.names, ...words.at(step) };
+    },
+  };
+}
+
+/** Space above and below everything that is drawn. */
+const AIR = 12;
+
+/** A single row needs less height than a map. What stays empty at every step of every approach is taken away. */
+function used(drawn: Drawn[][], height: number): { top: number; height: number } {
+  let [low, high] = [height, 0];
+  for (const { shapes, labels } of new Set(drawn.flat())) {
+    for (const shape of shapes) {
+      if (shape.type === "line") continue;
+      const [start, end] = "r" in shape ? [shape.y - shape.r, shape.y + shape.r] : [shape.y, shape.y + shape.height];
+      [low, high] = [Math.min(low, start), Math.max(high, end)];
+    }
+    for (const { y, size } of labels) [low, high] = [Math.min(low, y - size * UP), Math.max(high, y + size * DOWN)];
+  }
+  const top = Math.max(0, low - AIR);
+  return { top: tidy(top), height: Math.ceil(Math.min(height, high + AIR) - top) };
+}
+
+function raised({ shapes, labels }: Drawn, by: number): Drawn {
+  if (by === 0) return { shapes, labels };
+  const up = <T extends { y: number }>(one: T): T => Object.assign({}, one, { y: tidy(one.y - by) });
+  return {
+    shapes: shapes.map((shape) => (shape.type === "line" ? Object.assign({}, shape, { y1: tidy(shape.y1 - by), y2: tidy(shape.y2 - by) }) : up(shape))),
+    labels: labels.map(up),
+  };
+}
+
+const NOWHERE: Box = { x: 0, y: 0, width: 0, height: 0 };
+
+// ---------------------------------------------------------------- what is there at each step
+
+/** One moment for each step. Steps that don't change a list share the same one, so nothing is worked out twice. */
+function framesOf(plan: DrawingPlan, record: StepRecord): Frame[] {
+  const lists = new Map<string, Json[]>();
+  let last: Frame | undefined;
+  return record.steps.map((step, i) => {
+    let changed = i === 0;
+    for (const { for: from } of plan.parts) {
+      const [where, name = ""] = from.split(".");
+      const source = where === "step" ? step.facts : i === 0 ? record.example : {};
+      const list = Object.hasOwn(source, name) ? source[name] : undefined;
+      if (!Array.isArray(list)) continue;
+      lists.set(from, list);
+      changed = true;
+    }
+    if (changed || !last) last = frameOf(plan, lists);
+    return last;
+  });
+}
+
+const TYPES = { dot: "dot", box: "box", bar: "bar", grid: "cell", label: "label", arrow: "pointer" } as const;
+
+function frameOf(plan: DrawingPlan, lists: Map<string, Json[]>): Frame {
+  const nodes: Node[] = [];
+  const links: Link[] = [];
+  for (const part of plan.parts) {
+    for (const entry of lists.get(part.for) ?? []) {
+      const text = (name: "id" | "from" | "to") => fill(part[name] ?? "", (wanted) => field(entry, wanted)) ?? "";
+      const id = text("id");
+      if (part.type === "line" || part.from !== undefined) links.push({ id, from: text("from"), to: text("to"), head: part.type === "arrow" });
+      else nodes.push(nodeOf(part, entry, id));
+    }
+  }
+  return { nodes, links };
+}
+
+function nodeOf(part: Part, entry: Json, id: string): Node {
+  const number = (text: string | undefined) => {
+    const value = text === undefined ? undefined : field(entry, names(text)[0] ?? "");
+    return typeof value === "number" ? value : 0;
+  };
+  return {
+    id,
+    type: part.type === "line" ? "dot" : TYPES[part.type],
+    text: part.label === undefined ? undefined : part.label.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(entry, name))),
+    at: part.x === undefined ? undefined : [number(part.x), number(part.y)],
+    amount: number(part.size),
+    turn: part.heading === undefined || part.heading === "movement" ? undefined : (number(part.heading) * 180) / Math.PI,
+    moves: part.for.startsWith("step."),
+  };
+}
+
+/** A value as a person reads it: numbers with at most two places behind the point. */
+export function written(value: Json | undefined): string {
+  if (typeof value === "number") return String(Math.round(value * 100) / 100);
+  return show(value) ?? (value === undefined || value === null ? "" : JSON.stringify(value));
+}
+
+// ---------------------------------------------------------------- shapes and labels
+
+type Drawn = Pick<Panel, "shapes" | "labels">;
+
+/** Everything of every approach at one scale: the largest at which it all fits. Otherwise, what didn't fit at the smallest. */
+function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "size" | "room">): Drawn[][] | string {
+  const frames = [...new Set(all.flat())];
+  if (frames.every(({ nodes }) => nodes.length === 0)) return "there is nothing to draw";
+  let problem = "";
+  for (const scale of SCALES) {
+    const common: Common = { size, room, scale, frames };
+    const drawn = new Map<Frame, Drawn>();
+    problem = "";
+    for (const frame of frames) {
+      const one = drawFrame(layout, frame, common);
+      if (typeof one === "string") {
+        problem = one;
+        break;
+      }
+      drawn.set(frame, one);
+    }
+    if (problem === "") return all.map((steps) => steps.map((frame, n) => pointed(drawn.get(frame) ?? { shapes: [], labels: [] }, steps, n, drawn)));
+  }
+  return problem;
+}
+
+function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string {
+  const { size, room, scale } = common;
+  const placed = LAYOUTS[layout]?.(frame, common) ?? { ok: false, problem: `there is no layout "${layout}"` };
+  if (!placed.ok) return placed.problem;
+  const { boxes } = placed;
+  const lines: Shape[] = [];
+  for (const { id, from, to, head } of frame.links) {
+    const [a, b] = [boxes.get(from), boxes.get(to)];
+    if (from === to) return `"${id}" joins a part with itself`;
+    if (!a || !b) continue;
+    const back = head && frame.links.some((one) => one.head && one.from === to && one.to === from);
+    lines.push({ id, type: "line", head, ...between(a, b, frame.nodes, from, to, back ? 3 : 0) });
+  }
+  const found = placeLabels(frame.nodes, boxes, lines, layout, room, size);
+  if (!found.ok) return found.problem;
+  const r = tidy(size.dot * scale);
+  const solid = frame.nodes.flatMap(({ id, type, turn }): Shape[] => {
+    const box = boxes.get(id);
+    if (!box || type === "label") return [];
+    const middle = { x: tidy(box.x + box.width / 2), y: tidy(box.y + box.height / 2) };
+    if (type === "dot") return [{ id, type, ...middle, r }];
+    if (type === "pointer") return [{ id, type, ...middle, r, angle: tidy(turn ?? 0) }];
+    const corner = { x: tidy(box.x), y: tidy(box.y), width: tidy(box.width), height: tidy(box.height) };
+    return [type === "bar" ? { id, type, grows: layout === "row" ? "up" : "right", ...corner } : { id, type, ...corner }];
+  });
+  return { shapes: [...lines, ...solid], labels: found.labels };
+}
+
+/** From the edge of one part to the edge of the other. Two arrows between the same parts lie beside each other. */
+function between(a: Box, b: Box, nodes: Node[], from: string, to: string, aside: number) {
+  const [ax, ay, bx, by] = [a.x + a.width / 2, a.y + a.height / 2, b.x + b.width / 2, b.y + b.height / 2];
+  const long = Math.hypot(bx - ax, by - ay) || 1;
+  const [dx, dy] = [(bx - ax) / long, (by - ay) / long];
+  const reach = (box: Box, id: string) => {
+    const type = nodes.find((node) => node.id === id)?.type;
+    if (type === "dot" || type === "pointer") return box.width / 2;
+    return Math.min(dx === 0 ? Infinity : box.width / 2 / Math.abs(dx), dy === 0 ? Infinity : box.height / 2 / Math.abs(dy));
+  };
+  const [start, end] = [reach(a, from), Math.max(reach(a, from), long - reach(b, to))];
+  return {
+    x1: tidy(ax + dx * start - dy * aside),
+    y1: tidy(ay + dy * start + dx * aside),
+    x2: tidy(ax + dx * end - dy * aside),
+    y2: tidy(ay + dy * end + dx * aside),
+  };
+}
+
+/**
+ * An arrow without an angle of its own points the way it moves: from where it was, or at first to where it goes next.
+ * A jump over half of the picture is no movement. It's something that left on one side and came back on the other.
+ */
+function pointed(drawn: Drawn, steps: Frame[], n: number, all: Map<Frame, Drawn>): Drawn {
+  const free = new Set(steps[n]?.nodes.flatMap(({ id, type, turn }) => (type === "pointer" && turn === undefined ? [id] : [])));
+  if (free.size === 0) return drawn;
+  const near = steps.map((_, i) => i).toSorted((a, b) => Math.abs(a - n - 0.5) - Math.abs(b - n - 0.5));
+  const at = (i: number, id: string) => {
+    const frame = steps[i];
+    const shape = (frame && all.get(frame))?.shapes.find((one) => one.id === id);
+    return shape?.type === "pointer" ? shape : undefined;
+  };
+  const xs = [...all.values()].flatMap(({ shapes }) => shapes.flatMap((one) => (one.type === "pointer" ? [one.x, one.y] : [])));
+  const half = (Math.max(...xs) - Math.min(...xs)) / 2;
+  const way = (id: string) => {
+    // Step i is a move from i - 1 to i. The own step comes first, then the nearest others
+    for (const i of [n, ...near]) {
+      const [from, to] = [at(i - 1, id), at(i, id)];
+      if (!from || !to) continue;
+      const [dx, dy] = [to.x - from.x, to.y - from.y];
+      if ((dx !== 0 || dy !== 0) && Math.abs(dx) <= half && Math.abs(dy) <= half) return tidy((Math.atan2(dy, dx) * 180) / Math.PI);
+    }
+    return 0;
+  };
+  return { ...drawn, shapes: drawn.shapes.map((shape) => (shape.type === "pointer" && free.has(shape.id) ? { ...shape, angle: way(shape.id) } : shape)) };
+}
+
+// ---------------------------------------------------------------- the words around the pictures
+
+/** The two plain lines, the names, the numbers and the sentences. They keep their places from the first step to the last. */
+function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns: number; width: number; height: number }) {
+  const { letters, gap, side } = size;
+  const problems: string[] = [];
+  const area = size.width - (side > 0 ? side + gap : 0);
+  const write = (text: string, x: number, top: number, wide: number, letter: number, weight: Weight): Word[] => {
+    const lines = linesOf(text, wide, letter, weight);
+    if (!lines) problems.push(`a word in "${text}" is wider than ${Math.floor(wide)} pixels`);
+    return (lines ?? []).map((line, i) => ({ text: line, x: tidy(x), y: tidy(top + i * letter * LEADING + letter * UP), width: tidy(widthOf(line, letter, weight)), size: letter, weight }));
+  };
+
+  const example = shown[0]?.record.example ?? {};
+  const known = (line: string) => line.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(example, name)));
+  const first = write(known(plan.problem), 0, 0, size.width, letters.line, 400);
+  const second = write(known(plan.shapes), 0, high([first]), size.width, letters.line, 400);
+  let top = high([first]) + high([second]) + gap;
+  const start = top;
+
+  const wide = room.columns * room.width + (room.columns - 1) * gap;
+  const left = (i: number) => (area - wide) / 2 + (i % room.columns) * (room.width + gap);
+  const numberOf = ({ record }: Shown, n: number) => amount(plan, record, record.steps[n]?.count ?? 0);
+  const sentenceOf = ({ record }: Shown, n: number) => sentence(plan, record, n);
+  const rows = Array.from({ length: Math.ceil(shown.length / room.columns) }, (_, i) => shown.slice(i * room.columns, (i + 1) * room.columns));
+  const [rooms, named, numberTop, sentenceTop]: [Box[], Word[], number[], number[]] = [[], [], [], []];
+  for (const [r, inRow] of rows.entries()) {
+    const own = (i: number) => r * room.columns + i;
+    const headings = inRow.map(({ name }, i) => write(name, left(own(i)), top, room.width, letters.name, 600));
+    const below = top + high(headings) + 4;
+    const numbers = inRow.map((one) => high(one.record.steps.map((_, n) => write(numberOf(one, n), 0, 0, room.width, letters.number, 600))));
+    const sentences = side > 0 ? [0] : inRow.map((one) => high(one.record.steps.map((_, n) => write(sentenceOf(one, n), 0, 0, room.width, letters.sentence, 400))));
+    const end = below + room.height + 6;
+    for (const i of inRow.keys()) {
+      rooms.push({ x: tidy(left(own(i))), y: tidy(below), width: room.width, height: room.height });
+      numberTop.push(end);
+      sentenceTop.push(end + Math.max(...numbers) + 2);
+    }
+    named.push(...headings.flat());
+    top = end + Math.max(...numbers) + 2 + Math.max(...sentences) + (r < rows.length - 1 ? gap : 0);
+  }
+  if (side > 0) {
+    // The column at the side: each approach's name, and under it what it does right now
+    let next = start;
+    for (const [i, one] of shown.entries()) {
+      const heading = write(one.name, size.width - side, next, side, letters.sentence, 600);
+      named.push(...heading);
+      sentenceTop[i] = next + high([heading]) + 2;
+      next = (sentenceTop[i] ?? 0) + high(one.record.steps.map((_, n) => write(sentenceOf(one, n), 0, 0, side, letters.sentence, 400))) + gap * 0.75;
+    }
+    top = Math.max(top, next);
+  }
+  return {
+    problems: [...new Set(problems)],
+    height: Math.ceil(top),
+    lines: [...first, ...second],
+    names: named,
+    rooms,
+    at: (step: (i: number) => number) => ({
+      numbers: shown.flatMap((one, i) => write(numberOf(one, step(i)), left(i), numberTop[i] ?? 0, room.width, letters.number, 600)),
+      sentences: shown.flatMap((one, i) => write(sentenceOf(one, step(i)), side > 0 ? size.width - side : left(i), sentenceTop[i] ?? 0, side > 0 ? side : room.width, letters.sentence, 400)),
+    }),
+  };
+}
+
+/** The height of the highest of several texts. */
+const high = (all: Word[][]) => Math.max(0, ...all.map((one) => one.length * (one[0]?.size ?? 0) * LEADING));
+
+/** The one number, with what it counts: "1 place checked", "5 places checked", "95% lined up". */
+export function amount(plan: DrawingPlan, record: StepRecord, count: number): string {
+  const { one = "", many = "", percent = "" } = plan.number;
+  if (record.units?.count === "percent") return `${written(count)}% ${percent}`;
+  return `${written(count)} ${count === 1 ? one : many}`;
+}
+
+/** What happens in one step. A percentage gets its sign, so that nobody takes it for an amount. */
+export function sentence(plan: DrawingPlan, record: StepRecord, n: number): string {
+  const step = record.steps[n];
+  if (!step) return "";
+  const values: Record<string, Json> = { ...step.facts, n: step.n, count: step.count };
+  return (plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}/g, (_, name: string) => `${written(values[name])}${record.units?.[name] === "percent" ? "%" : ""}`);
+}
+
