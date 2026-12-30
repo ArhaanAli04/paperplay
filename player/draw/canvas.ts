@@ -20,6 +20,15 @@ function pathOf(d: string): Path2D {
   return path;
 }
 
+/** Where a form goes, how it's turned, and how much of it can be seen. */
+interface Place {
+  cos: number;
+  sin: number;
+  x: number;
+  y: number;
+  alpha: number;
+}
+
 /** "sharp" is how many dots of the screen make up one pixel of the picture. */
 export function paint(canvas: HTMLCanvasElement, picture: El, sharp: number): void {
   const context = canvas.getContext("2d");
@@ -27,30 +36,42 @@ export function paint(canvas: HTMLCanvasElement, picture: El, sharp: number): vo
   const [width, height] = [number(picture.attrs, "width"), number(picture.attrs, "height")];
   const [wide, high] = [Math.round(width * sharp), Math.round(height * sharp)];
   if (canvas.width !== wide || canvas.height !== high) Object.assign(canvas, { width: wide, height: high });
-  context.setTransform(sharp, 0, 0, sharp, 0, 0);
+  const start: Place = { cos: sharp, sin: 0, x: 0, y: 0, alpha: 1 };
+  go(context, start);
   context.clearRect(0, 0, width, height);
-  for (const child of picture.children) paintOne(context, child);
+  for (const child of picture.children) paintOne(context, child, start);
 }
 
-function paintOne(context: CanvasRenderingContext2D, one: El): void {
+/** Straight to a place. With save and restore, hundreds of parts take almost half as long again. */
+function go(context: CanvasRenderingContext2D, { cos, sin, x, y, alpha }: Place): void {
+  context.setTransform(cos, sin, -sin, cos, x, y);
+  context.globalAlpha = alpha;
+}
+
+function paintOne(context: CanvasRenderingContext2D, one: El, around: Place): void {
   const { attrs, tag, children } = one;
   if (attrs.opacity === 0) return;
-  const own = attrs.opacity !== undefined || attrs.transform !== undefined;
-  if (own) context.save();
-  if (attrs.opacity !== undefined) context.globalAlpha *= number(attrs, "opacity");
-  if (attrs.transform !== undefined) move(context, String(attrs.transform));
-  if (tag === "g" || tag === "svg") for (const child of children) paintOne(context, child);
-  else if (tag === "text") write(context, one);
-  else form(context, one);
-  if (own) context.restore();
+  const place = attrs.opacity === undefined && attrs.transform === undefined ? around : placeOf(attrs, around);
+  if (tag === "g" || tag === "svg") {
+    for (const child of children) paintOne(context, child, place);
+    return;
+  }
+  go(context, place);
+  if (tag === "text") write(context, one);
+  else form(context, one, place.alpha);
 }
 
 /** The drawing only ever moves and turns, in this order: "translate(x y) rotate(angle)", or only the first. */
-function move(context: CanvasRenderingContext2D, transform: string): void {
+function placeOf(attrs: Attrs, { cos, sin, x, y, alpha }: Place): Place {
+  const seen = alpha * number(attrs, "opacity", 1);
+  if (attrs.transform === undefined) return { cos, sin, x, y, alpha: seen };
+  const transform = String(attrs.transform);
   const [start, gap, end] = [transform.indexOf("("), transform.indexOf(" "), transform.indexOf(")")];
-  context.translate(Number(transform.slice(start + 1, gap)), Number(transform.slice(gap + 1, end)));
+  const [dx, dy] = [Number(transform.slice(start + 1, gap)), Number(transform.slice(gap + 1, end))];
   const turn = transform.indexOf("rotate(", end);
-  if (turn > 0) context.rotate((Number(transform.slice(turn + 7, -1)) * Math.PI) / 180);
+  const angle = turn > 0 ? (Number(transform.slice(turn + 7, -1)) * Math.PI) / 180 : 0;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  return { cos: cos * c - sin * s, sin: sin * c + cos * s, x: x + cos * dx - sin * dy, y: y + sin * dx + cos * dy, alpha: seen };
 }
 
 function outline({ tag, attrs }: El): Path2D {
@@ -68,16 +89,16 @@ function outline({ tag, attrs }: El): Path2D {
   return path;
 }
 
-function form(context: CanvasRenderingContext2D, one: El): void {
+function form(context: CanvasRenderingContext2D, one: El, alpha: number): void {
   const { attrs } = one;
   const path = outline(one);
   const fill = () => {
     if (attrs.fill === "none" || one.tag === "line") return;
     context.fillStyle = String(attrs.fill ?? "black");
-    const alpha = context.globalAlpha;
-    context.globalAlpha = alpha * number(attrs, "fill-opacity", 1);
+    const share = number(attrs, "fill-opacity", 1);
+    if (share < 1) context.globalAlpha = alpha * share;
     context.fill(path);
-    context.globalAlpha = alpha;
+    if (share < 1) context.globalAlpha = alpha;
   };
   const stroke = () => {
     if (!pen(context, attrs)) return;
