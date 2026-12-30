@@ -1,5 +1,5 @@
 {
-  "run": "day06-haiku-1",
+  "run": "day06-haiku-2",
   "mode": "trial",
   "provider": "anthropic",
   "model": "claude-haiku-5-5",
