@@ -69,35 +69,39 @@
         "problem": "Simulate collective motion of self-driven particles that align with neighbors to study kinetic phase transition from disordered to ordered motion.",
         "idea": "Each particle moves at constant speed and updates its direction to match the average direction of nearby particles plus random noise.",
         "steps": [
-          "1. Set parameters: number of particles N, box size L (periodic boundaries), interaction radius r = 1, speed v = 0.03, noise amplitude \u03b7, time step \u0394t = 1.",
-          "2. Initialize: place N particles uniformly at random in [0, L) \u00d7 [0, L); assign each a direction \u03b8_i(0) uniformly at random in [0, 2\u03c0); set velocity vector v_i(0) = v (cos \u03b8_i(0), sin \u03b8_i(0)).",
+          "1. Set parameters: number of particles N, box size L (periodic boundaries), interaction radius r = 1, speed v = 0.03, noise amplitude η, time step Δt = 1.",
+          "2. Initialize: place N particles uniformly at random in [0, L) × [0, L); assign each a direction θ_i(0) uniformly at random in [0, 2π); set velocity vector v_i(0) = v (cos θ_i(0), sin θ_i(0)).",
           "3. For each time step t = 0, 1, 2, ... do simultaneously for all particles i:",
-          "   a. Find all particles j (including i) whose distance from i (with periodic boundaries) is \u2264 r.",
-          "   b. Compute average sine and cosine: S_i = (1/k) \u03a3_{j\u2208neighbors} sin \u03b8_j(t), C_i = (1/k) \u03a3_{j\u2208neighbors} cos \u03b8_j(t), where k is the number of neighbors.",
-          "   c. Compute mean direction: \u27e8\u03b8\u27e9_r = atan2(S_i, C_i) (using four-quadrant arctangent).",
-          "   d. Draw random perturbation \u0394\u03b8_i uniformly from [\u2212\u03b7/2, \u03b7/2].",
-          "   e. Set new direction: \u03b8_i(t+1) = \u27e8\u03b8\u27e9_r + \u0394\u03b8_i.",
-          "   f. Set new velocity: v_i(t+1) = v (cos \u03b8_i(t+1), sin \u03b8_i(t+1)).",
-          "   g. Update position: x_i(t+1) = x_i(t) + v_i(t+1) \u0394t (apply periodic wrap to keep in box).",
-          "4. After each step, compute order parameter v_a = |(1/(Nv)) \u03a3_i v_i(t+1)|.",
+          "   a. Find all particles j (including i) whose distance from i (with periodic boundaries) is ≤ r.",
+          "   b. Compute average sine and cosine: S_i = (1/k) Σ_{j∈neighbors} sin θ_j(t), C_i = (1/k) Σ_{j∈neighbors} cos θ_j(t), where k is the number of neighbors.",
+          "   c. Compute mean direction: ⟨θ⟩_r = atan2(S_i, C_i) (using four-quadrant arctangent).",
+          "   d. Draw random perturbation Δθ_i uniformly from [−η/2, η/2].",
+          "   e. Set new direction: θ_i(t+1) = ⟨θ⟩_r + Δθ_i.",
+          "   f. Set new velocity: v_i(t+1) = v (cos θ_i(t+1), sin θ_i(t+1)).",
+          "   g. Update position: x_i(t+1) = x_i(t) + v_i(t+1) Δt (apply periodic wrap to keep in box).",
+          "4. After each step, compute order parameter v_a = |(1/(Nv)) Σ_i v_i(t+1)|.",
           "5. Repeat step 3 for desired number of time steps."
         ],
         "stops": "No explicit stopping condition given; simulations run until steady state is reached (typically thousands of steps).",
-        "result": "Particle trajectories, velocity fields, and the global order parameter v_a as function of noise \u03b7 and density \u03c1, showing a continuous phase transition at critical \u03b7_c(\u03c1).",
+        "result": "Particle trajectories, velocity fields, and the global order parameter v_a as function of noise η and density ρ, showing a continuous phase transition at critical η_c(ρ).",
         "unclear": [
           "Exact number of time steps to run for equilibration and measurement.",
-          "How to choose \u03b7_c(L) and \u03c1_c(L) for finite-size scaling (paper uses 'straightest' log-log plots).",
-          "Whether to use atan2 or principal-value arctan for \u27e8\u03b8\u27e9_r (paper writes arctg[\u27e8sin\u27e9/\u27e8cos\u27e9]).",
-          "Initial random seed and distribution details (uniform in box, uniform in [0,2\u03c0)).",
-          "How to handle the case when a particle has no neighbors (k=0) \u2014 not addressed."
+          "How to choose η_c(L) and ρ_c(L) for finite-size scaling (paper uses 'straightest' log-log plots).",
+          "Whether to use atan2 or principal-value arctan for ⟨θ⟩_r (paper writes arctg[⟨sin⟩/⟨cos⟩]).",
+          "Initial random seed and distribution details (uniform in box, uniform in [0,2π)).",
+          "How to handle the case when a particle has no neighbors (k=0) — not addressed."
         ],
         "quotes": [
           "at each time step a given particle driven with a constant absolute velocity assumes the average direction of motion of the particles in its neighborhood of radius r with some random perturbation added",
-          "\u03b8(t + 1) = \u27e8\u03b8(t)\u27e9_r + \u0394\u03b8, where \u27e8\u03b8(t)\u27e9_r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle"
+          "θ(t + 1) = ⟨θ(t)⟩_r + Δθ, where ⟨θ(t)⟩_r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle"
         ]
       },
       "realQuotes": 2
     }
   },
-  "plans": {}
+  "plans": {
+    "birds": {
+      "gaveUp": "The sentence for \"move\" uses {n}, but that step has no such fact."
+    }
+  }
 }
