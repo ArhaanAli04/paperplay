@@ -15,7 +15,9 @@ export interface Node {
   values: Facts;
   /** The one value that its id is made of. A path such as {route} finds it by that. */
   key: string | undefined;
-  /** Only in the layout "free": where it is, in the units of the example. */
+  /** The id of the box that holds it. */
+  inside: string | undefined;
+  /** In the layout "free": where it is, in the units of the example. In a grid: its column and its row. */
   at: [number, number] | undefined;
   /** Only for a bar: how much it stands for. */
   amount: number;
@@ -39,6 +41,15 @@ export interface Frame {
   links: Link[];
 }
 
+/** A box that holds other parts: its size, the room for each part, and the height of its own name. */
+interface Open {
+  width: number;
+  height: number;
+  slot: { width: number; height: number };
+  columns: number;
+  name: number;
+}
+
 /** Everything that all moments and all approaches have in common, so that nothing jumps and all pictures can be compared. */
 export interface Common {
   size: Size;
@@ -46,6 +57,10 @@ export interface Common {
   /** Parts get smaller when there's little room. Letters never do. */
   scale: number;
   frames: Frame[];
+  /** How many parts stand beside each other in a box that holds some. */
+  abreast: number;
+  /** How large the boxes are that hold other parts, by their id. */
+  open?: Map<string, Open>;
 }
 
 export type Placed = { ok: true; boxes: Map<string, Box> } | { ok: false; problem: string };
@@ -55,7 +70,25 @@ const no = (problem: string): Placed => ({ ok: false, problem });
 const GAP = 4;
 const EDGE = 8;
 
-export const LAYOUTS: Record<string, (frame: Frame, common: Common) => Placed> = { free, row, column, grid, tree, circle, network };
+const LAYOUTS: Record<string, (frame: Frame, common: Common) => Placed> = { free, row, column, grid, tree, circle, network };
+
+/** Gives a place to every part of one moment. The layout is for the parts that stand by themselves. Boxes place what they hold. */
+export function placeAll(layout: string, frame: Frame, common: Common): Placed {
+  const lay = LAYOUTS[layout];
+  if (!lay) return no(`there is no layout "${layout}"`);
+  if (!common.frames.some(({ nodes }) => nodes.some(({ inside }) => inside !== undefined))) return lay(frame, common);
+  const open = sizesOfOpen(common);
+  if (typeof open === "string") return no(open);
+  const outer = lay(alone(frame), { ...common, open, frames: common.frames.map(alone) });
+  return outer.ok ? { ok: true, boxes: withInside(frame, outer.boxes, { ...common, open }) } : outer;
+}
+
+/** How many parts could stand beside each other in a box, the best number first. Every picture uses the same one. */
+export function abreastFor(layout: string, frames: Frame[]): number[] {
+  const count = Math.max(...frames.flatMap(({ nodes }) => nodes.map(({ id }) => nodes.filter(({ inside }) => inside === id).length)), 1);
+  const best = layout === "row" ? 1 : layout === "column" ? count : Math.ceil(Math.sqrt(count));
+  return Array.from({ length: count }, (_, i) => i + 1).toSorted((a, b) => Math.abs(a - best) - Math.abs(b - best) || a - b);
+}
 
 // ---------------------------------------------------------------- how large is a part?
 
@@ -64,10 +97,12 @@ const textHeight = ({ size }: Common) => size.letters.label * 1.25;
 
 /** Boxes are all equally large, so that none looks more important than another. */
 function extent(node: Node, common: Common): { width: number; height: number } {
-  const { size, scale, frames } = common;
+  const { size, scale, frames, open } = common;
+  const holds = open?.get(node.id);
+  if (holds) return holds;
   if (node.type === "dot" || node.type === "pointer") return { width: 2 * size.dot * scale, height: 2 * size.dot * scale };
   if (node.type === "label") return { width: textWidth(node, common) + 8, height: textHeight(common) + 2 };
-  const words = frames.flatMap(({ nodes }) => nodes.filter(({ type }) => type === node.type).map((one) => textWidth(one, common)));
+  const words = frames.flatMap(({ nodes }) => nodes.filter(({ type, id }) => type === node.type && !open?.has(id)).map((one) => textWidth(one, common)));
   const height = textHeight(common) + 12 * scale;
   return { width: Math.max(...words) > 0 ? Math.max(18 * scale, Math.max(...words) + 12 * scale) : height, height };
 }
@@ -89,15 +124,121 @@ const most = ({ frames }: Common) => Math.max(...frames.map(({ nodes }) => nodes
 const around = (x: number, y: number, { width, height }: { width: number; height: number }): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
 const middle = ({ x, y, width, height }: Box): [number, number] => [x + width / 2, y + height / 2];
 
+// ---------------------------------------------------------------- boxes that hold other parts
+
+/** Around the parts in a box. */
+const PAD = 6;
+
+/** Only the parts that nothing holds. */
+function alone({ nodes, links }: Frame): Frame {
+  const own = nodes.filter(({ inside }) => inside === undefined);
+  const ids = new Set(own.map(({ id }) => id));
+  return { nodes: own, links: links.filter(({ from, to }) => ids.has(from) && ids.has(to)) };
+}
+
+/** How deep a part stands: 0 for one that nothing holds. Undefined if boxes hold each other in a circle. */
+function depth(node: Node, nodes: Node[]): number | undefined {
+  let [deep, holder] = [0, node.inside];
+  while (holder !== undefined) {
+    if (++deep > nodes.length) return undefined;
+    const wanted: string = holder;
+    holder = nodes.find(({ id }) => id === wanted)?.inside;
+  }
+  return deep;
+}
+
+/** Boxes of the same depth are equally large, with room for the most that any of them ever holds. So nothing jumps. */
+function sizesOfOpen(common: Common): Map<string, Open> | string {
+  const open = new Map<string, Open>();
+  const all = common.frames.flatMap(({ nodes }) => nodes.map((node) => ({ node, deep: depth(node, nodes), held: nodes.filter(({ inside }) => inside === node.id) })));
+  if (all.some(({ deep }) => deep === undefined)) return "two boxes can't hold each other";
+  if (all.some(({ node }) => node.type === "bar" && node.inside !== undefined)) return "a box can't hold bars";
+  const holders = new Set(all.flatMap(({ node }) => (node.inside === undefined ? [] : [node.inside])));
+  for (let deep = Math.max(...all.map((one) => one.deep ?? 0)) - 1; deep >= 0; deep--) {
+    const boxes = all.filter(({ node, deep: own }) => own === deep && holders.has(node.id));
+    const slot = slotOf(boxes.flatMap(({ held }) => held), { ...common, open });
+    const count = Math.max(...boxes.map(({ held }) => held.length));
+    const [columns, rows] = [Math.min(count, common.abreast), Math.ceil(count / common.abreast)];
+    const wide = Math.max(...boxes.map(({ node }) => textWidth(node, common)));
+    const name = wide > 0 ? textHeight(common) : 0;
+    const width = Math.max(wide, columns * (slot.width + GAP) - GAP) + 2 * PAD;
+    const height = rows * (slot.height + GAP) - GAP + 2 * PAD + name;
+    for (const { node } of boxes) open.set(node.id, { width, height, slot, columns, name });
+  }
+  return open;
+}
+
+/** The room for one part in a box, with its label. */
+function slotOf(held: Node[], common: Common): { width: number; height: number } {
+  const all = held.map((node) => withLabel(node, common, "below"));
+  return { width: Math.max(0, ...all.map(({ width }) => width)), height: Math.max(0, ...all.map(({ height }) => height)) };
+}
+
+function withInside(frame: Frame, outer: Map<string, Box>, common: Common): Map<string, Box> {
+  const boxes = new Map(outer);
+  const place = (holder: Node) => {
+    const [own, open] = [boxes.get(holder.id), common.open?.get(holder.id)];
+    if (!own || !open) return;
+    const { slot, columns, name } = open;
+    const left = own.x + (own.width - columns * (slot.width + GAP) + GAP) / 2;
+    for (const [i, node] of frame.nodes.filter(({ inside }) => inside === holder.id).entries()) {
+      const size = extent(node, common);
+      const [x, y] = [left + (i % columns) * (slot.width + GAP), own.y + PAD + name + Math.floor(i / columns) * (slot.height + GAP)];
+      boxes.set(node.id, around(x + slot.width / 2, y + size.height / 2, size));
+      place(node);
+    }
+  };
+  for (const node of frame.nodes) if (node.inside === undefined) place(node);
+  return boxes;
+}
+
 // ---------------------------------------------------------------- row, column and grid
+
+/** The fields of a list or a table touch each other. Their size fits the room, and never gets smaller than their text. */
+function table(frame: Frame, common: Common, columns: number, rows: number, spot: (node: Node, i: number) => [number, number]): Placed {
+  const { room, size, scale } = common;
+  const all = common.frames.flatMap(({ nodes }) => nodes);
+  const pad = 8 * scale;
+  const least = {
+    width: Math.max(...all.map((node) => (node.type === "cell" ? (node.text === undefined ? 5 : textWidth(node, common) + pad) : withLabel(node, common, "below").width + 2))),
+    height: Math.max(...all.map((node) => (node.type === "cell" ? (node.text === undefined ? 5 : textHeight(common) + pad / 2) : withLabel(node, common, "below").height + 2))),
+  };
+  const [wide, high] = [Math.floor((room.width - 2 * EDGE) / columns), Math.floor((room.height - 2 * EDGE) / rows)];
+  if (wide < least.width) return no(`${columns} ${columns === 1 ? "column needs" : "columns need"} ${Math.ceil(columns * least.width + 2 * EDGE)} pixels, and there are ${room.width}`);
+  if (high < least.height) return no(`${rows} ${rows === 1 ? "row needs" : "rows need"} ${Math.ceil(rows * least.height + 2 * EDGE)} pixels, and there are ${room.height}`);
+  // Square, as far as the text allows it, and no larger than looks good
+  const square = Math.min(wide, high, Math.round(size.letters.label * 3.2 * scale));
+  const [width, height] = [Math.max(square, Math.ceil(least.width)), Math.max(square, Math.ceil(least.height))];
+  const [left, top] = [Math.round((room.width - columns * width) / 2), Math.round((room.height - rows * height) / 2)];
+  const boxes = frame.nodes.map((node, i): [string, Box] => {
+    const [across, down] = spot(node, i);
+    const field = { x: left + across * width, y: top + down * height, width, height };
+    return [node.id, node.type === "cell" ? field : around(field.x + width / 2, field.y + height / 2, extent(node, common))];
+  });
+  return { ok: true, boxes: new Map(boxes) };
+}
+
+const onlyCells = ({ frames }: Common) => frames.every(({ nodes }) => nodes.every(({ type }) => type === "cell"));
+
+/** Parts that name their own column and row, as in a table or on a board. */
+function board(frame: Frame, common: Common): Placed {
+  const spots = common.frames.map(({ nodes }) => nodes.map(({ at }): [number, number] => at ?? [0, 0]));
+  if (!spots.flat(2).every(Number.isSafeInteger)) return no("a column and a row have to be whole numbers");
+  if (spots.some((one) => new Set(one.map(String)).size < one.length)) return no("two parts have the same column and row");
+  const [xs, ys] = [spots.flat().map(([x]) => x), spots.flat().map(([, y]) => y)];
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  return table(frame, common, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1, ({ at }) => [(at?.[0] ?? 0) - x0, (at?.[1] ?? 0) - y0]);
+}
 
 function row(frame: Frame, common: Common): Placed {
   const { room } = common;
   const count = most(common);
   if (hasBars(common)) return bars(frame, common, "up");
+  if (onlyCells(common)) return table(frame, common, count, 1, (_, i) => [i, 0]);
   const { width, height } = largest(common, "below");
   const need = count * width + (count - 1) * GAP + 2 * EDGE;
   if (need > room.width) return no(`${count} parts in a row need ${Math.ceil(need)} pixels, and there are ${room.width}`);
+  if (height + 2 * EDGE > room.height) return no(`the highest part of the row needs ${Math.ceil(height + 2 * EDGE)} pixels, and there are ${room.height}`);
   const step = Math.min((room.width - 2 * EDGE + GAP) / count, Math.max(width * 1.8, width + 24));
   const left = room.width / 2 - ((count - 1) * step) / 2;
   const top = room.height / 2 - height / 2;
@@ -108,6 +249,7 @@ function column(frame: Frame, common: Common): Placed {
   const { room } = common;
   const count = most(common);
   if (hasBars(common)) return bars(frame, common, "right");
+  if (onlyCells(common)) return table(frame, common, 1, count, (_, i) => [0, i]);
   const { width, height } = largest(common, "beside");
   const need = count * height + (count - 1) * GAP + 2 * EDGE;
   if (need > room.height) return no(`${count} parts in a column need ${Math.ceil(need)} pixels, and there are ${room.height}`);
@@ -123,6 +265,7 @@ function grid(frame: Frame, common: Common): Placed {
   const { room } = common;
   const count = most(common);
   if (hasBars(common)) return no('bars need the layout "row" or "column"');
+  if (common.frames.every(({ nodes }) => nodes.every(({ at }) => at))) return board(frame, common);
   const { width, height } = largest(common, "below");
   const choices = Array.from({ length: count }, (_, i) => i + 1)
     .map((columns) => ({ columns, rows: Math.ceil(count / columns) }))
@@ -134,6 +277,7 @@ function grid(frame: Frame, common: Common): Placed {
     });
   const [best] = choices.toSorted((a, b) => a.cost - b.cost || a.columns - b.columns);
   if (!best) return no(`${count} parts of ${Math.ceil(width)} by ${Math.ceil(height)} pixels don't fit in a grid`);
+  if (onlyCells(common)) return table(frame, common, best.columns, best.rows, (_, i) => [i % best.columns, Math.floor(i / best.columns)]);
   const across = Math.min((room.width - 2 * EDGE + GAP) / best.columns, width * 1.6 + 8);
   const down = Math.min((room.height - 2 * EDGE + GAP) / best.rows, height * 1.6 + 8);
   const left = room.width / 2 - ((best.columns - 1) * across) / 2;
@@ -269,11 +413,13 @@ function onCircle(count: number, turn = 0): [number, number][] {
 function circle(frame: Frame, common: Common): Placed {
   if (hasBars(common)) return no('bars need the layout "row" or "column"');
   const all = everything(common);
-  const [bare, label] = [Math.max(...all.nodes.map((node) => extent(node, common).width)), largest(common, "beside").width];
+  const sizes = all.nodes.map((node) => extent(node, common));
+  const [bare, tall] = [Math.max(...sizes.map(({ width }) => width)), Math.max(...sizes.map(({ height }) => height))];
+  const label = largest(common, "beside").width;
   // Labels stand on the outside, on both sides. Long ones may use at most half of the room
   const across = Math.max(label, Math.min(2 * label - bare, common.room.width / 2));
   const points = all.nodes.length === 1 ? [[0, 0] as [number, number]] : onCircle(all.nodes.length);
-  return stretched(frame, all, points, common, { width: across, height: 2 * largest(common, "below").height - bare }, true);
+  return stretched(frame, all, points, common, { width: across, height: 2 * largest(common, "below").height - tall }, true);
 }
 
 /** Puts points into the room. With room for labels around them, as far as there is any. */

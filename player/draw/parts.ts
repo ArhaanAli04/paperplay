@@ -1,5 +1,5 @@
 /**
- * Draws the parts: dots, lines, arrows and labels. Every meaning has its own form as well as its own colour, so a picture
+ * Draws the parts. Every meaning has its own form as well as its own colour, so a picture
  * can be read without telling colours apart:
  *
  * |          | Dot                  | Line          | Arrow that shows a direction | Label that is a part itself |
@@ -8,6 +8,15 @@
  * | seen     | full                 | medium        | full                         | underlined                  |
  * | result   | full, with an eye    | thick         | full, with a tail            | on a full ground            |
  * | rejected | hollow, crossed out  | short dashes  | hollow, with a line through  | struck through              |
+ *
+ * |          | Box, or a field of a table                | Bar                       |
+ * | waiting  | thin edge                                 | hollow                    |
+ * | active   | thick edge, tinted                        | full, with a frame around |
+ * | seen     | tinted, with a thick lower edge           | full                      |
+ * | result   | full, with light letters                  | full, with a light stripe |
+ * | rejected | dashed edge, its name is struck through   | hollow, with dashes       |
+ *
+ * A box that holds other parts is never full, so that they can be seen. As a result, it has two edges.
  */
 import { DOWN, UP } from "../font/measure.ts";
 import { type Label, type Meaning, type Shape, tidy, type Word } from "../layout/shapes.ts";
@@ -23,14 +32,15 @@ interface Brush {
   stroke: number;
   /** Every dot or every arrow is active at once. Then a ring around each one would tell nobody anything. */
   allActive?: boolean;
+  /** It has no name that could be struck through. */
+  nameless?: boolean;
 }
 
-/** Undefined for parts that have no drawing yet. Boxes, bars and grids follow on Day 10. */
-export function drawShape(shape: Shape, brush: Brush): El | undefined {
+export function drawShape(shape: Shape, brush: Brush): El {
   if (shape.type === "dot") return part(shape, dot(shape, brush));
   if (shape.type === "pointer") return part(shape, pointer(shape, brush));
   if (shape.type === "line") return part(shape, line(shape, brush));
-  return undefined;
+  return part(shape, shape.type === "bar" ? bar(shape, brush) : box(shape, brush));
 }
 
 /** Every part says what it is and what it stands for, so that a check can read the picture without looking at it. */
@@ -102,6 +112,56 @@ function line({ x1, y1, x2, y2, head, colour, grown, along = 1 }: Of<"line">, { 
   ];
 }
 
+// ---------------------------------------------------------------- boxes and fields
+
+function box(shape: Of<"box"> | Of<"cell">, { theme, stroke, nameless }: Brush): (El | undefined)[] {
+  const { colour, grown, along = 1 } = shape;
+  const [ink, round, open] = [theme.parts[colour], shape.type === "box" ? 5 : 0, shape.type === "box" && shape.open];
+  // A box gets a little larger, and a field, which has neighbours, gets a thicker edge
+  const more = grown && shape.type === "box" ? 1.5 : 0;
+  const thick = stroke * ({ waiting: 0.8, active: 1.8, seen: 0.8, result: open ? 1.8 : 0.8, rejected: 0.8 }[colour] + (grown && shape.type === "cell" ? 0.8 : 0));
+  const rect = (inset: number, attrs: Record<string, string | number | undefined>) => {
+    const by = inset - more;
+    const size = { width: tidy(Math.max(0, shape.width - 2 * by)), height: tidy(Math.max(0, shape.height - 2 * by)) };
+    return el("rect", { x: tidy(shape.x + by), y: tidy(shape.y + by), ...size, rx: Math.max(0, round - inset) || undefined, ...attrs });
+  };
+  const edge = rect(thick / 2, { fill: "none", stroke: ink, "stroke-width": tidy(thick), "stroke-dasharray": colour === "rejected" ? `${tidy(stroke * 2)} ${tidy(stroke * 1.6)}` : undefined });
+  const ground = rect(0, { fill: open ? theme.room : theme.page });
+  // The colour of its meaning fills a box from below
+  const share = Math.max(0, Math.min(1, along));
+  const tall = (shape.height + 2 * more) * share;
+  const filled = (opacity: number) => rect(0, { fill: ink, "fill-opacity": opacity === 1 ? undefined : opacity, y: tidy(shape.y + shape.height + more - tall), height: tidy(tall) });
+  if (colour === "waiting" || colour === "rejected") return [ground, edge, colour === "rejected" && nameless ? cross(shape.x + shape.width / 2, shape.y + shape.height / 2, Math.min(shape.width, shape.height) * 0.25, ink, stroke) : undefined];
+  if (colour === "active") return [ground, filled(0.16), edge];
+  if (colour === "result") return open ? [ground, filled(0.12), edge, rect(thick + stroke, { fill: "none", stroke: ink, "stroke-width": tidy(stroke * 0.5) })] : [ground, filled(1), edge];
+  const low = stroke * (shape.type === "cell" ? 1.4 : 2);
+  const foot = el("rect", { x: tidy(shape.x - more), y: tidy(shape.y + shape.height + more - low), width: tidy(shape.width + 2 * more), height: tidy(low), rx: round > 0 ? stroke : undefined, fill: ink });
+  return [ground, filled(open ? 0.1 : 0.26), edge, foot];
+}
+
+// ---------------------------------------------------------------- bars
+
+function bar({ x, y, width, height, grows, colour, grown, along = 1 }: Of<"bar">, { theme, stroke }: Brush): (El | undefined)[] {
+  const [ink, more, lying] = [theme.parts[colour], grown ? 1.5 : 0, grows === "right"];
+  const share = Math.max(0, Math.min(1, along));
+  const [long, thick] = [(lying ? width : height) * share, (lying ? height : width) + 2 * more];
+  /** A piece of the bar, by its place along and across it. */
+  const piece = (start: number, end: number, side: number, attrs: Record<string, string | number | undefined>) => {
+    const [size, deep] = [Math.max(0, end - start), Math.max(0, thick - 2 * side)];
+    const place = lying ? { x: x + start, y: y - more + side, width: size, height: deep } : { x: x - more + side, y: y + height - end, width: deep, height: size };
+    return el("rect", { x: tidy(place.x), y: tidy(place.y), width: tidy(place.width), height: tidy(place.height), rx: tidy(Math.min(3, size / 2, deep / 2)), ...attrs });
+  };
+  // Nothing has no bar, only the line where it would start
+  if (long === 0) return [piece(0, stroke, 0, { fill: ink })];
+  if (colour === "waiting" || colour === "rejected") {
+    const inset = Math.min(stroke * 0.4, long / 2);
+    return [piece(inset, long - inset, stroke * 0.4, { fill: theme.page, stroke: ink, "stroke-width": tidy(stroke * 0.8), "stroke-dasharray": colour === "rejected" ? `${tidy(stroke * 2)} ${tidy(stroke * 1.6)}` : undefined })];
+  }
+  const full = piece(0, long, 0, { fill: ink });
+  if (colour === "active") return [full, piece(-stroke * 1.6, long + stroke * 1.6, -stroke * 1.6, { fill: "none", stroke: ink, "stroke-width": tidy(stroke * 0.8) })];
+  return colour === "result" && long > stroke * 6 ? [full, piece(stroke * 2, long - stroke * 2, thick / 2 - stroke * 0.7, { fill: theme.room })] : [full];
+}
+
 // ---------------------------------------------------------------- words
 
 /** Text is always text. The width of its letters is known, so the browser may not round it. */
@@ -111,13 +171,14 @@ export function words({ text, x, y, size, weight }: Word, fill: string, attrs: R
 
 /** The name of a part, or a part that is only text. The light edge keeps it readable where it crosses a line. */
 export function drawLabel(label: Label, { theme, stroke }: Brush): El {
-  const { of, colour, alone, fade, x, y, width, size } = label;
+  const { of, colour, stands, fade, x, y, width, size } = label;
   const edge = { stroke: theme.room, "stroke-width": tidy(size * 0.28), "stroke-linejoin": "round", "paint-order": "stroke" };
   // The line through a rejected name has no light edge, or it would hide the letters
   const through = (at: number, paint: string) => el("path", { d: `M${tidy(x - 1)} ${tidy(at)} L${tidy(x + width + 1)} ${tidy(at)}`, stroke: paint, "stroke-width": stroke, fill: "none" });
   const off = colour === "rejected";
   const said = { "data-label": of, "data-colour": colour, opacity: seen(fade) };
-  if (!alone) return el("g", said, words(label, off ? theme.soft : theme.ink, edge), off ? through(y - size * 0.34, theme.soft) : undefined);
+  if (stands === "inside") return el("g", said, words(label, colour === "result" ? theme.page : off ? theme.soft : theme.ink), off ? through(y - size * 0.34, theme.soft) : undefined);
+  if (stands === "beside") return el("g", said, words(label, off ? theme.soft : theme.ink, edge), off ? through(y - size * 0.34, theme.soft) : undefined);
 
   const ink = theme.parts[colour];
   const ground = { x: tidy(x - 4), y: tidy(y - size * UP - 1), width: tidy(width + 8), height: tidy(size * (UP + DOWN) + 2), rx: 3 };

@@ -19,7 +19,9 @@ interface Shown {
   grown: boolean;
   /** The values of the record that it stands for, so that a check can read them back. */
   values: Facts;
-  /** Between two steps: how much of a line or an arrow is there already, from 0 to 1. All of it, if it's left out. */
+  /** The id of the box that holds it. */
+  inside?: string;
+  /** Between two steps: how much of a line, an arrow or a bar is there already, or how far a box is filled, from 0 to 1. All of it, if it's left out. */
   along?: number;
   /** Between two steps: how much of a part can be seen, from 0 to 1. */
   fade?: number;
@@ -33,7 +35,9 @@ type Form =
   | { type: "dot"; x: number; y: number; r: number }
   | { type: "pointer"; x: number; y: number; r: number; angle: number }
   /** x and y are the upper left corner. */
-  | ({ type: "box" | "cell" } & Box)
+  | ({ type: "cell" } & Box)
+  /** An open box holds other parts. Its name stands at its top. */
+  | ({ type: "box"; open: boolean } & Box)
   /** Grows to the right or up. */
   | ({ type: "bar"; grows: "right" | "up" } & Box)
   /** From the edge of one part to the edge of another. With a head, it's an arrow. */
@@ -54,8 +58,8 @@ export interface Label extends Word {
   of: string;
   /** What that part means at this moment. */
   colour: Meaning;
-  /** A label that is a part itself, and not the name of another one. */
-  alone: boolean;
+  /** Beside its part, inside it, or alone: then the label is a part itself. */
+  stands: "beside" | "inside" | "alone";
   fade?: number;
 }
 

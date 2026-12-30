@@ -29,11 +29,11 @@ export interface Rooms {
 
 /**
  * The rooms to try for so many approaches, the usual ones first. A row needs width but hardly any height,
- * so if a long one doesn't fit beside another, the pictures go below each other.
+ * so if a long one doesn't fit beside another, the pictures go below each other. A table does the same if it has to.
  */
 export function roomsFor({ rooms, gap, width, side }: Size, layout: string, count: number): Rooms[] {
   const usual = rooms[count - 1];
-  if (!usual || layout !== "row") return usual ? [usual] : [];
+  if (!usual || (layout !== "row" && layout !== "grid")) return usual ? [usual] : [];
   const area = width - (side > 0 ? side + gap : 0);
   const fewer = [2, 1].filter((columns) => columns < usual.columns);
   return [usual, ...fewer.map((columns) => ({ columns, width: Math.floor((area - (columns - 1) * gap) / columns), height: 200 }))];

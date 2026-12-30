@@ -259,7 +259,7 @@ def _plan_rules(plan: Named, where: str) -> list[str]:
         if part["id"] in ids:
             problems.append(f"{here}.id is {_quote(part['id'])}, and an earlier part has that too.")
         ids.add(part["id"])
-        problems += _part_rules(part, plan["layout"]["type"] == "free", here)
+        problems += _part_rules(part, plan["layout"]["type"], here)
 
     looks, say = plan["looks"], plan["say"]
     kinds = list(dict.fromkeys([*looks, *say]))
@@ -294,7 +294,7 @@ def _plan_rules(plan: Named, where: str) -> list[str]:
     return problems
 
 
-def _part_rules(part: Named, free: bool, here: str) -> list[str]:
+def _part_rules(part: Named, layout: str, here: str) -> list[str]:
     problems: list[str] = []
     kind = part["type"]
 
@@ -321,10 +321,12 @@ def _part_rules(part: Named, free: bool, here: str) -> list[str]:
         never = f"because {_quote(part['for'])} never changes"
         problems.append(f"{here} can't point the way it moves, {never}.")
     placed = "x" in part and "y" in part
-    if free and not joins and "inside" not in part and not placed:
+    if layout == "free" and not joins and "inside" not in part and not placed:
         problems.append(f'{here} needs "x" and "y", because the layout is "free".')
-    if not free and ("x" in part or "y" in part):
-        problems.append(f'{here} has "x" or "y", which only the layout "free" uses.')
+    if layout == "grid" and ("x" in part) != ("y" in part):
+        problems.append(f'{here} needs both "x" and "y", its column and its row, or neither.')
+    if layout not in ("free", "grid") and ("x" in part or "y" in part):
+        problems.append(f'{here} has "x" or "y", which only the layouts "free" and "grid" use.')
     for name in NUMBERS:
         value = part.get(name)
         if value is None or value == "movement" or re.fullmatch(r"\{[^{}]+\}", value):

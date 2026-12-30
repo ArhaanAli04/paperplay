@@ -20,9 +20,9 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
     },
   ],
-  webServer: {
-    command: "npm run preview -w app -- --host 127.0.0.1 --port 4173 --strictPort",
-    url: address,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    { command: "npm run preview -w app -- --host 127.0.0.1 --port 4173 --strictPort", url: address, reuseExistingServer: !process.env.CI },
+    // The page that shows every part. It isn't in the app
+    { command: "npm run gallery", url: "http://127.0.0.1:4174", reuseExistingServer: !process.env.CI },
+  ],
 });

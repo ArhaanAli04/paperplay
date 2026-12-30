@@ -13,6 +13,7 @@ for (const screen of screens) {
       await page.screenshot({
         path: `${folder}/${screen.name}-${info.project.name}-${colorScheme}.png`,
         scale: "css",
+        fullPage: screen.whole ?? false,
       });
     });
   }

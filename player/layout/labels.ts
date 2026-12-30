@@ -4,7 +4,7 @@
  * If there's a choice, it keeps off the lines.
  */
 import { DOWN, UP, widthOf } from "../font/measure.ts";
-import type { Node } from "./places.ts";
+import type { Frame, Node } from "./places.ts";
 import { type Box, inside, type Label, lengthIn, meet, type Shape, tidy } from "./shapes.ts";
 import { GROWN, type Size } from "./sizes.ts";
 
@@ -35,31 +35,43 @@ interface Solid {
 
 type Text = Pick<Box, "width" | "height">;
 
-export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], layout: string, room: Text, size: Size): { ok: true; labels: Label[] } | { ok: false; problem: string } {
+interface Around {
+  layout: string;
+  room: Text;
+  size: Size;
+  frames: Frame[];
+}
+
+export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], { layout, room, size, frames }: Around): { ok: true; labels: Label[] } | { ok: false; problem: string } {
   const letters = size.letters.label;
   const [fixed, open] = [[] as Label[], [] as { node: Node; text: string; choices: Choice[] }[]];
   const solid = nodes.flatMap(({ id, type }): Solid[] => {
     const box = boxes.get(id);
     return box ? [{ id, box, round: type === "dot" || type === "pointer" }] : [];
   });
+  const holders = new Set(frames.flatMap((frame) => frame.nodes.map((node) => node.inside)));
   for (const node of nodes) {
     const own = solid.find(({ id }) => id === node.id);
     if (node.text === undefined || !own) continue;
     const text = { width: widthOf(node.text, letters, 600), height: letters * (UP + DOWN) };
     if (text.width > room.width - 2) return { ok: false, problem: `the label "${node.text}" needs ${Math.ceil(text.width)} pixels, and there are ${Math.floor(room.width - 2)}` };
-    const at = ownPlace(node, own.box, text, layout);
+    const at = ownPlace(node, own.box, text, layout, holders.has(node.id));
     if (at) {
       if (!inside(at, room)) return { ok: false, problem: `the label "${node.text}" leaves the picture` };
-      fixed.push(labelAt(node, node.text, at, letters));
+      fixed.push(labelAt(node, node.text, at, letters, holders.has(node.id)));
       continue;
     }
     const first = layout === "circle" ? outward(own.box, room) : (FIRST[layout] ?? []);
+    // The boxes around it are no strangers, but the label has to stay in the closest one
+    const around = holdersOf(node, nodes);
+    const home = solid.find(({ id }) => id === around[0])?.box;
+    const strangers = solid.filter((one) => one !== own && !around.includes(one.id));
     const choices = [...new Set([...first, ...AROUND])].flatMap((angle, rank) =>
       AWAY.flatMap((away): Choice[] => {
         const box = beside(own.box, text, angle, away);
-        if (!inside(box, room, EDGE)) return [];
+        if (!inside(box, room, EDGE) || (home && !within(box, home))) return [];
         const mine = apart(box, own);
-        const others = Math.min(Infinity, ...solid.flatMap((one) => (one === own ? [] : [apart(box, one)])));
+        const others = Math.min(Infinity, ...strangers.map((one) => apart(box, one)));
         if (others < mine + CLEARER) return [];
         const crossed = lines.reduce((sum, line) => sum + (line.type === "line" ? lengthIn(line.x1, line.y1, line.x2, line.y2, box) : 0), 0);
         return [{ box, cost: rank * 0.1 + away * 0.1 + crossed * 0.25 + Math.max(0, 6 - (others - mine)) * 0.3 }];
@@ -71,6 +83,7 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
 
   // The label with the fewest choices goes first. If one finds no place, the one before it moves
   const order = open.toSorted((a, b) => a.choices.length - b.choices.length);
+  const names = fixed.map(({ x, y, width }): Box => ({ x, y: y - letters * UP, width, height: letters * (UP + DOWN) }));
   const taken: Box[] = [];
   let tries = 0;
   const found = (i: number): boolean => {
@@ -78,7 +91,7 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
     if (!next) return true;
     for (const { box } of next.choices) {
       if (++tries > TRIES) return false;
-      if (taken.some((one) => meet(one, box, AIR))) continue;
+      if (taken.some((one) => meet(one, box, AIR)) || names.some((one) => meet(one, box, AIR))) continue;
       taken.push(box);
       if (found(i + 1)) return true;
       taken.pop();
@@ -88,13 +101,27 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
   if (!found(0)) return { ok: false, problem: `there's no room for all ${open.length} labels beside their parts` };
   const labels = order.flatMap(({ node, text }, i) => {
     const box = taken[i];
-    return box ? [labelAt(node, text, box, letters)] : [];
+    return box ? [labelAt(node, text, box, letters, false)] : [];
   });
   return { ok: true, labels: [...fixed, ...labels] };
 }
 
-/** The text of a box stands in its middle, and the text of a bar where the bar begins. */
-function ownPlace(node: Node, own: Box, text: Text, layout: string): Box | undefined {
+const within = (box: Box, home: Box) => inside({ ...box, x: box.x - home.x, y: box.y - home.y }, home, 1);
+
+/** The boxes that hold a part, the closest one first. */
+function holdersOf(node: Node, nodes: Node[]): string[] {
+  const all: string[] = [];
+  for (let holder = node.inside; holder !== undefined && !all.includes(holder); ) {
+    all.push(holder);
+    const wanted: string = holder;
+    holder = nodes.find(({ id }) => id === wanted)?.inside;
+  }
+  return all;
+}
+
+/** The text of a box stands in its middle, or at its top if it holds other parts. The text of a bar stands where the bar begins. */
+function ownPlace(node: Node, own: Box, text: Text, layout: string, open: boolean): Box | undefined {
+  if (open) return { x: own.x + (own.width - text.width) / 2, y: own.y + 4, ...text };
   const middle = { x: own.x + (own.width - text.width) / 2, y: own.y + (own.height - text.height) / 2, ...text };
   if (node.type === "box" || node.type === "cell" || node.type === "label") return middle;
   if (node.type !== "bar") return undefined;
@@ -125,6 +152,7 @@ export function apart(box: Box, { box: part, round }: Pick<Solid, "box" | "round
   return gap - (round ? (part.width / 2) * GROWN : 0);
 }
 
-function labelAt({ id, type }: Node, text: string, box: Box, size: number): Label {
-  return { of: id, colour: "waiting", alone: type === "label", text, x: tidy(box.x), y: tidy(box.y + size * UP), width: tidy(box.width), size, weight: 600 };
+function labelAt({ id, type }: Node, text: string, box: Box, size: number, open: boolean): Label {
+  const stands = type === "label" ? "alone" : (type === "box" || type === "cell") && !open ? "inside" : "beside";
+  return { of: id, colour: "waiting", stands, text, x: tidy(box.x), y: tidy(box.y + size * UP), width: tidy(box.width), size, weight: 600 };
 }

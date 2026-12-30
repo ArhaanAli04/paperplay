@@ -344,7 +344,8 @@ This small one is for finding a route through four places.
 - `problem` and `shapes` are the two plain lines above the picture: what the problem is, and what the shapes stand for.
 - An arrow can point the way it moves, with `"heading": "movement"`. So you see where each bird flies.
 - `number` has a word for one and a word for many. When the count is a percentage, it says what it’s a percentage of, such as “95% lined up”.
-- `active` lasts for one step and then becomes `seen` by itself.
+- `active` lasts for one step. Then the part becomes `seen`, or goes back to `rejected` or `result` if it was that before.
+- In a grid, `x` and `y` can name the column and the row, for tables and boards. A box can hold other parts with `inside`.
 - The exact definition is `player/formats/definitions.json` in the repository.
 
 **The parts the player can draw (Proposed)**

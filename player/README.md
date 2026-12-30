@@ -16,8 +16,11 @@ It also holds the definitions of the step record and the drawing plan. Nobody co
 | `layout/sizes.ts` | How large everything is on the phone and on the laptop |
 | `layout/looks.ts` | What each part means at each step, from the drawing plan |
 | `draw/draw.ts` | Draws any step: plan, records, step number, size and theme go in, and a picture comes out |
-| `draw/parts.ts` | How each part looks in each meaning. Boxes, bars and grids follow on Day 10 |
+| `draw/parts.ts` | How each part looks in each meaning. The table at its top lists all forms |
 | `draw/theme.ts` | The colours, in light and dark |
 | `draw/element.ts` | A picture as plain data, and as an SVG file |
+| `draw/page.ts` | Puts a picture into a web page |
+
+**Nothing in here may know a concept.** The app has to draw any of them, so a wall is solved with a better part or layout, never with a shape for one example.
 
 Read part 4 of `PLAN.md`.
