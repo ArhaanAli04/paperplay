@@ -124,3 +124,14 @@ test("a long quote is cut, and a made-up one isn't counted", () => {
   const text = "The path of rninimum total length between two given nodes P and Q is wanted here.";
   expect(realQuotes(["path of minimum total length between two given nodes P and Q", "something the paper never said at all"], text)).toBe(1);
 });
+
+test("the summary adds up requests, tokens and time for each job", () => {
+  const folder = mkdtempSync(join(tmpdir(), "trial-"));
+  const run = new Run(folder, order);
+  const entry = { ...good(""), provider: "openrouter" as const, model: order.model, at: "", system: "", prompt: "" };
+  run.saveRequest({ ...entry, id: "birds/reynolds/write-1", requests: 2, tokensIn: 100, tokensOut: 40, seconds: 1.4 });
+  run.saveRequest({ ...entry, id: "birds/vicsek/write-1", requests: 1, tokensIn: 10, tokensOut: 5, seconds: 2.1 });
+  run.saveRequest({ ...entry, id: "birds/draw-repair", requests: 1, tokensIn: 7, tokensOut: 3, seconds: 1 });
+  expect(run.summary()).toContain("| How birds flock | write | 3 | 110 | 45 | 4 | $0.0000 |");
+  expect(run.summary()).toContain("| How birds flock | draw | 1 | 7 | 3 | 1 | $0.0000 |");
+});
