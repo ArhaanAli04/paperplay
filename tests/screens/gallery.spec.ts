@@ -12,7 +12,7 @@ test("shows every kind of part, and fits the screen without scrolling sideways",
 
 test("every concept can be moved to its last step", async ({ page }) => {
   const sections = page.locator("section", { has: page.getByRole("slider") });
-  await expect(sections).toHaveCount(8);
+  await expect(sections).toHaveCount(9);
   for (const section of await sections.all()) {
     await section.getByRole("slider").press("End");
     const steps = (await section.locator("output").textContent())?.split(" of ") ?? [];

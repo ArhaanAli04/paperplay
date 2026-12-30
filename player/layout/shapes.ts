@@ -21,6 +21,8 @@ interface Shown {
   values: Facts;
   /** The id of the box that holds it. */
   inside?: string;
+  /** Every part of its type is active at once. Then a ring around each one would tell nobody anything. */
+  everyone?: boolean;
   /** Between two steps: how much of a line, an arrow or a bar is there already, or how far a box is filled, from 0 to 1. All of it, if it's left out. */
   along?: number;
   /** Between two steps: how much of a part can be seen, from 0 to 1. */

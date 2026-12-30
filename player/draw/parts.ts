@@ -30,8 +30,6 @@ interface Brush {
   theme: Theme;
   /** How thick a plain line is. */
   stroke: number;
-  /** Every dot or every arrow is active at once. Then a ring around each one would tell nobody anything. */
-  allActive?: boolean;
   /** It has no name that could be struck through. */
   nameless?: boolean;
 }
@@ -45,15 +43,24 @@ export function drawShape(shape: Shape, brush: Brush): El {
 
 /** Every part says what it is and what it stands for, so that a check can read the picture without looking at it. */
 function part({ id, type, colour, grown, values, fade }: Shape, drawn: (El | undefined)[]): El {
-  const said = { "data-part": id, "data-type": type, "data-colour": colour, "data-grown": grown ? "yes" : undefined, "data-values": JSON.stringify(values) };
+  const said = { "data-part": id, "data-type": type, "data-colour": colour, "data-grown": grown ? "yes" : undefined, "data-values": inWords(values) };
   return el("g", { ...said, opacity: seen(fade) }, ...drawn);
+}
+
+/** Values stay the same while their part moves, so they're written down once. */
+const known = new WeakMap<object, string>();
+
+function inWords(values: Shape["values"]): string {
+  const text = known.get(values) ?? JSON.stringify(values);
+  known.set(values, text);
+  return text;
 }
 
 const seen = (fade: number | undefined) => (fade === undefined || fade >= 1 ? undefined : tidy(Math.max(0, fade)));
 
 // ---------------------------------------------------------------- dots
 
-function dot({ x, y, r, colour, grown }: Of<"dot">, { theme, stroke, allActive }: Brush): (El | undefined)[] {
+function dot({ x, y, r, colour, grown, everyone }: Of<"dot">, { theme, stroke }: Brush): (El | undefined)[] {
   const [ink, size] = [theme.parts[colour], r * (grown ? GROWN : 1)];
   const circle = (radius: number, attrs: Record<string, string | number>) => el("circle", { cx: x, cy: y, r: tidy(radius), ...attrs });
   const hollow = circle(size * 0.82, { fill: theme.room, stroke: ink, "stroke-width": stroke });
@@ -61,7 +68,7 @@ function dot({ x, y, r, colour, grown }: Of<"dot">, { theme, stroke, allActive }
   if (colour === "rejected") return [hollow, cross(x, y, size * 0.5, ink, stroke)];
   // The light edge keeps a dot apart from the lines that end at it
   const full = circle(size, { fill: ink, stroke: theme.room, "stroke-width": stroke * 0.8 });
-  if (colour === "active" && !allActive) return [circle(r * GROWN, { fill: theme.room, stroke: ink, "stroke-width": stroke }), circle(r * 0.86, { fill: ink })];
+  if (colour === "active" && !everyone) return [circle(r * GROWN, { fill: theme.room, stroke: ink, "stroke-width": stroke }), circle(r * 0.86, { fill: ink })];
   return colour === "result" ? [full, circle(size * 0.36, { fill: theme.room })] : [full];
 }
 
@@ -77,7 +84,7 @@ const slash = (x: number, y: number, arm: number, ink: string, stroke: number) =
 
 const form = (scale: number) => `M${tidy(scale)} 0 L${tidy(-0.8 * scale)} ${tidy(0.72 * scale)} L${tidy(-0.4 * scale)} 0 L${tidy(-0.8 * scale)} ${tidy(-0.72 * scale)} Z`;
 
-function pointer({ x, y, r, angle, colour, grown }: Of<"pointer">, { theme, stroke, allActive }: Brush): (El | undefined)[] {
+function pointer({ x, y, r, angle, colour, grown, everyone }: Of<"pointer">, { theme, stroke }: Brush): (El | undefined)[] {
   const [ink, size] = [theme.parts[colour], r * (grown ? GROWN : 1)];
   const turned = { transform: `translate(${x} ${y}) rotate(${angle})`, "stroke-linejoin": "round" };
   if (colour === "waiting" || colour === "rejected") {
@@ -85,7 +92,7 @@ function pointer({ x, y, r, angle, colour, grown }: Of<"pointer">, { theme, stro
   }
   // The light edge keeps arrows apart that lie on each other
   const full = el("path", { d: form(size * 1.1), ...turned, fill: ink, stroke: theme.room, "stroke-width": tidy(stroke * 0.8), "paint-order": "stroke" });
-  if (colour === "active" && !allActive) return [el("circle", { cx: x, cy: y, r: tidy(r * GROWN), fill: "none", stroke: ink, "stroke-width": tidy(stroke * 0.5) }), full];
+  if (colour === "active" && !everyone) return [el("circle", { cx: x, cy: y, r: tidy(r * GROWN), fill: "none", stroke: ink, "stroke-width": tidy(stroke * 0.5) }), full];
   const tail = el("path", { d: `M${tidy(-0.4 * size)} 0 L${tidy(-1.5 * size)} 0`, ...turned, fill: "none", stroke: ink, "stroke-width": tidy(stroke * 1.1), "stroke-linecap": "round" });
   return colour === "result" ? [tail, full] : [full];
 }

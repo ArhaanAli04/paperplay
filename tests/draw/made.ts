@@ -82,7 +82,7 @@ function memory(): Made {
         hit: [{ part: "page-{page}", colour: "active" }],
       },
       say: { load: "{page} goes into a free place.", swap: "{page} takes the place of {old}.", hit: "{page} is already there." },
-      number: { from: "count", one: "page missing", many: "pages missing" },
+      number: { from: "count", one: "page loaded", many: "pages loaded" },
     },
   };
 }

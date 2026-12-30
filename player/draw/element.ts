@@ -12,8 +12,13 @@ export interface El {
 
 /** Attributes without a value are left out, so that a part can say "only if". */
 export function el(tag: El["tag"], attrs: Record<string, string | number | undefined>, ...children: (El | undefined)[]): El {
-  const known = Object.entries(attrs).flatMap(([name, value]) => (value === undefined ? [] : [[name, value] as const]));
-  return { tag, attrs: Object.fromEntries(known), children: children.flatMap((child) => (child ? [child] : [])) };
+  // Plain loops, since a moving picture makes thousands of these for every frame
+  const known: El["attrs"] = {};
+  for (const name in attrs) {
+    const value = attrs[name];
+    if (value !== undefined) known[name] = value;
+  }
+  return { tag, attrs: known, children: children.filter((child) => child !== undefined) };
 }
 
 /** The picture as an SVG file. */

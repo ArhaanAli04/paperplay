@@ -36,9 +36,26 @@ output {
   min-width: 6em;
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button,
+select {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+}
+
+svg,
+canvas {
+  margin-top: 16px;
+}
+
 svg {
   display: block;
-  margin-top: 16px;
 }
 
 @media (max-width: 700px) {
