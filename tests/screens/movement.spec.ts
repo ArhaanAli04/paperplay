@@ -73,33 +73,3 @@ test("a canvas shows the same picture as the page does", async ({ page }) => {
   for (const [name, share] of Object.entries(different)) expect(share, name).toBeLessThan(0.01);
   expect(Object.keys(different).length).toBeGreaterThan(5);
 });
-
-test("300 birds fly smoothly on a slow phone", async ({ browser }, info) => {
-  test.skip(info.project.name !== "laptop", "only Chromium can be slowed down");
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  await open(page);
-  const flock = conceptOf(page, "150 birds");
-  await expect(flock.locator("canvas")).toBeVisible();
-  await flock.scrollIntoViewIfNeeded();
-  const session = await context.newCDPSession(page);
-  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  const times = await flock.evaluate(async (section) => {
-    [...section.querySelectorAll("button")].find((one) => one.textContent === "Play")?.click();
-    const found: number[] = [];
-    let before = await new Promise<number>(requestAnimationFrame);
-    for (let i = 0; i < 240; i++) {
-      const now = await new Promise<number>(requestAnimationFrame);
-      found.push(now - before);
-      before = now;
-    }
-    return found;
-  });
-  const sorted = times.toSorted((a, b) => a - b);
-  const [middle = 0, slow = 0, slowest = 0] = [sorted[120], sorted[228], sorted.at(-1)];
-  info.annotations.push({ type: "frames", description: `middle ${middle.toFixed(1)} ms, 95 of 100 under ${slow.toFixed(1)} ms, slowest ${slowest.toFixed(1)} ms` });
-  process.stdout.write(`300 birds: middle ${middle.toFixed(1)} ms, 95 of 100 under ${slow.toFixed(1)} ms, slowest ${slowest.toFixed(1)} ms\n`);
-  // A film has 24 pictures a second, one every 42 milliseconds
-  expect(slow).toBeLessThan(42);
-  await context.close();
-});

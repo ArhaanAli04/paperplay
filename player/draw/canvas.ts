@@ -45,13 +45,12 @@ function paintOne(context: CanvasRenderingContext2D, one: El): void {
   if (own) context.restore();
 }
 
-/** The drawing only ever uses these two. */
+/** The drawing only ever moves and turns, in this order: "translate(x y) rotate(angle)", or only the first. */
 function move(context: CanvasRenderingContext2D, transform: string): void {
-  for (const [, name, values = ""] of transform.matchAll(/(translate|rotate)\(([^)]*)\)/g)) {
-    const [a = 0, b = 0] = values.split(" ").map(Number);
-    if (name === "translate") context.translate(a, b);
-    else context.rotate((a * Math.PI) / 180);
-  }
+  const [start, gap, end] = [transform.indexOf("("), transform.indexOf(" "), transform.indexOf(")")];
+  context.translate(Number(transform.slice(start + 1, gap)), Number(transform.slice(gap + 1, end)));
+  const turn = transform.indexOf("rotate(", end);
+  if (turn > 0) context.rotate((Number(transform.slice(turn + 7, -1)) * Math.PI) / 180);
 }
 
 function outline({ tag, attrs }: El): Path2D {

@@ -165,7 +165,8 @@ function bar({ x, y, width, height, grows, colour, grown, along = 1 }: Of<"bar">
     return [piece(inset, long - inset, stroke * 0.4, { fill: theme.page, stroke: ink, "stroke-width": tidy(stroke * 0.8), "stroke-dasharray": colour === "rejected" ? `${tidy(stroke * 2)} ${tidy(stroke * 1.6)}` : undefined })];
   }
   const full = piece(0, long, 0, { fill: ink });
-  if (colour === "active") return [full, piece(-stroke * 1.6, long + stroke * 1.6, -stroke * 1.6, { fill: "none", stroke: ink, "stroke-width": tidy(stroke * 0.8) })];
+  // The light ground of the frame keeps two bars apart that slide past each other
+  if (colour === "active") return [piece(-stroke * 1.6, long + stroke * 1.6, -stroke * 1.6, { fill: theme.room, stroke: ink, "stroke-width": tidy(stroke * 0.8) }), full];
   return colour === "result" && long > stroke * 6 ? [full, piece(stroke * 2, long - stroke * 2, thick / 2 - stroke * 0.7, { fill: theme.room })] : [full];
 }
 
