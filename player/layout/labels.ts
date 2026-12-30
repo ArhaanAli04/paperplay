@@ -1,23 +1,20 @@
 /**
- * Finds a place for every label: beside its own part, inside the room, and never on another label or on a part.
- * It keeps off the lines too, wherever it can.
+ * Finds a place for every label: right beside its own part, inside the room, and never on another label or on a part.
+ * A label is always clearly closer to its own part than to any other, so that nobody has to guess whose name it is.
+ * If there's a choice, it keeps off the lines.
  */
 import { DOWN, UP, widthOf } from "../font/measure.ts";
 import type { Node } from "./places.ts";
-import { type Box, crosses, inside, type Label, meet, type Shape, tidy } from "./shapes.ts";
-import type { Size } from "./sizes.ts";
+import { type Box, inside, type Label, lengthIn, meet, type Shape, tidy } from "./shapes.ts";
+import { GROWN, type Size } from "./sizes.ts";
 
-type Side = "right" | "left" | "above" | "below" | "right above" | "left above" | "right below" | "left below";
-
-/** Where a label goes if there's a choice. */
-const FIRST: Record<string, Side[]> = {
-  row: ["below"],
-  grid: ["below"],
-  column: ["right"],
-  tree: ["below", "right", "left", "above"],
-};
-const ALL: Side[] = ["right above", "right", "above", "left above", "left", "right below", "below", "left below"];
-const AWAY = [2, 5, 9];
+/** Directions around a part, in degrees: 0 is right, 90 is below. The ones that read best come first. */
+const AROUND = [0, 270, 180, 90, 315, 225, 45, 135, 337.5, 292.5, 202.5, 247.5, 22.5, 67.5, 157.5, 112.5];
+const FIRST: Record<string, number[]> = { row: [90], grid: [90], column: [0], tree: [90, 0, 180, 270] };
+/** Between a part at its largest and its label. */
+const AWAY = [1.5, 3.5];
+/** Any other part is at least this much further away than the own one. */
+export const CLEARER = 3;
 /** Between a label and the edge of the picture. */
 const EDGE = 3;
 /** Letters of neighbours need a little air between them. */
@@ -30,30 +27,45 @@ interface Choice {
   cost: number;
 }
 
-export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], layout: string, room: { width: number; height: number }, size: Size): { ok: true; labels: Label[] } | { ok: false; problem: string } {
+interface Solid {
+  id: string;
+  box: Box;
+  round: boolean;
+}
+
+type Text = Pick<Box, "width" | "height">;
+
+export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], layout: string, room: Text, size: Size): { ok: true; labels: Label[] } | { ok: false; problem: string } {
   const letters = size.letters.label;
-  const [solid, fixed, open] = [[...boxes.entries()], [] as Label[], [] as { node: Node; text: string; choices: Choice[] }[]];
+  const [fixed, open] = [[] as Label[], [] as { node: Node; text: string; choices: Choice[] }[]];
+  const solid = nodes.flatMap(({ id, type }): Solid[] => {
+    const box = boxes.get(id);
+    return box ? [{ id, box, round: type === "dot" || type === "pointer" }] : [];
+  });
   for (const node of nodes) {
-    const own = boxes.get(node.id);
+    const own = solid.find(({ id }) => id === node.id);
     if (node.text === undefined || !own) continue;
     const text = { width: widthOf(node.text, letters, 600), height: letters * (UP + DOWN) };
     if (text.width > room.width - 2) return { ok: false, problem: `the label "${node.text}" needs ${Math.ceil(text.width)} pixels, and there are ${Math.floor(room.width - 2)}` };
-    const at = ownPlace(node, own, text, layout);
+    const at = ownPlace(node, own.box, text, layout);
     if (at) {
       if (!inside(at, room)) return { ok: false, problem: `the label "${node.text}" leaves the picture` };
-      fixed.push(labelAt(node.id, node.text, at, letters));
+      fixed.push(labelAt(node, node.text, at, letters));
       continue;
     }
-    const sides = FIRST[layout] ?? outward(own, room, layout);
-    const choices = [...new Set([...sides, ...ALL])].flatMap((side, rank) =>
+    const first = layout === "circle" ? outward(own.box, room) : (FIRST[layout] ?? []);
+    const choices = [...new Set([...first, ...AROUND])].flatMap((angle, rank) =>
       AWAY.flatMap((away): Choice[] => {
-        const box = beside(own, text, side, away);
-        if (!inside(box, room, EDGE) || solid.some(([, one]) => meet(box, one, AIR))) return [];
-        const crossed = lines.filter((line) => line.type === "line" && crosses(line.x1, line.y1, line.x2, line.y2, box)).length;
-        return [{ box, cost: rank * 0.3 + away * 0.15 + crossed * 3 + (nearestIsOther(box, own, solid) ? 4 : 0) }];
+        const box = beside(own.box, text, angle, away);
+        if (!inside(box, room, EDGE)) return [];
+        const mine = apart(box, own);
+        const others = Math.min(Infinity, ...solid.flatMap((one) => (one === own ? [] : [apart(box, one)])));
+        if (others < mine + CLEARER) return [];
+        const crossed = lines.reduce((sum, line) => sum + (line.type === "line" ? lengthIn(line.x1, line.y1, line.x2, line.y2, box) : 0), 0);
+        return [{ box, cost: rank * 0.1 + away * 0.1 + crossed * 0.25 + Math.max(0, 6 - (others - mine)) * 0.3 }];
       }),
     );
-    if (choices.length === 0) return { ok: false, problem: `there's no room for the label "${node.text}"` };
+    if (choices.length === 0) return { ok: false, problem: `there's no room for the label "${node.text}" beside its own part` };
     open.push({ node, text: node.text, choices: choices.toSorted((a, b) => a.cost - b.cost) });
   }
 
@@ -76,41 +88,43 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
   if (!found(0)) return { ok: false, problem: `there's no room for all ${open.length} labels beside their parts` };
   const labels = order.flatMap(({ node, text }, i) => {
     const box = taken[i];
-    return box ? [labelAt(node.id, text, box, letters)] : [];
+    return box ? [labelAt(node, text, box, letters)] : [];
   });
   return { ok: true, labels: [...fixed, ...labels] };
 }
 
 /** The text of a box stands in its middle, and the text of a bar where the bar begins. */
-function ownPlace(node: Node, own: Box, text: { width: number; height: number }, layout: string): Box | undefined {
+function ownPlace(node: Node, own: Box, text: Text, layout: string): Box | undefined {
   const middle = { x: own.x + (own.width - text.width) / 2, y: own.y + (own.height - text.height) / 2, ...text };
   if (node.type === "box" || node.type === "cell" || node.type === "label") return middle;
   if (node.type !== "bar") return undefined;
   return layout === "row" ? { ...middle, y: own.y + own.height + 4 } : { ...middle, x: 4 };
 }
 
-function beside(own: Box, text: { width: number; height: number }, side: Side, away: number): Box {
-  const slant = side.includes(" ") ? 0.7 : 1;
-  const out = away * slant + (slant === 1 ? 0 : -0.2 * Math.min(own.width, own.height));
-  const x = side.startsWith("right") ? own.x + own.width + out : side.startsWith("left") ? own.x - text.width - out : own.x + (own.width - text.width) / 2;
-  const y = side.endsWith("below") ? own.y + own.height + out : side.endsWith("above") ? own.y - text.height - out : own.y + (own.height - text.height) / 2;
-  return { x, y, ...text };
+const slide = (value: number) => Math.max(-1, Math.min(1, value * Math.SQRT2));
+
+/** Beside a round part, in any direction. The side of the text that faces the part slides along with the angle. */
+function beside(own: Box, text: Text, angle: number, away: number): Box {
+  const [far, turn] = [(own.width / 2) * GROWN + away, (angle * Math.PI) / 180];
+  const x = own.x + own.width / 2 + Math.cos(turn) * far + (slide(Math.cos(turn)) * text.width) / 2;
+  const y = own.y + own.height / 2 + Math.sin(turn) * far + (slide(Math.sin(turn)) * text.height) / 2;
+  return { x: x - text.width / 2, y: y - text.height / 2, ...text };
 }
 
 /** On a circle, labels stand on the outside. */
-function outward(own: Box, room: { width: number; height: number }, layout: string): Side[] {
-  if (layout !== "circle") return [];
-  const [x, y] = [own.x + own.width / 2 - room.width / 2, own.y + own.height / 2 - room.height / 2];
-  if (Math.abs(x) < 4) return [y < 0 ? "above" : "below"];
-  return [x > 0 ? "right" : "left"];
+function outward(own: Box, room: Text): number[] {
+  const angle = (Math.atan2(own.y + own.height / 2 - room.height / 2, own.x + own.width / 2 - room.width / 2) * 180) / Math.PI;
+  return [Math.round(angle / 22.5) * 22.5];
 }
 
-function nearestIsOther(box: Box, own: Box, solid: [string, Box][]): boolean {
-  const gap = (one: Box) => Math.hypot(Math.max(0, one.x - box.x - box.width, box.x - one.x - one.width), Math.max(0, one.y - box.y - box.height, box.y - one.y - one.height));
-  const mine = gap(own);
-  return solid.some(([, one]) => one !== own && gap(one) <= mine);
+/** From a label to the edge of a part. A round part counts at its largest. */
+export function apart(box: Box, { box: part, round }: Pick<Solid, "box" | "round">): number {
+  const [x, y] = [part.x + part.width / 2, part.y + part.height / 2];
+  const [w, h] = round ? [0, 0] : [part.width / 2, part.height / 2];
+  const gap = Math.hypot(Math.max(0, x - w - box.x - box.width, box.x - x - w), Math.max(0, y - h - box.y - box.height, box.y - y - h));
+  return gap - (round ? (part.width / 2) * GROWN : 0);
 }
 
-function labelAt(of: string, text: string, box: Box, size: number): Label {
-  return { of, text, x: tidy(box.x), y: tidy(box.y + size * UP), width: tidy(box.width), size, weight: 600 };
+function labelAt({ id, type }: Node, text: string, box: Box, size: number): Label {
+  return { of: id, colour: "waiting", alone: type === "label", text, x: tidy(box.x), y: tidy(box.y + size * UP), width: tidy(box.width), size, weight: 600 };
 }

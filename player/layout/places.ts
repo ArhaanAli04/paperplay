@@ -3,6 +3,7 @@
  * doesn't fit. None of them uses chance: the same parts always get the same places.
  */
 import { widthOf } from "../font/measure.ts";
+import type { Facts } from "../formats/types.ts";
 import { type Box, crosses, meet } from "./shapes.ts";
 import type { Size } from "./sizes.ts";
 
@@ -10,6 +11,10 @@ export interface Node {
   id: string;
   type: "dot" | "pointer" | "box" | "cell" | "bar" | "label";
   text: string | undefined;
+  /** The fields of its entry that the drawing plan uses. */
+  values: Facts;
+  /** The one value that its id is made of. A path such as {route} finds it by that. */
+  key: string | undefined;
   /** Only in the layout "free": where it is, in the units of the example. */
   at: [number, number] | undefined;
   /** Only for a bar: how much it stands for. */
@@ -25,6 +30,7 @@ export interface Link {
   from: string;
   to: string;
   head: boolean;
+  values: Facts;
 }
 
 /** What a picture shows at one moment. */
@@ -60,7 +66,7 @@ const textHeight = ({ size }: Common) => size.letters.label * 1.25;
 function extent(node: Node, common: Common): { width: number; height: number } {
   const { size, scale, frames } = common;
   if (node.type === "dot" || node.type === "pointer") return { width: 2 * size.dot * scale, height: 2 * size.dot * scale };
-  if (node.type === "label") return { width: textWidth(node, common), height: textHeight(common) };
+  if (node.type === "label") return { width: textWidth(node, common) + 8, height: textHeight(common) + 2 };
   const words = frames.flatMap(({ nodes }) => nodes.filter(({ type }) => type === node.type).map((one) => textWidth(one, common)));
   const height = textHeight(common) + 12 * scale;
   return { width: Math.max(...words) > 0 ? Math.max(18 * scale, Math.max(...words) + 12 * scale) : height, height };

@@ -3,10 +3,11 @@
  * plain list of shapes and words for any step. If something doesn't fit, it says so instead of squeezing it.
  */
 import { field, fill, type Json, names, show } from "../formats/check.ts";
-import type { DrawingPlan, Part, StepRecord } from "../formats/types.ts";
+import type { DrawingPlan, Facts, Part, StepRecord } from "../formats/types.ts";
 import { DOWN, linesOf, UP, type Weight, widthOf } from "../font/measure.ts";
 import { placeLabels } from "./labels.ts";
 import { type Common, type Frame, LAYOUTS, type Link, type Node } from "./places.ts";
+import { type Look, looksOf } from "./looks.ts";
 import { type Box, type Panel, type Picture, type Shape, tidy, type Word } from "./shapes.ts";
 import { roomsFor, type Size, type SizeName, SIZES } from "./sizes.ts";
 
@@ -28,6 +29,7 @@ export function arrange(plan: DrawingPlan, shown: Shown[], sizeName: SizeName): 
   const [usual, ...others] = roomsFor(size, plan.layout.type, shown.length);
   if (!usual) return { ok: false, problems: [`${shown.length} approaches can't be shown. Between one and four can`] };
   const frames = shown.map(({ record }) => framesOf(plan, record));
+  const looks = shown.map(({ record }, i) => looksOf(plan, record, frames[i] ?? []));
   let [rooms, drawn] = [usual, drawAll(plan.layout.type, frames, { size, room: usual })];
   for (const other of others) {
     if (typeof drawn !== "string") break;
@@ -43,8 +45,8 @@ export function arrange(plan: DrawingPlan, shown: Shown[], sizeName: SizeName): 
     steps: Math.max(...shown.map(({ record }) => record.steps.length)),
     at: (n) => {
       const step = (i: number) => Math.min(Math.max(1, Math.round(n)), shown[i]?.record.steps.length ?? 1) - 1;
-      const panels = shown.map(({ record }, i): Panel => ({ approach: record.approach, ...(words.rooms[i] ?? NOWHERE), ...raised(all[i]?.[step(i)] ?? { shapes: [], labels: [] }, top) }));
-      return { width: size.width, height: words.height, lines: words.lines, panels, names: words.names, ...words.at(step) };
+      const panels = shown.map(({ name, record }, i): Panel => ({ approach: record.approach, ...tell(plan, record, name, step(i)), ...(words.rooms[i] ?? NOWHERE), ...looking(raised(all[i]?.[step(i)] ?? { shapes: [], labels: [] }, top), looks[i]?.[step(i)]) }));
+      return { width: size.width, height: words.height, stroke: size.stroke, lines: words.lines, panels, names: words.names, ...words.at(step) };
     },
   };
 }
@@ -73,6 +75,20 @@ function raised({ shapes, labels }: Drawn, by: number): Drawn {
   return {
     shapes: shapes.map((shape) => (shape.type === "line" ? Object.assign({}, shape, { y1: tidy(shape.y1 - by), y2: tidy(shape.y2 - by) }) : up(shape))),
     labels: labels.map(up),
+  };
+}
+
+/** The step in numbers and in words, for checks and for people who can't see the picture. */
+function tell(plan: DrawingPlan, record: StepRecord, name: string, i: number): Pick<Panel, "n" | "count" | "spoken"> {
+  const { n = 0, count = 0 } = record.steps[i] ?? {};
+  return { n, count, spoken: `${name}: ${amount(plan, record, count)}. ${sentence(plan, record, i)}` };
+}
+
+/** Everything has a place now. This adds what each part means at this step. */
+function looking({ shapes, labels }: Drawn, looks: Map<string, Look> | undefined): Drawn {
+  return {
+    shapes: shapes.map((shape) => Object.assign({}, shape, looks?.get(shape.id))),
+    labels: labels.map((label) => Object.assign({}, label, { colour: looks?.get(label.of)?.colour ?? "waiting" })),
   };
 }
 
@@ -108,7 +124,7 @@ function frameOf(plan: DrawingPlan, lists: Map<string, Json[]>): Frame {
     for (const entry of lists.get(part.for) ?? []) {
       const text = (name: "id" | "from" | "to") => fill(part[name] ?? "", (wanted) => field(entry, wanted)) ?? "";
       const id = text("id");
-      if (part.type === "line" || part.from !== undefined) links.push({ id, from: text("from"), to: text("to"), head: part.type === "arrow" });
+      if (part.type === "line" || part.from !== undefined) links.push({ id, from: text("from"), to: text("to"), head: part.type === "arrow", values: valuesOf(part, entry) });
       else nodes.push(nodeOf(part, entry, id));
     }
   }
@@ -123,12 +139,19 @@ function nodeOf(part: Part, entry: Json, id: string): Node {
   return {
     id,
     type: part.type === "line" ? "dot" : TYPES[part.type],
+    values: valuesOf(part, entry),
+    key: names(part.id).length === 1 ? show(field(entry, names(part.id)[0] ?? "")) : undefined,
     text: part.label === undefined ? undefined : part.label.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(entry, name))),
     at: part.x === undefined ? undefined : [number(part.x), number(part.y)],
     amount: number(part.size),
     turn: part.heading === undefined || part.heading === "movement" ? undefined : (number(part.heading) * 180) / Math.PI,
     moves: part.for.startsWith("step."),
   };
+}
+
+function valuesOf(part: Part, entry: Json): Facts {
+  const wanted = [part.id, part.label, part.x, part.y, part.size, part.from, part.to, part.inside, part.heading].flatMap((text) => names(text ?? ""));
+  return Object.fromEntries(wanted.map((name) => [name, field(entry, name) ?? null]));
 }
 
 /** A value as a person reads it: numbers with at most two places behind the point. */
@@ -140,6 +163,8 @@ export function written(value: Json | undefined): string {
 // ---------------------------------------------------------------- shapes and labels
 
 type Drawn = Pick<Panel, "shapes" | "labels">;
+/** What a part looks like before any step has changed it. */
+const PLAIN = { colour: "waiting", grown: false } as const;
 
 /** Everything of every approach at one scale: the largest at which it all fits. Otherwise, what didn't fit at the smallest. */
 function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "size" | "room">): Drawn[][] | string {
@@ -169,24 +194,24 @@ function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string
   if (!placed.ok) return placed.problem;
   const { boxes } = placed;
   const lines: Shape[] = [];
-  for (const { id, from, to, head } of frame.links) {
+  for (const { id, from, to, head, values } of frame.links) {
     const [a, b] = [boxes.get(from), boxes.get(to)];
     if (from === to) return `"${id}" joins a part with itself`;
     if (!a || !b) continue;
     const back = head && frame.links.some((one) => one.head && one.from === to && one.to === from);
-    lines.push({ id, type: "line", head, ...between(a, b, frame.nodes, from, to, back ? 3 : 0) });
+    lines.push({ id, ...PLAIN, values, type: "line", head, ...between(a, b, frame.nodes, from, to, back ? 3 : 0) });
   }
   const found = placeLabels(frame.nodes, boxes, lines, layout, room, size);
   if (!found.ok) return found.problem;
   const r = tidy(size.dot * scale);
-  const solid = frame.nodes.flatMap(({ id, type, turn }): Shape[] => {
-    const box = boxes.get(id);
+  const solid = frame.nodes.flatMap(({ id, type, turn, values }): Shape[] => {
+    const [box, shown] = [boxes.get(id), { id, ...PLAIN, values }];
     if (!box || type === "label") return [];
     const middle = { x: tidy(box.x + box.width / 2), y: tidy(box.y + box.height / 2) };
-    if (type === "dot") return [{ id, type, ...middle, r }];
-    if (type === "pointer") return [{ id, type, ...middle, r, angle: tidy(turn ?? 0) }];
+    if (type === "dot") return [{ ...shown, type, ...middle, r }];
+    if (type === "pointer") return [{ ...shown, type, ...middle, r, angle: tidy(turn ?? 0) }];
     const corner = { x: tidy(box.x), y: tidy(box.y), width: tidy(box.width), height: tidy(box.height) };
-    return [type === "bar" ? { id, type, grows: layout === "row" ? "up" : "right", ...corner } : { id, type, ...corner }];
+    return [type === "bar" ? { ...shown, type, grows: layout === "row" ? "up" : "right", ...corner } : { ...shown, type, ...corner }];
   });
   return { shapes: [...lines, ...solid], labels: found.labels };
 }
