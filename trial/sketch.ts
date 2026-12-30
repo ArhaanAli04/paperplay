@@ -124,8 +124,6 @@ function drawBars(bars: Thing[], colour: (id: string) => string) {
 
 function drawPlaces(plan: DrawingPlan, record: StepRecord, n: number, both: StepRecord[], all: Thing[], colour: (id: string) => string) {
   const where = positions(plan, both, all);
-  const during = (step?: Step) => (step ? things(plan, record, step) : []);
-  const [before, after] = [during(record.steps[n - 2]), during(record.steps[n])];
   const lines = all.filter((one) => one.type === "line" || (one.type === "arrow" && one.text.from));
   const order = ["waiting", "rejected", "seen", "active", "result"];
   const svg = lines
@@ -142,10 +140,7 @@ function drawPlaces(plan: DrawingPlan, record: StepRecord, n: number, both: Step
     const [x, y] = at;
     const paint = FILL[colour(one.id)];
     if (one.type === "arrow") {
-      // An arrow points the way it moves
-      const same = (list: Thing[]) => list.find((other) => other.id === one.id)?.entry;
-      const [a, b] = [same(before) ?? one.entry, same(before) ? one.entry : (same(after) ?? one.entry)];
-      const turn = (Math.atan2(short(a.y, b.y, record), short(a.x, b.x, record)) * 180) / Math.PI;
+      const turn = heading(plan, record, n, one.id);
       svg.push(`<path d="M20 0 L-12 11 L-5 0 L-12 -11 Z" fill="${paint}" transform="translate(${x} ${y}) rotate(${turn.toFixed(1)})"/>`);
     } else if (one.type === "box") {
       svg.push(`<rect x="${x - 40}" y="${y - 22}" width="80" height="44" rx="8" fill="${paint}"/>`);
@@ -155,6 +150,22 @@ function drawPlaces(plan: DrawingPlan, record: StepRecord, n: number, both: Step
     if (one.text.label) svg.push(words(one.text.label, x + 17, y - 13, 26, INK, "bold"));
   }
   return { svg: svg.join(""), high: WIDE };
+}
+
+/** An arrow points the way it moves: from where it last was, or at the start to where it goes next. In degrees. */
+export function heading(plan: DrawingPlan, record: StepRecord, n: number, id: string): number {
+  const at = (step?: Step) => (step ? things(plan, record, step).find((one) => one.id === id)?.entry : undefined);
+  const now = at(record.steps[n - 1]);
+  const way = (from?: Facts, to?: Facts) => (from && to ? [short(from.x, to.x, record), short(from.y, to.y, record)] : [0, 0]);
+  const ways = [
+    ...record.steps.slice(0, n - 1).toReversed().map((step) => () => way(at(step), now)),
+    ...record.steps.slice(n).map((step) => () => way(now, at(step))),
+  ];
+  for (const find of ways) {
+    const found = find();
+    if (found.some((axis) => axis !== 0)) return (Math.atan2(found[1] ?? 0, found[0] ?? 0) * 180) / Math.PI;
+  }
+  return 0;
 }
 
 /** Free positions come from the data, on the same scale in both pictures. Everything else goes on a circle. */

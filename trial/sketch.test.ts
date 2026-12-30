@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { findJson } from "./answers.ts";
 import { conceptBy } from "./concepts/index.ts";
 import { judge } from "./judge.ts";
-import { coloursAt, type DrawingPlan, sheet } from "./sketch.ts";
+import { coloursAt, type DrawingPlan, heading, sheet } from "./sketch.ts";
 import type { StepRecord } from "./types.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -39,6 +39,21 @@ test("what is active in one step is only seen in the next", () => {
     number: { label: "" },
   };
   expect(Object.fromEntries(coloursAt(plan, record, 2))).toEqual({ "word-a": "seen", "word-b": "active" });
+});
+
+test("an arrow points the way it moves, also across the edge and when it has stopped", () => {
+  const step = (n: number, x: number, y: number) => ({ n, kind: "move", facts: { birds: [{ id: 0, x, y }] }, count: n });
+  const last = { n: 4, kind: "finish", facts: {}, count: 3 };
+  const steps = [step(1, 5, 5), step(2, 5, 9), step(3, 5, 1), last];
+  const record: StepRecord = { version: 1, approach: "x", example: { size: 10 }, settings: {}, steps, result: {} };
+  const plan: DrawingPlan = {
+    parts: [{ id: "bird-{id}", type: "arrow", for: "step.birds", x: "{x}", y: "{y}" }],
+    layout: { type: "free" },
+    looks: {},
+    say: {},
+    number: { label: "" },
+  };
+  expect([1, 2, 3, 4].map((n) => heading(plan, record, n, "bird-0"))).toEqual([90, 90, 90, 90]);
 });
 
 test("every concept gets a sheet with both methods at three moments", { timeout: 30_000 }, async () => {
