@@ -1,0 +1,36 @@
+{
+  "id": "next-word",
+  "title": "How a chatbot picks its next word",
+  "mode": "compare",
+  "rightAnswer": "Compare. Top-k keeps exactly k words. Nucleus keeps the smallest group of the likeliest words that reaches its target.",
+  "approaches": [
+    {
+      "id": "top-k",
+      "name": "Top-k",
+      "paper": {
+        "title": "Hierarchical Neural Story Generation",
+        "authors": "A. Fan, M. Lewis and Y. Dauphin",
+        "year": 2018,
+        "link": "https://arxiv.org/abs/1805.04833"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/next-word/top-k-1.js"
+      }
+    },
+    {
+      "id": "nucleus",
+      "name": "Nucleus",
+      "paper": {
+        "title": "The Curious Case of Neural Text Degeneration",
+        "authors": "A. Holtzman, J. Buys, L. Du, M. Forbes and Y. Choi",
+        "year": 2019,
+        "link": "https://arxiv.org/abs/1904.09751"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/next-word/nucleus-1.js"
+      }
+    }
+  ]
+}

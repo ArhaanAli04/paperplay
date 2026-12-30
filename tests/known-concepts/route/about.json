@@ -1,0 +1,36 @@
+{
+  "id": "route",
+  "title": "Shortest route",
+  "mode": "compare",
+  "rightAnswer": "Compare. Both methods find a route of the same shortest length, and A* usually checks fewer places.",
+  "approaches": [
+    {
+      "id": "dijkstra",
+      "name": "Dijkstra",
+      "paper": {
+        "title": "A Note on Two Problems in Connexion with Graphs",
+        "authors": "E. W. Dijkstra",
+        "year": 1959,
+        "link": "https://jmvidal.cse.sc.edu/library/dijkstra59a.pdf"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/route/dijkstra-1.js"
+      }
+    },
+    {
+      "id": "a-star",
+      "name": "A*",
+      "paper": {
+        "title": "A Formal Basis for the Heuristic Determination of Minimum Cost Paths",
+        "authors": "P. E. Hart, N. J. Nilsson and B. Raphael",
+        "year": 1968,
+        "link": "https://people.stfx.ca/jdelamer/courses/csci-564/_downloads/b2220c66675ddde471ca1795147b8e86/A_Formal_Basis_for_the_Heuristic_Determination_of_Minimum_Cost_Paths.pdf"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/route/a-star-1.js"
+      }
+    }
+  ]
+}

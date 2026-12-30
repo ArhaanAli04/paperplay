@@ -11,6 +11,8 @@ The question: can a free model get a concept right? "Right" means that the code 
 | Drawing plans that make sense | 1 of 3 | 2 of 3 |
 | Requests, all free | 21 | 19 |
 
+`comparison.md` has the numbers for each concept and each job, with room for Claude Haiku.
+
 So the answer for Nemotron 3 Ultra is yes, twice in a row. It writes correct methods. It needs a clear question to plan a good drawing, and it still fails when everything moves.
 
 ## Day 4, first run: `nvidia/nemotron-3-ultra-550b-a55b:free`
@@ -95,6 +97,13 @@ For comparison, [the sheet from Day 4's plan](runs/day04-free-2/pictures/route.p
 
 **The birds' plan took four requests.** Two answers were turned down for real mistakes. Then the check learned to name every mistake at once, because there's only one repair. The third and fourth answers were turned down only for using the step's own number, which every step has, so the check was too strict once more. The fourth one was judged again without a new request.
 
+### What the owner said
+
+- **Shortest route:** understood.
+- **Next word and birds:** no verdict of the owner's own. The first question was what these two pictures are, and what they're for. After that was explained, next word was noted as clear and the birds as not clear, and the owner didn't object. That isn't the same as understanding them.
+
+So a sheet doesn't explain itself. Somebody who sees "How a chatbot picks its next word" with nine grey bars doesn't know what the problem is, what the bars stand for, or why it matters. A map needs no such words, because everybody knows what a map is for.
+
 ### What each concept needed
 
 | Concept | Requests | Tokens in | Tokens out | Time with the model |
@@ -111,6 +120,7 @@ OpenRouter's count for the day ended at 41, with Days 3, 4 and 5 together.
 - **Builders:** free models are good enough for the code. Three tries are enough.
 - **Artist:** give it good samples, show it which names exist, and check its plan with plain code before anything is drawn.
 - **Moving things:** the player has to make it easy to show a direction. Day 7 has to put that into the drawing plan.
+- **A few words first:** before anything moves, one plain line has to say what the problem is and what the shapes stand for.
 
 ## `z-ai/glm-5.3:free`
 

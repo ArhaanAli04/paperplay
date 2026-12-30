@@ -1,0 +1,36 @@
+{
+  "id": "birds",
+  "title": "How birds flock",
+  "mode": "compare",
+  "rightAnswer": "Compare, and name no winner. Every bird follows its paper's rules in every move.",
+  "approaches": [
+    {
+      "id": "reynolds",
+      "name": "Three rules",
+      "paper": {
+        "title": "Flocks, Herds, and Schools: A Distributed Behavioral Model",
+        "authors": "C. W. Reynolds",
+        "year": 1987,
+        "link": "https://www.cs.princeton.edu/courses/archive/spr01/cs598b/papers/reynolds87.pdf"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/birds/reynolds-2.js"
+      }
+    },
+    {
+      "id": "vicsek",
+      "name": "Copy the neighbours",
+      "paper": {
+        "title": "Novel type of phase transition in a system of self-driven particles",
+        "authors": "T. Vicsek, A. Czirok, E. Ben-Jacob, I. Cohen and O. Shochet",
+        "year": 1995,
+        "link": "https://arxiv.org/abs/cond-mat/0611743"
+      },
+      "from": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "file": "trial/runs/day05-free-1/birds/vicsek-1.js"
+      }
+    }
+  ]
+}

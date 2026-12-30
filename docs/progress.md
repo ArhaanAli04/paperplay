@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 5 is built and waits for a look. Day 6 is next
-- **Finished:** Days 1 to 5, apart from the owner's look at the pictures
-- **Half done:** nothing
-- **Next step:** Day 6, on `feature/day06-haiku`. The free half comes first: keep the correct code and records in `tests/known-concepts/`. The Haiku half waits for the key and the owner's message
-- **Waiting for the owner:** a look at the three rough pictures from Day 5. For Day 6, `ANTHROPIC_API_KEY` and “run the Haiku tests”
+- **Day:** Day 6, half done. Its free half is merged, and the Haiku half waits for the owner
+- **Finished:** Days 1 to 5, and the free half of Day 6
+- **Half done:** Day 6. Left: Haiku's runs, its cost in `PLAN.md`, the decision, and release v0.1.0
+- **Next step:** Day 7, on `feature/day07-formats`, with the records in `tests/known-concepts/`. Days 7 to 17 don't use a model, so they don't wait for the Haiku half
+- **Waiting for the owner:** `ANTHROPIC_API_KEY` with credit on it, and “run the Haiku tests”
 
 ## Docs to refresh
 
@@ -26,9 +26,9 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
 | 3 The trial kit | Done | `feature/day03-trial-kit` | `trial/` with the three concepts, their known answers, a small sandbox and the one function for models. `trial.yml` and `live-test.md` | 6 correct methods pass, 15 of 15 planted mistakes caught, 6 of 6 papers readable, 3 live requests | | The key works. `z-ai/glm-5.3:free` was busy both times. If it still is, use `nvidia/nemotron-3-ultra-550b-a55b:free`, which answered at once. Two papers are scans with spelling mistakes in their text |
 | 4 The free model, first run | Done | `feature/day04-free-run-1` | `trial/results.md`, three runs, and a fairer check for the three bird rules | 3 of 3 concepts right, 5 of 6 methods on the first try, 21 requests, $0 | | The model is `nvidia/nemotron-3-ultra-550b-a55b:free`. Code is very good, drawing plans are weak. Change the sample plan before the next run |
-| 5 Second run and rough pictures | Waiting for you | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | A look at the rough pictures | Ask Haiku exactly the same questions. The free half of Day 6 needs nothing from the owner |
-| 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |
-| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | |
+| 5 Second run and rough pictures | Done | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | | The owner understood the shortest route sheet. For next word and birds there's no verdict of the owner's own: noted as clear and as not clear, and not objected to |
+| 6 Haiku, the comparison and your decision, release v0.1.0 | Waiting for you | `feature/day06-free-half`, then `feature/day06-haiku` | Free half: `tests/known-concepts/` with six correct methods and their records, and `trial/comparison.md` | 10 of 12 methods right on the first try, 12 of 12 within three, $0 | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | The end of `docs/briefs/day06.md` has the steps for the Haiku half |
+| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | Read before you start: the end of `docs/briefs/day05.md`. The plan needs a direction for things that move, and one plain line that says what the problem is and what the shapes stand for, because the owner first didn't know what two of the three sheets were |
 | 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | |
 | 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | |
 | 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | |
@@ -48,7 +48,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 24 The Builders | Not started | `feature/day24-builders` | | |  | |
 | 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | |
 | 26 What it costs, and the switch | Not started | `feature/day26-cost-and-switch` | | |  | |
-| 27 The Artist | Not started | `feature/day27-artist` | | |  | |
+| 27 The Artist | Not started | `feature/day27-artist` | | |  | Read before you start: the end of `docs/briefs/day05.md`. A picture doesn't explain itself, so the Artist also writes the one line about the problem and the shapes |
 | 28 The Reviewer, part one: plain checks | Not started | `feature/day28-reviewer-checks` | | |  | |
 | 29 The Reviewer, part two: an AI looks | Not started | `feature/day29-reviewer-looks` | | |  | |
 | 30 Saving and opening visuals | Not started | `feature/day30-saved-visuals` | | |  | |
