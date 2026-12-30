@@ -300,6 +300,7 @@ This small one is for finding a route through four places.
     "from": "A",
     "to": "D"
   },
+  "settings": {},
   "steps": [
     { "n": 1, "kind": "check", "facts": { "place": "A", "distance": 0 }, "count": 1 },
     { "n": 2, "kind": "check", "facts": { "place": "B", "distance": 1 }, "count": 2 },
@@ -314,29 +315,37 @@ This small one is for finding a route through four places.
 - `kind` names the type of step. Each approach has a short list of kinds, at most six.
 - `facts` holds what the method knew or did at that step.
 - `count` is the running number that shows the difference between approaches.
-- A record has at most 300 steps and stays under 1 MB. If it’s longer, the example is too big. If the method has settings, their values are saved in the record too.
+- A record has at most 300 steps and stays under 1 MB. If it’s longer, the example is too big. `settings` has the values that the method ran with. If a number is a percentage, `units` says so, so that nobody can show it as an amount.
 
 **Shape of a drawing plan (Proposed)**
 
 ```json
 {
   "version": 1,
+  "problem": "Find the shortest way from {from} to {to}.",
+  "shapes": "Each dot is a place, and each line is a road.",
   "parts": [
-    { "id": "place-{name}", "for": "example.places", "type": "dot", "label": "{name}" },
-    { "id": "road-{a}-{b}", "for": "example.roads", "type": "line", "from": "place-{a}", "to": "place-{b}" }
+    { "id": "place-{value}", "for": "example.places", "type": "dot", "label": "{value}" },
+    { "id": "road-{0}-{1}", "for": "example.roads", "type": "line", "from": "place-{0}", "to": "place-{1}" }
   ],
   "layout": { "type": "network", "shared": true },
   "looks": {
-    "check": [{ "part": "place-{place}", "colour": "seen" }],
+    "check": [{ "part": "place-{place}", "colour": "active" }],
     "finish": [{ "path": "{route}", "colour": "result", "grow": true }]
   },
   "say": {
     "check": "Checks {place}.",
-    "finish": "Route found."
+    "finish": "Found the way."
   },
-  "number": { "from": "count", "label": "places checked" }
+  "number": { "from": "count", "one": "place checked", "many": "places checked" }
 }
 ```
+
+- `problem` and `shapes` are the two plain lines above the picture: what the problem is, and what the shapes stand for.
+- An arrow can point the way it moves, with `"heading": "movement"`. So you see where each bird flies.
+- `number` has a word for one and a word for many. When the count is a percentage, it says what it’s a percentage of, such as “95% lined up”.
+- `active` lasts for one step and then becomes `seen` by itself.
+- The exact definition is `player/formats/definitions.json` in the repository.
 
 **The parts the player can draw (Proposed)**
 
@@ -721,6 +730,8 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 29 | After every finished day, check whether there’s room for another whole day. If there is, the next one starts straight away | Stopping after one day each night | It uses the nights well. The rules are in the project notes |
 | Dec 30 | The build follows a fixed set of commands: run-night, run-day, pre-commit, ship, finish-day and release. Commit messages are one short line with no credit to Claude | A list of steps only | They bring a brief for each day, a review against rules, and learning notes |
 | Dec 30 | Each build starts with a message, for now | Building that starts by itself every night | A start without a message isn’t set up yet |
+| Dec 30 | Free models do the work first, and Haiku is the backup. The trial confirmed the plan: a free model got all three concepts right twice, for ₹0 | Haiku first, which had fewer mistakes and cost about ₹1 a concept in the trial | It was in the plan, and it’s free |
+| Dec 30 | The birds have to be drawn better: with arrows that show where each one flies, and plain words that say what the picture is about | Dots without a direction | You couldn’t tell what the picture was about |
 | Dec 30 | No daily post material | An entry for posts after every build day | It isn’t needed |
 
 **Also looked at and not chosen**

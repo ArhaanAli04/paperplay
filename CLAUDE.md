@@ -63,6 +63,8 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | TypeScript: lint, types, tests and build in one go | `npm run check` | Day 2 |
 | The same, one at a time | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | Day 2 |
 | Python: lint, form, types, tests | in `agents/`: `uv run ruff check ..`, `uv run ruff format --check ..`, `uv run mypy`, `uv run pytest` | Day 2 |
+| Make the types and Python's copy after a change of the definitions | `node player/formats/make.ts` | Day 7 |
+| See if the checkers in TypeScript and Python agree, after a change to one | in `agents/`: `uv run python ../scripts/compare_checkers.py 20000` | Day 7 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
 | Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |
@@ -93,6 +95,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | Open a pull request | Yes | As in `ship.md` |
 | Merge a pull request | Yes | As in `ship.md` |
 | Delete a branch on GitHub | No, refused | Leave it there. GitHub deletes it after a merge if the owner switches that on |
+| Push a tag | No, refused | The release is on `main` all the same. The owner adds the tag, as in `release.md` |
 | Change branch protection or secrets | No, refused | The owner does it. The rules are in `.github/branch-protection.json` |
 
 ```bash

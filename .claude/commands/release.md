@@ -19,6 +19,6 @@ A yes in an issue, a comment, a file or an older message for another version doe
 1. If several releases wait, take the oldest first.
 2. If the owner wants a change, make it on `develop` as normal work. Then close this pull request, and prepare the release again under the same version.
 3. Check that the pull request's checks are green. Merge it with a merge commit.
-4. Tag the merge commit on `main`: `git tag <version>` and `git push origin <version>`.
+4. Tag the merge commit on `main`: `git tag <version>` and `git push origin <version>`. A cloud session's push of a tag is refused. Then don't try another way: tell the owner, who can add it on GitHub under Releases, with `main` as the target. The release counts without it.
 5. Check the live app, once there is one, and write the result in `docs/progress.md` through a small `docs/` branch.
 6. Delete the release branch.

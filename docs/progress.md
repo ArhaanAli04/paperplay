@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 6. Everything is built, and it waits for the owner's decision and the release
-- **Finished:** Days 1 to 5
-- **Half done:** Day 6. Left: the owner's choice between the free model and Haiku, and release v0.1.0
-- **Next step:** Day 7, on `feature/day07-formats`, with the records in `tests/known-concepts/`. Days 7 to 17 don't use a model, so they don't wait for the choice. Day 7 starts with the owner's message
-- **Waiting for the owner:** which model does the work, `trial/comparison.md` has both. And a yes to release v0.1.0
+- **Day:** Day 7 is done. Day 8 is next
+- **Finished:** Days 1 to 7. Release v0.1.0 is on `main`, without its tag
+- **Half done:** nothing
+- **Next step:** Day 8, on `feature/day08-layouts`, when the owner says so. Days 8 to 17 use no model
+- **Waiting for the owner:** nothing that holds up a day. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
 
@@ -27,10 +27,10 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 3 The trial kit | Done | `feature/day03-trial-kit` | `trial/` with the three concepts, their known answers, a small sandbox and the one function for models. `trial.yml` and `live-test.md` | 6 correct methods pass, 15 of 15 planted mistakes caught, 6 of 6 papers readable, 3 live requests | | The key works. `z-ai/glm-5.3:free` was busy both times. If it still is, use `nvidia/nemotron-3-ultra-550b-a55b:free`, which answered at once. Two papers are scans with spelling mistakes in their text |
 | 4 The free model, first run | Done | `feature/day04-free-run-1` | `trial/results.md`, three runs, and a fairer check for the three bird rules | 3 of 3 concepts right, 5 of 6 methods on the first try, 21 requests, $0 | | The model is `nvidia/nemotron-3-ultra-550b-a55b:free`. Code is very good, drawing plans are weak. Change the sample plan before the next run |
 | 5 Second run and rough pictures | Done | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | | The owner understood the shortest route sheet. For next word and birds there's no verdict of the owner's own: noted as clear and as not clear, and not objected to |
-| 6 Haiku, the comparison and your decision, release v0.1.0 | Waiting for you | `feature/day06-free-half`, then `feature/day06-haiku` | `tests/known-concepts/` with six correct methods and their records, two runs with Haiku, `trial/comparison.md` with both models, and a money limit over all runs | Free: 10 of 12 methods right on the first try, 12 of 12 within three, ₹0. Haiku: 12 of 12 on the first try, ₹1.10 a concept | The choice between the models, the release | Haiku's key works. Before any more paid requests, ask the owner for a new amount |
-| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | Read before you start: the end of `docs/briefs/day05.md`. The plan needs a direction for things that move, and one plain line that says what the problem is and what the shapes stand for, because the owner first didn't know what two of the three sheets were |
-| 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | |
-| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | |
+| 6 Haiku, the comparison and your decision, release v0.1.0 | Done | `feature/day06-free-half`, then `feature/day06-haiku` | `tests/known-concepts/` with six correct methods and their records, two runs with Haiku, `trial/comparison.md` with both models, and a money limit over all runs | Free: 10 of 12 methods right on the first try, 12 of 12 within three, ₹0. Haiku: 12 of 12 on the first try, ₹1.10 a concept | The tag v0.1.0, if wanted | The owner chose: free models first, Haiku as the backup. Released as v0.1.0. Haiku's key works. Before any more paid requests, ask the owner for a new amount |
+| 7 The step record and the drawing plan | Done | `feature/day07-formats` | `player/formats/` with one definition of the three files, a checker in TypeScript and one in Python, and hand-written drawing plans for the three known concepts. A plan now has two plain lines, arrows that point where they fly, and a number that says what it counts | 45 broken files refused with the same words in both languages. 80,000 files broken at random: no different answer | | The birds read clearly in the rough sheet now. Arrows that lie on top of each other need a light edge, and the last picture shows where they fly only because they move, so Day 11 will help most |
+| 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | The two plain lines, `problem` and `shapes`, need their place above the picture in both sizes. Labels belong only to parts that need them: the birds have none |
+| 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | An arrow with `"heading": "movement"` points from its last place to this one, and in the first step to the next one. If the area wraps around, take the short way across the edge. `heading()` in `trial/sketch.ts` shows how. Give arrows a light edge |
 | 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | |
 | 11 Movement | Not started | `feature/day11-movement` | | |  | |
 | 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | |

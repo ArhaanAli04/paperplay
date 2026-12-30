@@ -1,4 +1,5 @@
 import { braces, entriesFor } from "./answers.ts";
+import type { Part } from "../player/formats/types.ts";
 import type { Concept, Facts, Json, Step, StepRecord } from "./types.ts";
 
 /**
@@ -6,11 +7,12 @@ import type { Concept, Facts, Json, Step, StepRecord } from "./types.ts";
  * If a picture is unclear, the plan is unclear. The real player is built in Phase 3 and shares no code with this.
  */
 export interface DrawingPlan {
-  parts: { id: string; type: string; for: string; [text: string]: unknown }[];
+  parts: ({ id: string; type: string; for: string; [text: string]: unknown } | Part)[];
   layout: { type: string };
   looks: Record<string, { part?: string; path?: string; colour?: string }[]>;
   say: Record<string, string>;
-  number: { label: string };
+  /** A label in the trial's plans. Since Day 7, a word for one and for many, or what it's a percentage of. */
+  number: { label?: string; one?: string; many?: string; percent?: string };
 }
 
 interface Thing {
@@ -28,7 +30,7 @@ const WIDE = 500;
 const FONT = `font-family="Helvetica"`;
 
 /** One sheet for a phone: the two methods beside each other, at the start, in the middle and at the end. */
-export function sheet(concept: Concept, plan: DrawingPlan, records: StepRecord[], caption: string): string {
+export function sheet(concept: Pick<Concept, "title"> & { approaches: { name: string }[] }, plan: DrawingPlan, records: StepRecord[], caption: string): string {
   const longest = Math.max(...records.map((record) => record.steps.length));
   const middle = Math.max(2, Math.round(longest / 2));
   const moments = [
@@ -37,9 +39,11 @@ export function sheet(concept: Concept, plan: DrawingPlan, records: StepRecord[]
     { name: "End", at: longest },
   ];
   const body: string[] = [];
-  body.push(words(concept.title, 28, 70, 46, INK, "bold"), words(caption, 28, 116, 30, SOFT));
-  for (const [i, approach] of concept.approaches.entries()) body.push(words(approach.name, left(i), 180, 38, INK, "bold"));
-  let y = 200;
+  body.push(words(concept.title, 28, 70, 46, INK, "bold"));
+  const lines = caption.split("\n").flatMap((line) => wrap(line, 66));
+  for (const [i, line] of lines.entries()) body.push(words(line, 28, 116 + i * 40, 30, SOFT));
+  let y = 160 + lines.length * 40;
+  for (const [i, approach] of concept.approaches.entries()) body.push(words(approach.name, left(i), y - 20, 38, INK, "bold"));
   for (const { name, at } of moments) {
     const frames = records.map((record) => frame(plan, record, Math.min(at, record.steps.length), records));
     const high = Math.max(...frames.map((one) => one.high));
@@ -109,7 +113,11 @@ function frame(plan: DrawingPlan, record: StepRecord, n: number, both: StepRecor
   const colour = (id: string) => colours.get(id) ?? "waiting";
   const bars = all.filter((one) => one.type === "bar");
   const drawn = bars.length > 0 ? drawBars(bars, colour) : drawPlaces(plan, record, n, both, all, colour);
-  return { ...drawn, number: `${step.count} ${plan.number.label}`, says: fill(plan.say[step.kind] ?? "", { n: step.n, count: step.count, ...step.facts }) };
+  const { label, one, many, percent } = plan.number;
+  const number = percent ? `${step.count}% ${percent}` : `${step.count} ${label ?? (step.count === 1 ? one : many)}`;
+  const facts = Object.entries({ n: step.n, count: step.count, ...step.facts });
+  const shown = Object.fromEntries(facts.map(([name, value]) => [name, record.units?.[name] === "percent" ? `${show(value)}%` : value]));
+  return { ...drawn, number, says: fill(plan.say[step.kind] ?? "", shown) };
 }
 
 /** Bars lie on their side, one below the other, because their names don't fit under them on a phone. */
@@ -143,7 +151,7 @@ function drawPlaces(plan: DrawingPlan, record: StepRecord, n: number, both: Step
     const paint = FILL[colour(one.id)];
     if (one.type === "arrow") {
       const turn = heading(plan, record, n, one.id);
-      svg.push(`<path d="M20 0 L-12 11 L-5 0 L-12 -11 Z" fill="${paint}" transform="translate(${x} ${y}) rotate(${turn.toFixed(1)})"/>`);
+      svg.push(`<path d="M20 0 L-12 11 L-5 0 L-12 -11 Z" fill="${paint}" stroke="#ffffff" stroke-width="1.5" transform="translate(${x} ${y}) rotate(${turn.toFixed(1)}) scale(1.4)"/>`);
     } else if (one.type === "box") {
       svg.push(`<rect x="${x - 40}" y="${y - 22}" width="80" height="44" rx="8" fill="${paint}"/>`);
     } else {

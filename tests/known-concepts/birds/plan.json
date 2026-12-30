@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "problem": "Each bird sees only its neighbours. Can they still fly as one?",
+  "shapes": "Each arrow is a bird. 100% means that all point the same way.",
+  "parts": [
+    {
+      "id": "bird-{id}",
+      "for": "step.birds",
+      "type": "arrow",
+      "x": "{x}",
+      "y": "{y}",
+      "heading": "movement"
+    }
+  ],
+  "layout": {
+    "type": "free",
+    "shared": true
+  },
+  "looks": {
+    "move": [
+      {
+        "part": "bird-*",
+        "colour": "active"
+      }
+    ],
+    "finish": [
+      {
+        "part": "bird-*",
+        "colour": "result"
+      }
+    ]
+  },
+  "say": {
+    "move": "Every bird looks and turns.",
+    "finish": "The flock after its last move."
+  },
+  "number": {
+    "from": "count",
+    "percent": "lined up"
+  }
+}

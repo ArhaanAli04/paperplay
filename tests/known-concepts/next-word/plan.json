@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "problem": "A chatbot has to pick the next word of its answer.",
+  "shapes": "Each bar is a word. The longer it is, the likelier the word.",
+  "parts": [
+    {
+      "id": "word-{word}",
+      "for": "example.words",
+      "type": "bar",
+      "label": "{word}",
+      "size": "{chance}"
+    }
+  ],
+  "layout": {
+    "type": "column",
+    "shared": true
+  },
+  "looks": {
+    "look": [
+      {
+        "part": "word-{word}",
+        "colour": "active"
+      }
+    ],
+    "finish": [
+      {
+        "part": "word-{picked}",
+        "colour": "result"
+      }
+    ]
+  },
+  "say": {
+    "look": "Keeps “{word}”.",
+    "finish": "Picks “{picked}” by chance."
+  },
+  "number": {
+    "from": "count",
+    "one": "word kept",
+    "many": "words kept"
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "not-json": {
+    "file": "record",
+    "says": [
+      "The file isn't valid JSON."
+    ]
+  },
+  "a-list": {
+    "file": "record",
+    "says": [
+      "The file has to be an object with named values."
+    ]
+  },
+  "too-large-a-number": {
+    "file": "record",
+    "says": [
+      "The file has a number that is too large."
+    ]
+  },
+  "too-deep": {
+    "file": "plan",
+    "says": [
+      "The file has lists inside lists more than 50 levels deep."
+    ]
+  },
+  "no-version": {
+    "file": "record",
+    "says": [
+      "The file needs \"version\"."
+    ]
+  },
+  "another-version": {
+    "file": "record",
+    "says": [
+      "version has to be 1."
+    ]
+  },
+  "no-result": {
+    "file": "record",
+    "says": [
+      "The file needs \"result\"."
+    ]
+  },
+  "no-steps": {
+    "file": "record",
+    "says": [
+      "steps has 0 entries, and it needs at least 1."
+    ]
+  },
+  "step-without-number": {
+    "file": "record",
+    "says": [
+      "steps[1] needs \"n\"."
+    ]
+  },
+  "step-left-out": {
+    "file": "record",
+    "says": [
+      "steps[2].n has to be 3, because the steps count up by one."
+    ]
+  },
+  "301-steps": {
+    "file": "record",
+    "says": [
+      "steps has 301 entries, and at most 300 are allowed."
+    ]
+  },
+  "seven-kinds": {
+    "file": "record",
+    "says": [
+      "steps has 7 kinds of step, and at most 6 are allowed."
+    ]
+  },
+  "count-is-text": {
+    "file": "record",
+    "says": [
+      "steps[0].count has to be a number."
+    ]
+  },
+  "count-is-true": {
+    "file": "record",
+    "says": [
+      "steps[0].count has to be a number."
+    ]
+  },
+  "looks-in-a-step": {
+    "file": "record",
+    "says": [
+      "steps[0] has \"colour\", which isn't allowed there."
+    ]
+  },
+  "a-fact-is-missing": {
+    "file": "record",
+    "says": [
+      "steps[2].facts has to have the same names as the first \"check\" step: distance, place."
+    ]
+  },
+  "percentage-above-100": {
+    "file": "record",
+    "says": [
+      "units says that \"length\" is a percentage, so it has to be a number from 0 to 100 in every step."
+    ]
+  },
+  "unit-of-nothing": {
+    "file": "record",
+    "says": [
+      "units has \"speed\", but no step has such a fact."
+    ]
+  },
+  "name-with-spaces": {
+    "file": "record",
+    "says": [
+      "approach can't be \"Dijkstra 1959\", because it has another form."
+    ]
+  },
+  "no-problem-line": {
+    "file": "plan",
+    "says": [
+      "The file needs \"problem\".",
+      "shapes is empty."
+    ]
+  },
+  "unknown-part": {
+    "file": "plan",
+    "says": [
+      "parts[0].type has to be one of dot, box, line, arrow, bar, grid, label, but it's \"circle\"."
+    ]
+  },
+  "unknown-colour": {
+    "file": "plan",
+    "says": [
+      "looks.check[0].colour has to be one of waiting, active, seen, result, rejected, but it's \"red\"."
+    ]
+  },
+  "places-not-shared": {
+    "file": "plan",
+    "says": [
+      "layout.shared has to be true."
+    ]
+  },
+  "line-without-an-end": {
+    "file": "plan",
+    "says": [
+      "parts[1] needs \"to\", because it's a line."
+    ]
+  },
+  "arrow-without-direction": {
+    "file": "plan",
+    "says": [
+      "parts[0] needs \"heading\", because it's an arrow."
+    ]
+  },
+  "still-thing-that-moves": {
+    "file": "plan",
+    "says": [
+      "parts[0] can't point the way it moves, because \"example.places\" never changes."
+    ]
+  },
+  "free-without-places": {
+    "file": "plan",
+    "says": [
+      "parts[0] needs \"x\" and \"y\", because the layout is \"free\"."
+    ]
+  },
+  "sentence-missing": {
+    "file": "plan",
+    "says": [
+      "say needs \"finish\", because \"looks\" has it."
+    ]
+  },
+  "sentence-too-long": {
+    "file": "plan",
+    "says": [
+      "say.check has 9 words, and at most 8 are allowed."
+    ]
+  },
+  "open-brace": {
+    "file": "plan",
+    "says": [
+      "say.check has a brace without its partner."
+    ]
+  },
+  "number-without-a-word": {
+    "file": "plan",
+    "says": [
+      "number needs either \"one\" and \"many\", or \"percent\"."
+    ]
+  },
+  "part-and-path": {
+    "file": "plan",
+    "says": [
+      "looks.finish[0] needs either \"part\" or \"path\"."
+    ]
+  },
+  "alone-in-a-comparison": {
+    "file": "visual",
+    "says": [
+      "approaches needs at least two, because the mode is \"compare\"."
+    ]
+  },
+  "paper-missing": {
+    "file": "visual",
+    "says": [
+      "approaches[1].paper is \"nobody-2020\", but \"papers\" doesn't have it."
+    ]
+  },
+  "unsafe-link": {
+    "file": "visual",
+    "says": [
+      "papers[0].link can't be \"javascript:alert(1)\", because it has another form."
+    ]
+  },
+  "bad-record-inside": {
+    "file": "visual",
+    "says": [
+      "approaches[0].record.steps[0].n has to be 1, because the steps count up by one."
+    ]
+  },
+  "another-example": {
+    "file": "visual",
+    "says": [
+      "\"a-star\" ran on another example than \"dijkstra\"."
+    ]
+  },
+  "part-that-does-not-exist": {
+    "file": "visual",
+    "says": [
+      "\"a-star\": a look for \"check\" is about \"place-Z\", but there is no such part."
+    ]
+  },
+  "road-to-nowhere": {
+    "file": "visual",
+    "says": [
+      "\"a-star\": the part \"road-{0}-{1}\" has \"to\": \"place-E\", but there is no such part.",
+      "\"dijkstra\": the part \"road-{0}-{1}\" has \"to\": \"place-E\", but there is no such part."
+    ]
+  },
+  "sentence-about-nothing": {
+    "file": "visual",
+    "says": [
+      "\"a-star\": the sentence for \"check\" uses {city}, but that step has no such fact.",
+      "\"dijkstra\": the sentence for \"check\" uses {city}, but that step has no such fact."
+    ]
+  },
+  "amount-shown-as-percentage": {
+    "file": "visual",
+    "says": [
+      "\"a-star\": the count isn't a percentage, so \"number\" needs \"one\" and \"many\".",
+      "\"dijkstra\": the count isn't a percentage, so \"number\" needs \"one\" and \"many\"."
+    ]
+  },
+  "percentage-shown-as-amount": {
+    "file": "visual",
+    "says": [
+      "\"dijkstra\": the count is a percentage, so \"number\" needs \"percent\"."
+    ]
+  },
+  "limit-too-small": {
+    "file": "visual",
+    "says": [
+      "limits[0] doesn't allow the example itself, which has 4 entries in \"places\"."
+    ]
+  },
+  "setting-that-is-not-there": {
+    "file": "visual",
+    "says": [
+      "movable[0].setting is \"speed\", but the records have no such setting."
+    ]
+  },
+  "public-left-out": {
+    "file": "visual",
+    "says": [
+      "The file needs \"public\"."
+    ]
+  }
+}
