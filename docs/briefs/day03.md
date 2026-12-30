@@ -101,3 +101,28 @@ Backend only: a tool for the trial. Nothing that a person sees in the app. The r
 - A free model may be slow, busy, or taken away. `model` is one setting.
 - Two papers are scans with spelling mistakes in their text.
 - The complaint tells the model the expected value. That's fair for a second try, but it makes the first try the better measure. `summary.md` shows both.
+
+## Outcome
+
+Everything in the scope is built.
+
+| What | Result |
+| --- | --- |
+| Six correct methods, made by hand | All pass: 301 examples each for route and next word, 25 flocks each for birds |
+| 15 planted mistakes, five for each concept | All 15 caught |
+| The whole kit with made-up answers | Passes, from reading the paper to the drawing plan |
+| Papers, fetched on GitHub | All six have readable text, from 6,310 to 62,648 characters. No later paper was needed |
+| The sandbox | An endless loop, too much memory, more than 300 steps and `fetch` are all stopped |
+| The key | Works. `nvidia/nemotron-3-ultra-550b-a55b:free` answered in under a second, and rightly |
+| Tests | 37 in TypeScript, of which 36 are the kit's, 3 in Python |
+| Live requests | 3 of 3: two were turned away, one was answered. $0 |
+
+**The strongest free model was busy.** `z-ai/glm-5.3:free` turned both requests away with "temporarily rate-limited upstream". That comes from the company that runs the model for everybody, not from our limit or a setting in the account. A few minutes later, OpenRouter's count for the day was still 0, so requests that are turned away may not count. The kit counts them anyway.
+
+**That showed a mistake in the kit.** A model that couldn't be reached counted as a wrong answer, and three of those would have used up a method's three tries. Now the run stops, keeps its place, and says why. A test covers it.
+
+**One red run.** The first trial run on GitHub is red because of that busy model. From now on a busy model leaves a warning instead.
+
+**Different from the plan:** the workflow has up to seven short jobs that take turns, in place of two. The reason is under "Decisions".
+
+**Moved to another day:** nothing.
