@@ -29,7 +29,7 @@ export default defineConfig({
   ],
   webServer: [
     { command: "npm run preview -w app -- --host 127.0.0.1 --port 4173 --strictPort", url: address, reuseExistingServer: !process.env.CI },
-    // The page that shows every part. It isn't in the app
-    { command: "npm run gallery", url: "http://127.0.0.1:4174", reuseExistingServer: !process.env.CI },
+    // The pages for testing. They aren't in the app
+    { command: "npm run gallery:built", url: "http://127.0.0.1:4174", reuseExistingServer: !process.env.CI },
   ],
 });

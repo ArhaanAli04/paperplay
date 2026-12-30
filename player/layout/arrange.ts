@@ -46,7 +46,7 @@ export function arrange(plan: DrawingPlan, shown: Shown[], sizeName: SizeName): 
     at: (n) => {
       const step = (i: number) => Math.min(Math.max(1, Math.round(n)), shown[i]?.record.steps.length ?? 1) - 1;
       const panels = shown.map(({ name, record }, i): Panel => ({ approach: record.approach, ...tell(plan, record, name, step(i)), ...(words.rooms[i] ?? NOWHERE), ...looking(raised(all[i]?.[step(i)] ?? { shapes: [], labels: [] }, top), looks[i]?.[step(i)]) }));
-      return { width: size.width, height: words.height, stroke: size.stroke, lines: words.lines, panels, names: words.names, ...words.at(step) };
+      return { width: size.width, height: words.height, stroke: size.stroke, lines: words.lines, panels, names: words.names, ...(words.side ? { side: words.side } : {}), ...words.at(step) };
     },
   };
 }
@@ -336,6 +336,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
     named.push(...headings.flat());
     top = end + Math.max(...numbers) + 2 + Math.max(...sentences) + (r < rows.length - 1 ? gap : 0);
   }
+  let rest: Box | undefined;
   if (side > 0) {
     // The column at the side: each approach's name, and under it what it does right now
     let next = start;
@@ -346,6 +347,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
       next = (sentenceTop[i] ?? 0) + high(one.record.steps.map((_, n) => write(sentenceOf(one, n), 0, 0, side, letters.sentence, 400))) + gap * 0.75;
     }
     top = Math.max(top, next);
+    rest = { x: size.width - side, y: tidy(next), width: side, height: tidy(top - next) };
   }
   return {
     problems: [...new Set(problems)],
@@ -353,6 +355,7 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
     lines: [...first, ...second],
     names: named,
     rooms,
+    side: rest,
     at: (step: (i: number) => number) => ({
       numbers: shown.flatMap((one, i) => write(numberOf(one, step(i)), left(i), numberTop[i] ?? 0, room.width, letters.number, 600)),
       sentences: shown.flatMap((one, i) => write(sentenceOf(one, step(i)), side > 0 ? size.width - side : left(i), sentenceTop[i] ?? 0, side > 0 ? side : room.width, letters.sentence, 400)),

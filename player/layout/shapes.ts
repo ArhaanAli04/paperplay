@@ -88,6 +88,8 @@ export interface Picture {
   names: Word[];
   numbers: Word[];
   sentences: Word[];
+  /** On the laptop, what's left of the column at the side. A page may put something there, such as the papers. */
+  side?: Box;
 }
 
 /** Do two boxes lie on each other? With a gap, they also have to stay apart. */

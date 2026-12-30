@@ -2,12 +2,10 @@
  * A page for testing: every part doing everything it can, and every concept that we have, as a film.
  * Start it with  npm run gallery.  It isn't part of the app.
  */
-/// <reference types="vite/client" />
 import "../../app/src/App.css";
 import "./gallery.css";
 import { draw } from "../../player/draw/draw.ts";
 import { toPage } from "../../player/draw/page.ts";
-import { type Checked, readPlan, readRecord } from "../../player/formats/check.ts";
 import { arrange } from "../../player/layout/arrange.ts";
 import { SPEEDS } from "../../player/play/clock.ts";
 import { Player } from "../../player/play/player.ts";
@@ -15,20 +13,7 @@ import { flock } from "../draw/flock.ts";
 import { MADE, type Made } from "../draw/made.ts";
 import { everyPart } from "../draw/parts.ts";
 import { compare } from "./compare.ts";
-
-const files = import.meta.glob<string>("../known-concepts/*/*.json", { query: "?raw", import: "default", eager: true });
-
-function good<T>(checked: Checked<T>): T {
-  if (!checked.ok) throw new Error(checked.problems.join(" "));
-  return checked.value;
-}
-
-function known(id: string): Made {
-  const file = (name: string) => files[`../known-concepts/${id}/${name}.json`] ?? "";
-  const about: { title: string; approaches: { id: string; name: string }[] } = JSON.parse(file("about"));
-  const shown = about.approaches.map(({ id: approach, name }) => ({ name, record: good(readRecord(file(`${approach}.record`))) }));
-  return { title: about.title, plan: good(readPlan(file("plan"))), shown };
-}
+import { KNOWN, known } from "./concepts.ts";
 
 const phone = matchMedia("(max-width: 700px)");
 const less = matchMedia("(prefers-reduced-motion: reduce)");
@@ -102,7 +87,7 @@ function fillPage(): void {
   heading.textContent = "Gallery";
   for (const player of playing) player.end();
   playing = [];
-  main.replaceChildren(heading, parts(), ...["route", "next-word", "birds"].map((id) => concept(known(id))), ...Object.values(MADE).map((make) => concept(make())), concept(flock(known("birds").plan, 150)));
+  main.replaceChildren(heading, parts(), ...KNOWN.map((id) => concept(known(id))), ...Object.values(MADE).map((make) => concept(make())), concept(flock(known("birds").plan, 150)));
 }
 
 for (const change of [phone, dark, less]) change.addEventListener("change", fillPage);
