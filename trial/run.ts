@@ -213,6 +213,16 @@ export class Run {
   }
 }
 
+/** What all paid requests in all saved runs have cost, in dollars. */
+export function paidSoFar(runs: string): number {
+  if (!existsSync(runs)) return 0;
+  const folders = readdirSync(runs).map((run) => join(runs, run, "requests"));
+  const saved = folders.flatMap((folder) =>
+    existsSync(folder) ? readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")) as Saved) : [],
+  );
+  return sum(saved, "usd");
+}
+
 /** An answer in the wrong shape is asked for once more, with the exact complaint. */
 async function twice<T>(
   model: Asker,

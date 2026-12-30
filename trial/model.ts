@@ -11,7 +11,7 @@ export interface Settings {
   model: string;
   /** Free requests that may be used in one day. OpenRouter allows 50, and failed ones count. */
   dailyLimit: number;
-  /** Haiku costs money. It only runs when the owner asked for it, and never past this many dollars in one run. */
+  /** Haiku costs money. This is the most that all its requests together may cost, over every step and every run. */
   paidUpToUsd: number;
 }
 
@@ -57,6 +57,8 @@ export class RunStops extends Error {}
 
 export interface Outside {
   key: string;
+  /** What earlier steps and runs have already cost, in dollars, from the saved requests. */
+  paidBefore: number;
   fetch: typeof fetch;
   save: (entry: Saved) => void;
   now: () => number;
@@ -65,6 +67,8 @@ export interface Outside {
 
 const BASE = "https://openrouter.ai/api/v1";
 const MOST_OUT = 32_000;
+/** What the owner said yes to on 2026-12-30, for the whole Haiku half. Only the owner can raise it. */
+export const ALLOWED_USD = 0.25;
 const LONGEST_MS = 12 * 60_000;
 /** OpenRouter allows 20 free requests a minute. */
 const PAUSE_MS = 3_500;
@@ -93,6 +97,7 @@ export class Model {
     if (settings.provider === "anthropic" && !(settings.paidUpToUsd > 0)) {
       throw new RunStops("Haiku costs money, and this run isn't allowed to spend any.");
     }
+    if (settings.paidUpToUsd > ALLOWED_USD) throw new Error(`The owner allowed $${ALLOWED_USD} in all, not $${settings.paidUpToUsd}.`);
     this.settings = settings;
     this.outside = outside;
   }
@@ -114,17 +119,19 @@ export class Model {
     const free = this.settings.provider === "openrouter";
     const most = question.once ? 1 : 2;
     let requests = 0;
+    let usd = 0;
     let raw: Raw;
     do {
-      await this.allowed(free);
+      await this.allowed(free, question);
       requests++;
       this.requests++;
       if (this.usedToday !== null) this.usedToday++;
       this.lastAt = this.outside.now();
       raw = await (free ? this.openRouter(question) : this.haiku(question)).catch(
-        (error: unknown): Raw => ({ ...nothing("error"), problem: this.clean(String(error)), again: true }),
+        (error: unknown): Raw => ({ ...this.brokenOff(question), problem: this.clean(String(error)), again: true }),
       );
       this.usd += raw.usd;
+      usd += raw.usd;
       // One more try, and only for trouble on the way, not for a bad answer
       if (raw.again && requests < most) await this.outside.wait(Math.min(raw.waitMs ?? BUSY_MS, LONGEST_WAIT_MS));
     } while (raw.again && requests < most);
@@ -134,7 +141,7 @@ export class Model {
       text: raw.text,
       tokensIn: raw.tokensIn,
       tokensOut: raw.tokensOut,
-      usd: raw.usd,
+      usd,
       seconds: Math.round((this.outside.now() - started) / 100) / 10,
       requests,
       ...(raw.problem ? { problem: raw.problem } : {}),
@@ -154,7 +161,7 @@ export class Model {
     return answer;
   }
 
-  private async allowed(free: boolean): Promise<void> {
+  private async allowed(free: boolean, question: Question): Promise<void> {
     if (free) {
       const used = await this.today();
       if (used >= this.settings.dailyLimit) {
@@ -162,9 +169,21 @@ export class Model {
       }
       const pause = this.lastAt + PAUSE_MS - this.outside.now();
       if (pause > 0) await this.outside.wait(pause);
-    } else if (this.usd >= this.settings.paidUpToUsd) {
-      throw new RunStops(`This run has cost $${this.usd.toFixed(4)}, and its limit is $${this.settings.paidUpToUsd}.`);
+      return;
     }
+    // Checked before sending, with the most that this request could cost, because afterwards it's too late
+    const paid = this.outside.paidBefore + this.usd;
+    const most = mostUsd(question);
+    if (!(paid + most <= this.settings.paidUpToUsd)) {
+      throw new RunStops(
+        `Haiku has cost $${paid.toFixed(4)} in all. The next request could cost up to $${most.toFixed(4)}, and the limit for everything together is $${this.settings.paidUpToUsd}.`,
+      );
+    }
+  }
+
+  /** Nobody knows what a request cost that broke off, so for a paid one the most is counted. */
+  private brokenOff(question: Question): Raw {
+    return { ...nothing("error"), usd: this.settings.provider === "anthropic" ? mostUsd(question) : 0 };
   }
 
   private async openRouter(question: Question): Promise<Raw> {
@@ -233,7 +252,9 @@ export class Model {
     } catch (error) {
       if (!(error instanceof APIError)) throw error;
       const status = typeof error.status === "number" ? error.status : 0;
-      return { ...nothing("error"), problem: this.clean(error.message), again: status === 0 || status === 429 || status >= 500 };
+      // A request that was turned away costs nothing. One without a status broke off on the way
+      const raw = status === 0 ? this.brokenOff(question) : nothing("error");
+      return { ...raw, problem: this.clean(error.message), again: status === 0 || status === 429 || status >= 500 };
     }
   }
 
@@ -255,6 +276,13 @@ export class Model {
       .replaceAll(/\b(sk-[a-z]+-[\w-]{6,}|(user|org|key)_[A-Za-z0-9]{8,})/g, "[hidden]")
       .slice(0, 100_000);
   }
+}
+
+/** The most that one request to Haiku can cost. A token is at least one byte, so the bytes are never too few. */
+export function mostUsd({ system, prompt }: Question): number {
+  const tokensIn = Buffer.byteLength(system + prompt) + 1000;
+  const [priceIn, priceOut] = tokensIn > HAIKU.longFrom ? HAIKU.long : HAIKU.short;
+  return (tokensIn * priceIn + MOST_OUT * priceOut) / 1_000_000;
 }
 
 const nothing = (outcome: Outcome): Raw => ({ outcome, text: "", tokensIn: 0, tokensOut: 0, usd: 0 });

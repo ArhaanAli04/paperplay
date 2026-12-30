@@ -33,6 +33,13 @@ jobs:
           persist-credentials: false
       - id: read
         run: echo "json=$(jq -c . .github/ask/trial.json)" >> "$GITHUB_OUTPUT"
+      # A variable isn't hidden the way a secret is. This only asks if one is there, and never shows it
+      - name: Is a key also saved as a variable, where it can be read?
+        run: |
+          echo "a key is saved as a variable: $FOUND"
+          [ "$FOUND" = false ] || echo "::warning::A key is saved under Variables. Delete it there and keep it only under Secrets"
+        env:
+          FOUND: ${{ vars.ANTHROPIC_API_KEY != '' || vars.OPENROUTER_API_KEY != '' }}
 
   ask-1:
     needs: [order]
@@ -46,6 +53,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The newest state of the branch, so that the money which an earlier run spent is counted
+          ref: ${{ github.ref_name }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:

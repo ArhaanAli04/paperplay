@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -6,7 +6,7 @@ import { findCode, planFrom, readingFrom, realQuotes } from "./answers.ts";
 import { concepts } from "./concepts/index.ts";
 import { mistakes, plant } from "./mistakes.ts";
 import { type Answer, RunStops, type Question } from "./model.ts";
-import { type Order, Run } from "./run.ts";
+import { type Order, paidSoFar, Run } from "./run.ts";
 import type { Facts, StepRecord } from "./types.ts";
 
 const file = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -147,6 +147,18 @@ test("a long quote is cut, and a made-up one isn't counted", () => {
   expect(reading.ok && reading.value.quotes[0]?.split(" ")).toHaveLength(40);
   const text = "The path of rninimum total length between two given nodes P and Q is wanted here.";
   expect(realQuotes(["path of minimum total length between two given nodes P and Q", "something the paper never said at all"], text)).toBe(1);
+});
+
+test("what was paid is added up over every saved run", () => {
+  const runs = mkdtempSync(join(tmpdir(), "trial-"));
+  expect(paidSoFar(join(runs, "none"))).toBe(0);
+  const entry = { ...good(""), provider: "anthropic" as const, model: "x", at: "", system: "", prompt: "" };
+  const first = new Run(join(runs, "one"), order);
+  first.saveRequest({ ...entry, id: "route/draw", usd: 0.01 });
+  first.saveRequest({ ...entry, id: "route/draw", usd: 0.02 });
+  new Run(join(runs, "two"), order).saveRequest({ ...entry, id: "route/draw", usd: 0.04 });
+  mkdirSync(join(runs, "three"));
+  expect(paidSoFar(runs)).toBeCloseTo(0.07, 9);
 });
 
 test("the summary adds up requests, tokens and time for each job", () => {

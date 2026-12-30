@@ -15,6 +15,8 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 2. Decide what to run and how many requests it needs at most. The day's limit is 45, and it starts again at midnight UTC. The model function asks OpenRouter how many were used today and stops by itself, so a test can't go past it.
 3. Say in the brief what the test should show.
 
+**Before a run that costs money,** also check that the last paid run's save job is green and that its results are on the branch. The limit counts what's in the saved requests, so a result that wasn't saved isn't counted.
+
 ## 2. Start
 
 **Until Day 18, tests use `trial/`.** Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
@@ -36,7 +38,7 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 | `run` | A new name starts from the beginning. The same name carries on where that run stopped, with the same model |
 | `mode` | `papers` only fetches the papers and sends nothing to a model. `hello` sends one small request. `trial` does everything |
 | `provider`, `model` | `openrouter` with a model that ends in `:free`, or `anthropic` with `claude-haiku-5-5` |
-| `paidUpToUsd` | The most that a run may cost. 0 for free models. For Haiku, only what the owner said yes to |
+| `paidUpToUsd` | The most that **all Haiku requests together** may cost, over every step and every saved run. 0 for free models. For Haiku, only what the owner said yes to, which is also written into `trial/model.ts` as `ALLOWED_USD` |
 
 Without a change in that file, start it by hand: `gh api -X POST "repos/$R/actions/workflows/trial.yml/dispatches" -f ref=<branch>`.
 

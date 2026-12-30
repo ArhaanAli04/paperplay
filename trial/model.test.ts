@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { RunStops, Model, type Outside, type Saved, type Settings } from "./model.ts";
+import { ALLOWED_USD, Model, mostUsd, type Outside, RunStops, type Saved, type Settings } from "./model.ts";
 
 const KEY = "sk-or-v1-made-up-for-a-test";
 const free: Settings = { provider: "openrouter", model: "some/model:free", dailyLimit: 45, paidUpToUsd: 0 };
-const paid: Settings = { provider: "anthropic", model: "claude-haiku-5-5", dailyLimit: 45, paidUpToUsd: 0.01 };
+const paid: Settings = { provider: "anthropic", model: "claude-haiku-5-5", dailyLimit: 45, paidUpToUsd: 0.25 };
 const question = { id: "a/b/read", system: "Be short.", prompt: "Read <paper>THE WHOLE PAPER</paper> now.", paper: { id: "p", text: "THE WHOLE PAPER" } };
 
 /** An outside world that gives these answers, one after the other, and keeps what was sent and saved. */
@@ -14,6 +14,7 @@ function world(answers: (() => Response | Promise<Response>)[], used: unknown = 
   let clock = 0;
   const outside: Outside = {
     key: KEY,
+    paidBefore: 0,
     save: (entry) => saved.push(entry),
     now: () => clock,
     wait: async (ms) => {
@@ -120,14 +121,56 @@ const haiku = (tokensIn: number, stop = "end_turn") => () => {
   });
 };
 
-test("Haiku's price is worked out, and the run stops at its limit in dollars", async () => {
-  const { outside, sent } = world([haiku(20_000), haiku(200_000), haiku(10, "refusal")]);
+test("Haiku's price is worked out", async () => {
+  const { outside } = world([haiku(20_000), haiku(200_000)]);
   const model = new Model(paid, outside);
   expect(await model.ask(question)).toMatchObject({ outcome: "ok", text: "hello", usd: 0.0025 });
   // Over 100,000 tokens it costs five times as much
   expect((await model.ask(question)).usd).toBeCloseTo(0.1025, 6);
-  await expect(model.ask(question)).rejects.toThrow("its limit is $0.01");
-  expect(sent).toHaveLength(2);
+});
+
+test("the dollar limit counts what earlier steps and runs have cost", async () => {
+  const { outside, sent } = world([haiku(20_000), haiku(20_000)]);
+  const most = mostUsd(question);
+  // Room for one request at its highest price, and not for a second one
+  const model = new Model(paid, { ...outside, paidBefore: 0.25 - most });
+  expect((await model.ask(question)).outcome).toBe("ok");
+  await expect(model.ask(question)).rejects.toThrow("the limit for everything together is $0.25");
+  expect(sent).toHaveLength(1);
+});
+
+test("a request isn't sent when it could go past the limit, even if it probably wouldn't", async () => {
+  const { outside, sent } = world([]);
+  const model = new Model(paid, { ...outside, paidBefore: 0.25 - mostUsd(question) + 0.0001 });
+  await expect(model.ask(question)).rejects.toThrow(RunStops);
+  // Without a number for what was spent, nothing is sent either
+  await expect(new Model(paid, { ...outside, paidBefore: NaN }).ask(question)).rejects.toThrow(RunStops);
+  expect(sent).toEqual([]);
+});
+
+test("the most that a request could cost is never too low", () => {
+  // 32,000 tokens out are $0.016. Every byte in counts as a token
+  expect(mostUsd({ ...question, system: "", prompt: "é".repeat(20_000) })).toBeCloseTo(0.016 + 0.0041, 6);
+  // Long questions cost five times as much, in and out
+  expect(mostUsd({ ...question, system: "", prompt: "a".repeat(120_000) })).toBeCloseTo(0.08 + 0.0605, 6);
+});
+
+test("a paid request that breaks off counts with the most it could have cost, and one that's turned away with nothing", async () => {
+  const cut = () => new Response("event: message_start\ndata: {", { headers: { "content-type": "text/event-stream" } });
+  const { outside, saved } = world([cut, haiku(20_000)]);
+  const model = new Model(paid, outside);
+  expect((await model.ask(question)).usd).toBeCloseTo(mostUsd(question) + 0.0025, 6);
+  expect(saved[0]?.usd).toBeCloseTo(model.usd, 9);
+
+  const poor = () => Response.json({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low" } }, { status: 400 });
+  const refused = world([poor]);
+  await expect(new Model(paid, refused.outside).ask(question)).rejects.toThrow("credit balance is too low");
+  expect(refused.saved[0]).toMatchObject({ usd: 0, requests: 1 });
+});
+
+test("nobody can allow more than the owner did", () => {
+  expect(ALLOWED_USD).toBe(0.25);
+  expect(() => new Model({ ...paid, paidUpToUsd: 0.26 }, world([]).outside)).toThrow("The owner allowed $0.25 in all");
 });
 
 test("a refusal from Haiku is seen as one", async () => {

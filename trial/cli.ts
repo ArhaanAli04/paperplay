@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { concepts } from "./concepts/index.ts";
 import { Model, RunStops } from "./model.ts";
-import { type Order, Run } from "./run.ts";
+import { type Order, paidSoFar, Run } from "./run.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const order = readOrder(readFileSync(join(root, ".github/ask/trial.json"), "utf8"));
@@ -22,8 +22,11 @@ if (command === "test") {
   if (key) throw new Error("this job runs the model's code, so it must not get a key");
   await run.test();
 } else if (command === "ask" || command === "draw") {
+  const paidBefore = paidSoFar(join(root, "trial/runs"));
+  if (order.provider === "anthropic") say(`paid so far, in all runs: $${paidBefore.toFixed(4)} of at most $${order.paidUpToUsd}`);
   const model = new Model(order, {
     key,
+    paidBefore,
     fetch,
     save: run.saveRequest,
     now: Date.now,
