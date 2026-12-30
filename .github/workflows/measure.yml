@@ -1,0 +1,42 @@
+name: measure
+
+# Measures the memory of the agent server on Render itself. Only for Day 13, and removed with the test call.
+# Start it by hand with the server's address and the one-time code. Its SHA-256 has to be in render.yaml before.
+
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: https://<name>.onrender.com
+        required: true
+      code:
+        description: The one-time code
+        required: true
+
+permissions: {}
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+      - run: uv sync --locked
+        working-directory: agents
+      - run: uv run --no-sync python ../scripts/make_pdf.py ../large.pdf
+        working-directory: agents
+      - name: Measure
+        env:
+          ADDRESS: ${{ inputs.address }}
+          CODE: ${{ inputs.code }}
+        run: |
+          echo "::add-mask::$CODE"
+          [[ "$ADDRESS" =~ ^https://[a-z0-9-]+\.onrender\.com$ ]] || { echo "that's no address on Render"; exit 1; }
+          bash scripts/measure.sh "$ADDRESS" "$CODE" large.pdf

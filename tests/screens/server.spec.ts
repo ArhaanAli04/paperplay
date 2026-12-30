@@ -8,8 +8,11 @@ const CASES = readdirSync(FOLDER).filter((name) => name.endsWith(".png")).map((f
   return { file, concept, step, size, theme };
 });
 
-/** Letters and edges come out a little different in every program. More than one dot in 500 would be something else. */
-const MOST = 0.002;
+/**
+ * Letters and edges come out a little different in every program. On Day 13 that was 0.2 to 0.9 dots of 1000, always the
+ * same on six machines. The smallest real change, one dot on the map moving on by a step, was 1.6.
+ */
+const MOST = 0.0012;
 
 /** The picture as the browser paints it, alone in the corner of the window. */
 async function painted(page: Page, concept: string, step: string, theme: "light" | "dark"): Promise<Buffer> {

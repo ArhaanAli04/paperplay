@@ -69,11 +69,3 @@ jobs:
             echo "TRY: something failed"
             echo "::warning::This try found something that doesn't work yet. The log says what."
           fi
-      - name: Real papers, once
-        run: |
-          for paper in 1812.04948 1912.04958 2205.11487 2003.08934; do
-            curl -fsSL -m 120 -A "PaperPlay trial, one read of a few papers" -o paper.pdf "https://arxiv.org/pdf/$paper" || { echo "$paper: not fetched"; sleep 4; continue; }
-            echo "PAPER $paper: $(($(stat -c %s paper.pdf) / 1048576)) MB"
-            bash scripts/container.sh "$PWD/paper.pdf" || echo "PAPER $paper: failed"
-            sleep 4
-          done

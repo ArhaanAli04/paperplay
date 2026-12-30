@@ -1,0 +1,47 @@
+name: deploy
+
+# Tells Render to build the agent server again. It runs after every test on develop is green, and only if something
+# changed that the server is made of. Without the secret, it says so and does nothing.
+# The deploy address is a key by itself, so it never shows up in the log.
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+
+jobs:
+  agents:
+    # A push to develop, never a pull request from somewhere else
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+      || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Ask Render for a new build
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::notice::RENDER_DEPLOY_HOOK_URL isn't there yet, so nothing was sent to Render"; exit 0; fi
+          # Compared with develop before this merge
+          if [ "$BY_HAND" != true ] && git diff --quiet HEAD^ HEAD -- agents player render.yaml .dockerignore tests/known-concepts/birds; then
+            echo "the server didn't change"; exit 0
+          fi
+          status=$(curl -sS -m 60 -o /dev/null -w '%{http_code}' -X POST "$HOOK" 2> /dev/null) || true
+          echo "Render answered $status"
+          case "$status" in 2*) ;; *) exit 1 ;; esac

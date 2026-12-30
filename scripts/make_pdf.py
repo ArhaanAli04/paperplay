@@ -39,8 +39,9 @@ def make(megabytes: float) -> bytes:
     with pymupdf.open() as pdf:  # type: ignore[no-untyped-call]
         for number in range(PAGES):
             page = pdf.new_page()
-            text = " ".join(chance.choice(WORDS) for _ in range(450))
-            page.insert_textbox(top, f"Page {number + 1}. {text}")
+            text = " ".join(chance.choice(WORDS) for _ in range(320))
+            if page.insert_textbox(top, f"Page {number + 1}. {text}") < 0:
+                raise ValueError("the text doesn't fit on its page, so PyMuPDF left it out")
             if room > 0:
                 picture = photo(chance)
                 room -= len(picture)
