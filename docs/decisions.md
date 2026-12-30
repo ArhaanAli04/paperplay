@@ -49,3 +49,6 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 12 | How do you find the start and the goal? | A dot that the question names gets a filled label, in every concept | `named` in `player/layout/arrange.ts` |
 | 2026-12-30 | 12 | How is unfinished work tried out? | On a branch `try/dayNN`, with the same tests, in a run that never fails. A merge still needs `tests.yml` | `.github/workflows/try.yml` |
 | 2026-12-30 | 12 | How is speed tested on machines that aren't equally fast? | By comparing our work with plain drawing on the same machine. The test also has to notice drawing that is slow on purpose | `tests/screens/flock.speed.ts` |
+| 2026-12-30 | 13 | How does the server make pictures? | A short Node process runs the player, and resvg for Python makes the image. Node ends after each question | `agents/paperplay_agents/pictures.py` |
+| 2026-12-30 | 13 | What does the container hold? | Only what `.dockerignore` names. The layout models that PyMuPDF brings along stay out | `agents/Dockerfile` |
+| 2026-12-30 | 13 | When does Render build? | When `deploy.yml` asks for it, after green tests on `develop`, and only if the server changed | `.github/workflows/deploy.yml` |
