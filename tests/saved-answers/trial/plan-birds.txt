@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "parts": [{ "id": "bird-{id}", "for": "example.birds", "type": "dot", "x": "{x}", "y": "{y}" }],
+  "parts": [{ "id": "bird-{id}", "for": "step.birds", "type": "arrow", "x": "{x}", "y": "{y}" }],
   "layout": { "type": "free", "shared": true },
-  "looks": { "move": [{ "part": "bird-{id}", "move": true }], "finish": [{ "part": "bird-*", "colour": "result" }] },
+  "looks": { "move": [], "finish": [{ "part": "bird-*", "colour": "result" }] },
   "say": { "move": "Every bird looks around, then turns.", "finish": "{aligned} percent fly the same way." },
   "number": { "from": "count", "label": "percent the same way" }
 }

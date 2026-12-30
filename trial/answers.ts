@@ -1,5 +1,5 @@
 import { COLOURS, LAYOUTS, PARTS, type Reading } from "./requests.ts";
-import type { Json, StepRecord } from "./types.ts";
+import type { Facts, Json, StepRecord } from "./types.ts";
 
 /** Plain code checks every answer before anything uses it. Each function gives the answer or says what is wrong with it. */
 export type Checked<T> = { ok: true; value: T } | { ok: false; problem: string };
@@ -62,16 +62,20 @@ export function planFrom(text: string, kinds: string[], records: StepRecord[]): 
   const found = findJson(text);
   if (!found.ok) return found;
   const plan = found.value as {
-    parts?: { id?: unknown; type?: unknown }[];
+    parts?: Record<string, unknown>[];
     layout?: { type?: unknown };
-    looks?: Record<string, { colour?: unknown }[]>;
+    looks?: Record<string, { colour?: unknown; part?: unknown; path?: unknown }[]>;
     say?: Record<string, unknown>;
     number?: { from?: unknown; label?: unknown };
   };
   if (!Array.isArray(plan.parts) || plan.parts.length === 0) return bad(`"parts" has to be a list with at least one part.`);
+  const names: string[] = [];
   for (const part of plan.parts) {
     if (typeof part?.id !== "string") return bad("Every part needs an id.");
     if (!PARTS.some((type) => type === part.type)) return bad(`The part "${part.id}" has the type ${JSON.stringify(part.type)}, which doesn't exist.`);
+    names.push(part.id);
+    const wrong = fieldsOf(part, records);
+    if (wrong) return bad(wrong);
   }
   if (!LAYOUTS.some((type) => type === plan.layout?.type)) return bad(`The layout ${JSON.stringify(plan.layout?.type)} doesn't exist.`);
   for (const kind of kinds) {
@@ -81,10 +85,51 @@ export function planFrom(text: string, kinds: string[], records: StepRecord[]): 
     if (colour !== undefined) return bad(`The colour ${JSON.stringify(colour)} doesn't exist.`);
     if (typeof says !== "string") return bad(`"say" has no sentence for "${kind}".`);
     if (says.split(/\s+/).length > 8) return bad(`The sentence for "${kind}" has more than eight words.`);
-    const facts = new Set(records.flatMap((record) => record.steps.filter((step) => step.kind === kind).flatMap((step) => Object.keys(step.facts))));
-    const unknown = [...says.matchAll(/\{([^}]+)\}/g)].map((match) => match[1] ?? "").find((name) => name !== "count" && !facts.has(name));
+    const steps = records.flatMap((record) => record.steps.filter((step) => step.kind === kind));
+    const facts = new Set(steps.flatMap((step) => Object.keys(step.facts)));
+    for (const { part, path } of looks) {
+      const used = typeof path === "string" ? path : part;
+      if (typeof used !== "string") return bad(`Every look for "${kind}" needs a "part" or a "path".`);
+      const missing = braces(used).find((name) => !facts.has(name));
+      if (missing) return bad(`A look for "${kind}" uses {${missing}}, but that step has no such fact.`);
+      if (typeof path === "string" && !steps.every((step) => Array.isArray(step.facts[braces(path)[0] ?? ""]))) {
+        return bad(`The path ${path} for "${kind}" has to be one fact that is a list.`);
+      }
+      const start = used.split(/[{*]/)[0] ?? "";
+      if (path === undefined && !names.some((name) => name.split("{")[0] === start)) return bad(`The look "${used}" for "${kind}" fits no part.`);
+    }
+    const unknown = braces(says).find((name) => name !== "count" && !facts.has(name));
     if (unknown) return bad(`The sentence for "${kind}" uses {${unknown}}, but that step has no such fact.`);
   }
   if (plan.number?.from !== "count" || typeof plan.number.label !== "string") return bad(`"number" needs "from": "count" and a label.`);
   return { ok: true, value: found.value as Plan };
+}
+
+/** The names in braces in a piece of text. */
+export function braces(text: string): string[] {
+  return [...text.matchAll(/\{([^}]+)\}/g)].map((match) => match[1] ?? "");
+}
+
+/** The list that gives one part for each entry: from the example, or from the facts of one step. */
+export function entriesFor(source: unknown, record: StepRecord, step?: StepRecord["steps"][number]): Json[] | null {
+  const [where, name, ...rest] = typeof source === "string" ? source.split(".") : [];
+  if (!name || rest.length > 0) return null;
+  const from = where === "example" ? (record.example as Facts) : where === "step" ? (step ?? record.steps[0])?.facts : undefined;
+  const list = from?.[name];
+  return Array.isArray(list) ? list : null;
+}
+
+/** Both methods share one plan, so every field that a part uses has to be there in both. */
+function fieldsOf(part: Record<string, unknown>, records: StepRecord[]): string | null {
+  for (const record of records) {
+    const entry = entriesFor(part.for, record)?.[0];
+    if (entry === undefined) return `The part "${String(part.id)}" needs a list in "for", but ${JSON.stringify(part.for)} isn't one.`;
+    const known = Array.isArray(entry) ? Object.keys(entry) : typeof entry === "object" && entry ? Object.keys(entry) : [];
+    const { for: _, type: __, ...texts } = part;
+    const missing = Object.values(texts)
+      .flatMap((text) => (typeof text === "string" ? braces(text) : []))
+      .find((name) => !known.includes(name));
+    if (missing) return `The part "${String(part.id)}" uses {${missing}}, but the entries of ${String(part.for)} in "${record.approach}" have no such field.`;
+  }
+  return null;
 }

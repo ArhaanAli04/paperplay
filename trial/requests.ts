@@ -127,25 +127,28 @@ What the methods recorded:
 
 ${samples.join("\n\n")}
 
-Answer with a drawing plan in this shape. This one is for another concept, sorting numbers:
+Answer with a drawing plan in this shape. This one is for another concept, looking for a name in a phone book:
 {
   "version": 1,
   "parts": [
-    { "id": "number-{i}", "for": "example.numbers", "type": "bar", "size": "{value}", "label": "{value}" }
+    { "id": "entry-{name}", "for": "example.entries", "type": "box", "label": "{name}" }
   ],
-  "layout": { "type": "row", "shared": true },
+  "layout": { "type": "column", "shared": true },
   "looks": {
-    "compare": [{ "part": "number-{a}", "colour": "active" }, { "part": "number-{b}", "colour": "active" }],
-    "finish": [{ "part": "number-*", "colour": "result" }]
+    "open": [{ "part": "entry-{name}", "colour": "active" }],
+    "finish": [{ "part": "entry-{found}", "colour": "result" }]
   },
-  "say": { "compare": "Compares {a} and {b}.", "finish": "Sorted." },
-  "number": { "from": "count", "label": "comparisons" }
+  "say": { "open": "Looks at {name}.", "finish": "Found {found}." },
+  "number": { "from": "count", "label": "names looked at" }
 }
 
-- "type" is one of ${PARTS.join(", ")}. "layout.type" is one of ${LAYOUTS.join(", ")}. With "free", a part has "x" and "y" that name facts.
-- "for" names the list in the example that gives one part for each entry. A name in braces is a field of that entry, or in "looks" and "say" a fact of that step.
-- "looks" and "say" need an entry for each kind of step: ${concept.kinds.join(", ")}.
-- "colour" is one of ${COLOURS.join(", ")}. Colours stand for a meaning, and the same meaning always has the same colour. Things may also "move", "grow" or "fade" (true).
+- "type" is one of ${PARTS.join(", ")}. "layout.type" is one of ${LAYOUTS.join(", ")}.
+- "for" names the list that gives one part for each entry: a list in the example, such as "example.entries", or a list among the facts of each step, such as "step.entries", when the parts move or change in each step. A name in braces is a field of that entry. If an entry is a list itself, {0} is its first value.
+- What each type can use besides "label": dot and arrow have "x" and "y" with the layout "free", and an arrow points the way it moves. line has "from" and "to", each with the id of another part. bar has "size".
+- "looks" and "say" need an entry for each kind of step: ${concept.kinds.join(", ")}. There, a name in braces is a fact of that step. "entry-*" means all of them.
+- For a fact that lists several entries in order, a look can have "path": "{fact}" in place of "part". It marks those parts and the lines between them.
+- "colour" is one of ${COLOURS.join(", ")}. Everything starts as "waiting". "active" lasts for one step and then becomes "seen". The others stay.
+- "finish" shows the result, so mark what was found, and only that.
 - Each sentence in "say" has at most eight words, and no word that has to be looked up.
 - "number" is the one number that shows the difference. Here it counts: ${concept.countMeans}.`,
   };
