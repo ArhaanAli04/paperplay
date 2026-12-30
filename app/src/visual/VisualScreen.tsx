@@ -33,18 +33,28 @@ export function VisualScreen({ visual }: { visual: Shows }) {
   const { place, now, tell, pace } = usePlayer(arranged, dark ? "dark" : "light", still);
 
   useEffect(() => {
+    // Whoever goes from button to button with Tab presses the button with the space bar. After a click, it plays
+    let tabbed = false;
+    const clicked = () => {
+      tabbed = false;
+    };
     const pressed = (event: KeyboardEvent) => {
+      tabbed ||= event.key === "Tab";
       if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
       const own = event.target instanceof Element ? event.target : undefined;
-      // Whoever goes from button to button with the keyboard presses that button, and a slider has arrow keys of its own
-      if (event.key === " " && !own?.matches("select, a, button:focus-visible")) tell(toggle);
+      if (event.key === " " && !own?.matches(tabbed ? "select, a, button" : "select")) tell(toggle);
+      // A slider has arrow keys of its own
       else if (event.key === "ArrowRight" && !own?.matches("select, input")) tell((player) => player.forward());
       else if (event.key === "ArrowLeft" && !own?.matches("select, input")) tell((player) => player.back());
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", pressed);
-    return () => window.removeEventListener("keydown", pressed);
+    window.addEventListener("pointerdown", clicked);
+    return () => {
+      window.removeEventListener("keydown", pressed);
+      window.removeEventListener("pointerdown", clicked);
+    };
   }, [tell]);
 
   const picture = arranged?.at(now.step);

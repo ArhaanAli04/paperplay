@@ -47,7 +47,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("a finger or a mouse plays, stops and steps", async ({ page, hasTouch }) => {
   await open(page, "sorting");
-  const push = async (name: string) => (hasTouch ? press(page, name).tap() : press(page, name).click());
+  // "force", since a button that has nothing to do right now can be pressed all the same
+  const push = async (name: string) => (hasTouch ? press(page, name).tap({ force: true }) : press(page, name).click({ force: true }));
   await push("One step forward");
   await expect(at(page)).toHaveText("2 of 16");
   await push("One step back");
@@ -86,6 +87,16 @@ test("the keyboard plays and steps, also right after a click", async ({ page }) 
   await expect(at(page)).toHaveText(/^[5-9] of 16$/);
   await page.keyboard.press("Space");
   await expect(press(page, "Play")).toBeVisible();
+  // Who goes there with Tab presses the button itself
+  await press(page, "Start again").focus();
+  await page.keyboard.press("Tab");
+  await expect(press(page, "One step back")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(press(page, "Play")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(press(page, "Pause")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(press(page, "Play")).toBeVisible();
   // On the slider, the arrow keys move the slider, and only by one
   const before = Number((await at(page).textContent())?.split(" ")[0]);
   await page.getByRole("slider", { name: "Step" }).focus();
@@ -95,7 +106,7 @@ test("the keyboard plays and steps, also right after a click", async ({ page }) 
 
 test("the papers are one tap away on the phone, and in view on the laptop", async ({ page }, info) => {
   await open(page, "route");
-  const link = page.getByRole("link").first();
+  const link = page.locator("a").first();
   if (info.project.name === "phone") {
     await expect(link).toBeHidden();
     await press(page, "Papers").tap();

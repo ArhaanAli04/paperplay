@@ -18,9 +18,10 @@ const speedOf = (page: Page) =>
 /** The time from one picture to the next, for two seconds of flying. */
 const fly = (page: Page) =>
   page.evaluate(async () => {
-    const press = (name: string) => [...document.querySelectorAll("button")].find((one) => (one.ariaLabel ?? one.textContent) === name)?.click();
-    press("Start again");
-    press("Play");
+    const again = document.querySelector<HTMLButtonElement>('button[aria-label="Start again"]');
+    const play = document.querySelector<HTMLButtonElement>("button.play");
+    again?.click();
+    play?.click();
     const found: number[] = [];
     let before = await new Promise<number>(requestAnimationFrame);
     for (let i = 0; i < 120; i++) {
@@ -28,7 +29,7 @@ const fly = (page: Page) =>
       found.push(now - before);
       before = now;
     }
-    press("Pause");
+    play?.click();
     await new Promise((done) => setTimeout(done, 500));
     return found.toSorted((a, b) => a - b);
   });
