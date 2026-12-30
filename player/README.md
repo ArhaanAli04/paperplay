@@ -19,7 +19,12 @@ It also holds the definitions of the step record and the drawing plan. Nobody co
 | `draw/parts.ts` | How each part looks in each meaning. The table at its top lists all forms |
 | `draw/theme.ts` | The colours, in light and dark |
 | `draw/element.ts` | A picture as plain data, and as an SVG file |
-| `draw/page.ts` | Puts a picture into a web page |
+| `draw/page.ts` | Puts a picture into a web page, and changes it into the next one |
+| `draw/canvas.ts` | Paints the same picture on a canvas, for hundreds of moving parts |
+| `play/between.ts` | The picture between two steps: parts slide, appear and fade |
+| `play/film.ts` | Any moment of a visual as a picture, and how fast it goes |
+| `play/clock.ts` | Play, pause, step, restart and speed, without a screen |
+| `play/player.ts` | Plays a visual in a web page. Whoever has buttons calls it |
 
 **Nothing in here may know a concept.** The app has to draw any of them, so a wall is solved with a better part or layout, never with a shape for one example.
 
