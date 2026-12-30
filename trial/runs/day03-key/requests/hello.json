@@ -1,0 +1,16 @@
+{
+  "id": "hello",
+  "provider": "openrouter",
+  "model": "z-ai/glm-5.3:free",
+  "at": "2026-12-30T10:34:40.132Z",
+  "outcome": "error",
+  "text": "",
+  "tokensIn": 0,
+  "tokensOut": 0,
+  "usd": 0,
+  "seconds": 6.2,
+  "requests": 2,
+  "problem": "429: Provider returned error z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok",
+  "system": "You answer in as few words as possible.",
+  "prompt": "Which is shorter: a road of 3 km, or two roads of 1 km and 1.5 km together? Answer with one JSON object: { \"shorter\": \"one\" } or { \"shorter\": \"two\" }."
+}

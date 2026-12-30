@@ -1,0 +1,1 @@
+The methods here are copied from `day05-free-1`. This run only asks for the drawing plan of the birds once more, with a clearer question. `trial/results.md` says why. The second answer was first turned down for using the step's own number, {n}. The check allows that now, and the same answer was judged again without a new request.

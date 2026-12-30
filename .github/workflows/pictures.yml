@@ -1,0 +1,71 @@
+name: pictures
+
+# Takes a picture of every screen and commits it to the day's branch, so that a session can look at it.
+# Start it by hand, or change .github/ask/pictures.txt and push. The second way also works before a merge.
+# The commit doesn't start the tests, so start tests.yml by hand or push the next commit.
+
+on:
+  push:
+    branches: ["feature/**"]
+    paths: [.github/ask/pictures.txt]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pictures-${{ github.ref }}
+
+jobs:
+  take:
+    if: startsWith(github.ref_name, 'feature/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: bash scripts/install-browsers.sh
+      - run: npm run build
+      - run: npx playwright test pictures
+        env:
+          PICTURES: out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  save:
+    needs: take
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pictures
+          path: new-pictures
+      - name: Commit the pictures
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          folder="docs/pictures/$(echo "$BRANCH" | sed -nE 's#^feature/(day[0-9]+[a-z]?)-.*#\1#p')"
+          [ "$folder" != docs/pictures/ ] || { echo "the branch names no day"; exit 1; }
+          rm -rf "$folder" && mkdir -p docs/pictures && mv new-pictures "$folder"
+          bash scripts/save-to-branch.sh "pictures of the screens" "$folder"

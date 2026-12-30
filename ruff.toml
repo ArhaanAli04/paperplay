@@ -1,0 +1,12 @@
+line-length = 120
+target-version = "py313"
+extend-exclude = ["reference"]
+src = ["agents", "trial"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "BLE", "S", "T20", "ERA", "ANN", "ASYNC", "SIM", "RUF"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+"trial/**" = ["T20", "S101"]
+"scripts/**" = ["T20"]

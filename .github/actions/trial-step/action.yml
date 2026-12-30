@@ -1,0 +1,47 @@
+name: one step of a trial
+description: Takes over what the job before it saved, does one step of trial/cli.ts, and saves again.
+inputs:
+  command:
+    description: ask, test or draw
+    required: true
+  key:
+    description: The model's key. Only for ask and draw, never for test
+    default: ""
+  first:
+    description: Is this the first job of the run?
+    default: "no"
+outputs:
+  more:
+    description: Is a method still not right, with tries left?
+    value: ${{ steps.step.outputs.more }}
+  go:
+    description: Is this a trial that wasn't stopped by a limit?
+    value: ${{ steps.step.outputs.go }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - run: npm ci --ignore-scripts --no-audit --no-fund
+      shell: bash
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      if: inputs.first != 'yes'
+      with:
+        name: runs
+        path: trial/runs
+    - id: step
+      run: node trial/cli.ts "$COMMAND"
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        MODEL_KEY: ${{ inputs.key }}
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: runs
+        path: trial/runs
+        overwrite: true
+        if-no-files-found: ignore
+        retention-days: 7

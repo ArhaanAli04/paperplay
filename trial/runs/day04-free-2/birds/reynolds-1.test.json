@@ -1,0 +1,10 @@
+{
+  "right": false,
+  "failed": 24,
+  "tried": 25,
+  "problems": [
+    "Move 1, bird 0: its speed is [0.03432516970875457,-0.4695032634281855]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.15756683709827468,-0.3676583901488524]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":14.797300170175731,\"y\":7.453878168016672,\"angle\":-1.9756857132058856}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+    "Move 1, bird 0: its speed is [-0.08795905372846002,0.4375955841560104]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.22306324093389387,0.3320282978061774]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":13.377604680135846,\"y\":12.639182158745825,\"angle\":2.1623581211809633},{\"id\":1,\"x\":16.59018452744931,\"y\":0.5934700137004256,\"angle\":-0.6300331078649789}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+    "Move 6, bird 1: \"avoid\" is [0.9836247977792979,0.18022834736421253], but it has to point away from the birds that are too close, or be [0, 0] if there are none. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":10.92175711877644,\"y\":19.554011011496186,\"angle\":2.8776200917187444},{\"id\":1,\"x\":17.899654796347022,\"y\":3.937897472642362,\"angle\":0.9756394243952936},{\"id\":2,\"x\":2.6102013420313597,\"y\":3.8491079350933433,\"angle\":2.677765168010402}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0,\"moves\":12}."
+  ]
+}

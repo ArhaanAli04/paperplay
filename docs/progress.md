@@ -4,17 +4,17 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 1 is Done. Next is Day 2, `feature/day02-tests`
-- **Finished:** the repository has the plan, the timeline, `CLAUDE.md`, six commands, the safety scan and the day check
-- **Half done:** nothing
-- **Next step:** follow `run-day.md` for Day 2
-- **Waiting for the owner:** nothing holds back Day 2. The OpenRouter key is needed for Day 3's live requests
+- **Day:** Day 6. Everything is built, and it waits for the owner's decision and the release
+- **Finished:** Days 1 to 5
+- **Half done:** Day 6. Left: the owner's choice between the free model and Haiku, and release v0.1.0
+- **Next step:** Day 7, on `feature/day07-formats`, with the records in `tests/known-concepts/`. Days 7 to 17 don't use a model, so they don't wait for the choice. Day 7 starts with the owner's message
+- **Waiting for the owner:** which model does the work, `trial/comparison.md` has both. And a yes to release v0.1.0
 
 ## Docs to refresh
 
 Changes made here that the owner's own copies of the plan and the timeline don't have yet. A session that the owner started brings them up to date, then clears the list.
 
-None.
+- `PLAN.md`: the measured cost of Haiku, in part 6 and under “Technical questions the build AI can settle” in part 12
 
 ## All days
 
@@ -23,12 +23,12 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | Day | Status | Branch | What changed | Numbers | Waits for the owner | Note for the next day |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 The repository and its memory | Done | `develop` | The plan, the timeline, `CLAUDE.md`, six commands, the safety scan, the day check, and an empty folder for each part | 46 days checked, 6 commands, 0 packages | | `develop` has no checks yet, so “green on `develop`” starts with Day 2's own. Leave `reference/` out of every lint and test. This computer has Node 22 and `.nvmrc` says 26, so GitHub has the last word |
-| 2 Tests that run on every change | Not started | `feature/day02-tests` | | | Branch protection for `main` and `develop`, if a session can't switch it on | |
-| 3 The trial kit | Not started | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
-| 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
-| 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |
-| 6 Haiku, the comparison and your decision, release v0.1.0 | Not started | `feature/day06-haiku` | | | `ANTHROPIC_API_KEY`, “run the Haiku tests”, the decision after the trial, the release | |
-| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | |
+| 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
+| 3 The trial kit | Done | `feature/day03-trial-kit` | `trial/` with the three concepts, their known answers, a small sandbox and the one function for models. `trial.yml` and `live-test.md` | 6 correct methods pass, 15 of 15 planted mistakes caught, 6 of 6 papers readable, 3 live requests | | The key works. `z-ai/glm-5.3:free` was busy both times. If it still is, use `nvidia/nemotron-3-ultra-550b-a55b:free`, which answered at once. Two papers are scans with spelling mistakes in their text |
+| 4 The free model, first run | Done | `feature/day04-free-run-1` | `trial/results.md`, three runs, and a fairer check for the three bird rules | 3 of 3 concepts right, 5 of 6 methods on the first try, 21 requests, $0 | | The model is `nvidia/nemotron-3-ultra-550b-a55b:free`. Code is very good, drawing plans are weak. Change the sample plan before the next run |
+| 5 Second run and rough pictures | Done | `feature/day05-free-run-2` | The second run, three rough sheets, and a clearer drawing question with a stricter check. Ran on the same day as Day 4, not on a new one as the timeline says, because enough free requests were left and the owner said to start | 3 of 3 concepts right again, 5 of 6 methods on the first try, 2 of 3 drawings clear, 19 requests, $0 | | The owner understood the shortest route sheet. For next word and birds there's no verdict of the owner's own: noted as clear and as not clear, and not objected to |
+| 6 Haiku, the comparison and your decision, release v0.1.0 | Waiting for you | `feature/day06-free-half`, then `feature/day06-haiku` | `tests/known-concepts/` with six correct methods and their records, two runs with Haiku, `trial/comparison.md` with both models, and a money limit over all runs | Free: 10 of 12 methods right on the first try, 12 of 12 within three, ₹0. Haiku: 12 of 12 on the first try, ₹1.10 a concept | The choice between the models, the release | Haiku's key works. Before any more paid requests, ask the owner for a new amount |
+| 7 The step record and the drawing plan | Not started | `feature/day07-formats` | | |  | Read before you start: the end of `docs/briefs/day05.md`. The plan needs a direction for things that move, and one plain line that says what the problem is and what the shapes stand for, because the owner first didn't know what two of the three sheets were |
 | 8 Layouts: where everything goes | Not started | `feature/day08-layouts` | | |  | |
 | 9 Parts, first half: dots, lines, arrows, labels | Not started | `feature/day09-parts-1` | | |  | |
 | 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | |
@@ -45,12 +45,12 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 21 The database | Not started | `feature/day21-database` | | | Neon, Langfuse and OpenAlex accounts, with their keys | |
 | 22 Login, for you only | Not started | `feature/day22-login` | | |  | |
 | 23 The run: from start to finish with stand-in agents | Not started | `feature/day23-run-engine` | | |  | |
-| 24 The Builders | Not started | `feature/day24-builders` | | |  | |
+| 24 The Builders | Not started | `feature/day24-builders` | | |  | When a paper leaves a number open, try a few values and keep one that shows what the paper describes. Haiku's three bird rules were right twice, and once only 21 percent of the birds flew the same way |
 | 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | |
 | 26 What it costs, and the switch | Not started | `feature/day26-cost-and-switch` | | |  | |
-| 27 The Artist | Not started | `feature/day27-artist` | | |  | |
+| 27 The Artist | Not started | `feature/day27-artist` | | |  | Read before you start: the end of `docs/briefs/day05.md`. A picture doesn't explain itself, so the Artist also writes the one line about the problem and the shapes |
 | 28 The Reviewer, part one: plain checks | Not started | `feature/day28-reviewer-checks` | | |  | |
-| 29 The Reviewer, part two: an AI looks | Not started | `feature/day29-reviewer-looks` | | |  | |
+| 29 The Reviewer, part two: an AI looks | Not started | `feature/day29-reviewer-looks` | | |  | It has to read the words under the picture too. “95 birds fly as one” was wrong, because 95 is a percentage and there are 24 birds. Plant this mistake in its test |
 | 30 Saving and opening visuals | Not started | `feature/day30-saved-visuals` | | |  | |
 | 31 Three concepts, all by AI, release v0.4.0 | Not started | `feature/day31-phase5-live` | | | First sign-in, a look at three visuals, “run the Haiku tests”, the release | |
 | 32 Searching for papers | Not started | `feature/day32-paper-search` | | |  | |

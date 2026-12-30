@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "parts": [
+    { "id": "place-{name}", "for": "example.places", "type": "dot", "x": "{x}", "y": "{y}", "label": "{name}" },
+    { "id": "road-{0}-{1}", "for": "example.roads", "type": "line", "from": "place-{0}", "to": "place-{1}" }
+  ],
+  "layout": { "type": "free", "shared": true },
+  "looks": {
+    "check": [{ "part": "place-{place}", "colour": "seen" }],
+    "finish": [{ "path": "{route}", "colour": "result", "grow": true }]
+  },
+  "say": { "check": "Checks {place}.", "finish": "Route found." },
+  "number": { "from": "count", "label": "places checked" }
+}

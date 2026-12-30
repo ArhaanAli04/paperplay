@@ -1,0 +1,340 @@
+{
+  "run": "day05-free-1",
+  "provider": "openrouter",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "approaches": {
+    "dijkstra": {
+      "tries": [
+        {
+          "file": "route/dijkstra-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Find the shortest path between two given nodes P and Q in a graph with non-negative edge lengths.",
+        "idea": "Grow a set of nodes with known shortest paths from P by repeatedly adding the closest frontier node.",
+        "steps": [
+          "Initialize: put all nodes in set C, all edges in set III. Move start node P to set A. Set distance[P] = 0. For each edge (P, v) where v in C, move v to B, add edge to II, set distance[v] = length(P, v), and record predecessor[v] = P.",
+          "Repeat until Q is moved to A:",
+          "  1. Let u be the node most recently added to A. For each edge (u, v) with length l where v is in B or C:",
+          "     - If v in B: if distance[u] + l < distance[v], then update distance[v] = distance[u] + l, predecessor[v] = u, and replace the corresponding edge in II with (u, v).",
+          "     - If v in C: move v to B, add edge (u, v) to II, set distance[v] = distance[u] + l, predecessor[v] = u.",
+          "  2. Select node w in B with smallest distance[w] (tie-breaking arbitrary). Move w from B to A, move its associated edge from II to I.",
+          "  3. Continue loop."
+        ],
+        "stops": "When node Q is transferred to set A.",
+        "result": "The shortest path from P to Q, which can be reconstructed by following predecessor links from Q back to P using the edges in set I.",
+        "unclear": [
+          "Tie-breaking rule when multiple nodes in B have the same minimum distance.",
+          "Data structure for efficiently selecting the minimum-distance node in B (the paper only describes sets, not a priority queue).",
+          "Explicit requirement that edge lengths be non-negative (though implied by the algorithm's correctness).",
+          "How to handle the case where the graph is disconnected (the paper assumes at least one path exists between any two nodes).",
+          "How to reconstruct the full path from the stored branches in set I (the paper records branches but not a full predecessor array)."
+        ],
+        "quotes": [
+          "The node with minimum distance from P is transferred from set B to set A, and the corresponding branch is transferred from set II to set I.",
+          "If the use of branch z gives rise to a shorter path from P to R than the known path that uses the corresponding branch in set II, it replaces the corresponding branch in set II and the latter is"
+        ]
+      },
+      "realQuotes": 1
+    },
+    "a-star": {
+      "tries": [
+        {
+          "file": "route/a-star-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Find the shortest path from a start node to any goal node in a directed graph with positive arc costs.",
+        "idea": "Always expand the node that seems most promising by combining the actual cost so far with an optimistic estimate of the remaining cost to the goal.",
+        "steps": [
+          "1. Initialize: Mark start node s as open. Set g(s) = 0. Compute f(s) = g(s) + h(s) where h(s) is a heuristic estimate of the cost from s to the nearest goal (must satisfy h(n) ≤ true cost for all n).",
+          "2. Loop: If no open nodes exist, fail (no path). Otherwise, select the open node n with the smallest f(n). Break ties arbitrarily but always prefer a goal node if tied.",
+          "3. If n is a goal node: mark n closed, terminate, and reconstruct path by following parent pointers from n back to s.",
+          "4. Otherwise, mark n closed. For each successor n' of n with arc cost c(n,n'):",
+          "   a. Compute tentative_g = g(n) + c(n,n').",
+          "   b. If n' is not yet open or closed, or if tentative_g < g(n'):",
+          "      - Set g(n') = tentative_g.",
+          "      - Set parent(n') = n.",
+          "      - Compute f(n') = g(n') + h(n').",
+          "      - If n' was closed, mark it open again.",
+          "      - If n' was not open, mark it open.",
+          "5. Go to step 2."
+        ],
+        "stops": "When a goal node is selected for expansion (i.e., when the node chosen in step 2 belongs to the goal set T).",
+        "result": "A minimum-cost path from the start node to a goal node, obtained by chaining parent pointers from the goal node back to the start.",
+        "unclear": [
+          "Exact data structures for the open set (e.g., priority queue implementation) and closed set.",
+          "How the successor operator P and arc costs are provided for a specific problem (the graph is implicit).",
+          "How the heuristic function h(n) is computed; it is domain-specific and only constrained to be a lower bound on the true cost.",
+          "Tie-breaking rule beyond 'arbitrarily but favor goal nodes' — no deterministic rule is specified.",
+          "Behavior if the goal is unreachable (the paper assumes at least one goal is accessible).",
+          "How to efficiently detect when a closed node's f value decreases so it can be reopened (step 4 says 'remark as open any closed node... for which f is smaller now' but gives no mechanism)."
+        ],
+        "quotes": [
+          "f(n) = g(n) + h(n) where g(n) is the actual cost of an optimal path from s to n, and h(n) is the actual cost of an optimal path from n to a preferred goal node of n.",
+          "1) Mark s 'open' and calculate f(s). 2) Select the open node n whose value of f is smallest. Resolve ties arbitrarily, but always in favor of any node n ∈ T. 3) If n ∈ T, mark n 'closed'"
+        ]
+      },
+      "realQuotes": 2
+    },
+    "top-k": {
+      "tries": [
+        {
+          "file": "next-word/top-k-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Selecting the next word during text generation while avoiding both repetitive generic output from beam search and incoherent output from pure random sampling.",
+        "idea": "At each step, keep only the k most probable next words, then pick one of them at random.",
+        "steps": [
+          "Compute the probability distribution over the entire vocabulary for the next word given the context so far.",
+          "Sort the vocabulary by probability descending.",
+          "Take the first k = 10 words (the top-k candidates).",
+          "Renormalize their probabilities so they sum to 1 (implicitly by sampling from this restricted set).",
+          "Sample one word from these k candidates according to their renormalized probabilities.",
+          "Append the sampled word to the generated sequence.",
+          "Repeat from step 1 using the updated sequence as context until an end-of-sequence token is produced or a maximum length is reached."
+        ],
+        "stops": "When the model generates an end-of-document (or end-of-prompt) token, or when a preset maximum length (e.g., 150 words for stories) is reached.",
+        "result": "A generated sequence of words (a story or a prompt) of variable length.",
+        "unclear": [
+          "The exact temperature value used for the softmax before top-k selection (the paper says it is tuned per model but does not give the values).",
+          "Whether the renormalization step is applied explicitly or the sampling is done directly on the original probabilities restricted to top-k (the paper says \"randomly sample from the k = 10 most likely candidates\" without specifying renormalization).",
+          "Tie-breaking rule when multiple words have exactly the same probability at the k-th boundary.",
+          "Maximum length for prompt generation (only given for stories: 150 words)."
+        ],
+        "quotes": [
+          "We generate stories from our models using a top-k random sampling scheme. At each timestep, the model generates the probability of each word in the vocabulary being the likely next word. We randomly sample from the k = 10 most",
+          "Completely random sampling can introduce very unlikely words, which can damage generation as the model has not seen such mistakes at training time. The restriction of sampling from the 10 most likely candidates reduces the risk of these low-probability samples."
+        ]
+      },
+      "realQuotes": 2
+    },
+    "nucleus": {
+      "tries": [
+        {
+          "file": "next-word/nucleus-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Nucleus Sampling solves neural text degeneration by truncating the unreliable low-probability tail of the language model's predicted distribution during generation.",
+        "idea": "At each step, it keeps only the smallest set of most likely tokens whose combined probability reaches a threshold p, renormalizes their probabilities, and samples from this dynamic nucleus.",
+        "steps": [
+          "1. Start with a context sequence x₁…xᵢ₋₁ and a pre-chosen threshold p ∈ (0, 1].",
+          "2. Obtain the model's next-token probability distribution P(x | x₁…xᵢ₋₁) over the full vocabulary V.",
+          "3. Sort all tokens in V by descending probability.",
+          "4. Iterate through the sorted list, accumulating probabilities until the cumulative sum first becomes ≥ p. Let V⁽ᵖ⁾ be the set of tokens taken so far (the smallest such set).",
+          "5. Compute p′ = Σ_{x ∈ V⁽ᵖ⁾} P(x | x₁…xᵢ₋₁).",
+          "6. Define a new distribution P′ where P′(x | x₁…xᵢ₋₁) = P(x | x₁…xᵢ₋₁) / p′ for x ∈ V⁽ᵖ⁾, and 0 otherwise.",
+          "7. Sample the next token xᵢ from P′.",
+          "8. Append xᵢ to the context and repeat from step 2 for the next position."
+        ],
+        "stops": "Generation stops when an end-of-document token is sampled or a preset maximum length (e.g., 200 tokens) is reached.",
+        "result": "A completed token sequence x₁…xₘ₊ₙ that continues the given context.",
+        "unclear": [
+          "Tie-breaking rule when multiple tokens share the same probability at the cumulative threshold boundary (include all tied tokens or just enough to exceed p?).",
+          "Exact value of the hyperparameter p (paper suggests p ∈ [0.9, 1) but does not prescribe a single value).",
+          "Whether to apply temperature scaling before or after nucleus truncation (paper treats them as separate methods).",
+          "Handling of special tokens (e.g., EOS, padding) in the sorted list and cumulative sum."
+        ],
+        "quotes": [
+          "the smallest set such that ∑_{x∈V⁽ᵖ⁾} P(x|x₁:i₋₁) ≥ p",
+          "selecting the highest probability tokens whose cumulative probability mass exceeds the pre-chosen threshold p"
+        ]
+      },
+      "realQuotes": 2
+    },
+    "reynolds": {
+      "tries": [
+        {
+          "file": "birds/reynolds-1.js",
+          "right": false,
+          "problems": [
+            "Move 1, bird 0: its speed is [-0.16705368595512016,-0.5164337899843816]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.15756683709827468,-0.3676583901488524]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":14.797300170175731,\"y\":7.453878168016672,\"angle\":-1.9756857132058856}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+            "Move 1, bird 0: its speed is [-0.3463981823108173,0.11137458156207153]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.22306324093389387,0.3320282978061774]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":13.377604680135846,\"y\":12.639182158745825,\"angle\":2.1623581211809633},{\"id\":1,\"x\":16.59018452744931,\"y\":0.5934700137004256,\"angle\":-0.6300331078649789}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}.",
+            "Move 1, bird 0: its speed is [0.02194946165681616,0.020045718872391344]. The old speed plus avoid, match and centre, held to the top speed, gives [-0.2936288474157404,0.07647964137438831]. It happened with the example {\"size\":20,\"birds\":[{\"id\":0,\"x\":19.43672990426421,\"y\":16.029227739199996,\"angle\":2.447247599856984},{\"id\":1,\"x\":12.873925040476024,\"y\":2.0381057262420654,\"angle\":-0.9510284887596099},{\"id\":2,\"x\":6.5962422313168645,\"y\":11.16198415402323,\"angle\":2.0847764901431964},{\"id\":3,\"x\":19.918542029336095,\"y\":17.698377957567573,\"angle\":-2.29420568164108},{\"id\":4,\"x\":7.006425424478948,\"y\":15.648368611000478,\"angle\":2.4433127276566196}]} and the settings {\"near\":4,\"tooClose\":1.2,\"speed\":0.4,\"topSpeed\":0.6,\"noise\":0.4,\"moves\":12}."
+          ]
+        },
+        {
+          "file": "birds/reynolds-2.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate the coordinated motion of a flock (or herd or school) where no individual leads, by giving each individual simple local rules.",
+        "idea": "Each bird (boid) independently steers using three prioritized urges: avoid crowding neighbors, match their velocity, and move toward their center, with higher-priority urges getting first claim on the limited turning force.",
+        "steps": [
+          "1. Initialize each boid with a position, orientation, velocity (vector), maximum speed, minimum speed (default 0), maximum acceleration (fraction of max speed), and a neighborhood defined by a sensitivity radius and an exponential falloff exponent.",
+          "2. For each boid at each simulation step:",
+          "   a. Find all flockmates within the spherical neighborhood (centered on the boid, radius = sensitivity radius). Weight each neighbor's influence by an inverse exponential of distance (typically inverse square or inverse cube).",
+          "   b. Compute three acceleration requests (3D vectors, each truncated to unit magnitude or less):",
+          "      i. Collision Avoidance (highest priority): For each neighbor, compute a vector pointing away from that neighbor, weighted by proximity. Sum these vectors to get a steering acceleration that pushes the boid away from imminent collisions. This uses only relative positions, ignoring velocities.",
+          "      ii. Velocity Matching (second priority): Compute the average velocity (heading and speed) of the neighbors. The request is a vector toward that average velocity, scaled by a strength parameter. This uses only velocities, ignoring positions.",
+          "      iii. Flock Centering (lowest priority): Compute the centroid (average position) of the neighbors. The request is a vector from the boid's position toward that centroid, scaled by a strength parameter.",
+          "   c. Combine requests via prioritized acceleration allocation:",
+          "      - Start with an empty acceleration accumulator (vector) and a magnitude accumulator (scalar = 0).",
+          "      - Process the three requests in priority order (Collision Avoidance, then Velocity Matching, then Flock Centering).",
+          "      - For each request: add its vector to the acceleration accumulator; add its magnitude (length) to the magnitude accumulator.",
+          "      - If after adding a request the magnitude accumulator exceeds the boid's maximum acceleration, scale that request's vector down so that the total magnitude exactly equals the maximum acceleration, then stop processing further requests (they get zero allocation).",
+          "   d. The resulting accumulator vector is the behaviorally desired acceleration. Pass it to the flight model.",
+          "   e. Flight model: apply the acceleration to update velocity (clamp speed between min and max), then update position by translating along the local forward axis (geometric flight). Update orientation by banking to align local up with the acceleration's lateral component (coordinated turn).",
+          "3. Repeat step 2 for each frame of the animation."
+        ],
+        "stops": "When the simulation reaches a user-specified number of frames or time limit; the flocking algorithm itself runs continuously without an internal stopping condition.",
+        "result": "A time series of positions, orientations, and velocities for all boids, producing the aggregate motion of a polarized, non-colliding flock.",
+        "unclear": [
+          "Exact mathematical formulas for each behavior's raw acceleration request (e.g., how to weight neighbors by distance, how to compute the avoidance vector from multiple neighbors).",
+          "Specific values for parameters: sensitivity radius, falloff exponent, strength fractions for each behavior, maximum speed, maximum acceleration fraction, banking details.",
+          "How to handle the neighborhood when a boid has zero neighbors (e.g., isolated boid).",
+          "Boundary conditions: world boundaries, obstacles (the paper mentions obstacle avoidance but gives only a high-level steer-to-avoid concept).",
+          "Initialization details: exact distributions for initial position, heading, velocity.",
+          "Time step size and integration method for the flight model.",
+          "How to compute the centroid for flock centering (simple average of positions? weighted by sensitivity?).",
+          "Whether the priority order can change dynamically (the paper says it can but gives no rules)."
+        ],
+        "quotes": [
+          "Stated briefly as rules, and in order of decreasing precedence, the behaviors that lead to simulated flocking are: 1. Collision Avoidance: avoid collisions with nearby flockmates 2. Velocity Matching: attempt to match velocity with nearby flockmates 3. Flock Centering: attempt",
+          "Prioritized acceleration allocation is based on a strict priority ordering of all component behaviors... The acceleration requests are considered in priority order and added into an accumulator... until the sum of the accumulated magnitudes gets larger than the maximum acceleration"
+        ]
+      },
+      "realQuotes": 1
+    },
+    "vicsek": {
+      "tries": [
+        {
+          "file": "birds/vicsek-1.js",
+          "right": true
+        }
+      ],
+      "reading": {
+        "problem": "Simulate collective motion of self-driven particles that align with neighbors to study kinetic phase transition from disordered to ordered motion.",
+        "idea": "Each particle moves at constant speed and updates its direction to match the average direction of nearby particles plus random noise.",
+        "steps": [
+          "1. Set parameters: number of particles N, box size L (periodic boundaries), interaction radius r = 1, speed v = 0.03, noise amplitude η, time step Δt = 1.",
+          "2. Initialize: place N particles uniformly at random in [0, L) × [0, L); assign each a direction θ_i(0) uniformly at random in [0, 2π); set velocity vector v_i(0) = v (cos θ_i(0), sin θ_i(0)).",
+          "3. For each time step t = 0, 1, 2, ... do simultaneously for all particles i:",
+          "   a. Find all particles j (including i) whose distance from i (with periodic boundaries) is ≤ r.",
+          "   b. Compute average sine and cosine: S_i = (1/k) Σ_{j∈neighbors} sin θ_j(t), C_i = (1/k) Σ_{j∈neighbors} cos θ_j(t), where k is the number of neighbors.",
+          "   c. Compute mean direction: ⟨θ⟩_r = atan2(S_i, C_i) (using four-quadrant arctangent).",
+          "   d. Draw random perturbation Δθ_i uniformly from [−η/2, η/2].",
+          "   e. Set new direction: θ_i(t+1) = ⟨θ⟩_r + Δθ_i.",
+          "   f. Set new velocity: v_i(t+1) = v (cos θ_i(t+1), sin θ_i(t+1)).",
+          "   g. Update position: x_i(t+1) = x_i(t) + v_i(t+1) Δt (apply periodic wrap to keep in box).",
+          "4. After each step, compute order parameter v_a = |(1/(Nv)) Σ_i v_i(t+1)|.",
+          "5. Repeat step 3 for desired number of time steps."
+        ],
+        "stops": "No explicit stopping condition given; simulations run until steady state is reached (typically thousands of steps).",
+        "result": "Particle trajectories, velocity fields, and the global order parameter v_a as function of noise η and density ρ, showing a continuous phase transition at critical η_c(ρ).",
+        "unclear": [
+          "Exact number of time steps to run for equilibration and measurement.",
+          "How to choose η_c(L) and ρ_c(L) for finite-size scaling (paper uses 'straightest' log-log plots).",
+          "Whether to use atan2 or principal-value arctan for ⟨θ⟩_r (paper writes arctg[⟨sin⟩/⟨cos⟩]).",
+          "Initial random seed and distribution details (uniform in box, uniform in [0,2π)).",
+          "How to handle the case when a particle has no neighbors (k=0) — not addressed."
+        ],
+        "quotes": [
+          "at each time step a given particle driven with a constant absolute velocity assumes the average direction of motion of the particles in its neighborhood of radius r with some random perturbation added",
+          "θ(t + 1) = ⟨θ(t)⟩_r + Δθ, where ⟨θ(t)⟩_r denotes the average direction of the velocities of particles (including particle i) being within a circle of radius r surrounding the given particle"
+        ]
+      },
+      "realQuotes": 2
+    }
+  },
+  "plans": {
+    "route": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "place-{name}",
+            "for": "example.places",
+            "type": "dot",
+            "label": "{name}",
+            "x": "{x}",
+            "y": "{y}"
+          },
+          {
+            "id": "road-{0}-{1}",
+            "for": "example.roads",
+            "type": "line",
+            "from": "place-{0}",
+            "to": "place-{1}"
+          }
+        ],
+        "layout": {
+          "type": "free",
+          "shared": true
+        },
+        "looks": {
+          "check": [
+            {
+              "part": "place-{place}",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "path": "{route}",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "check": "Checks {place} at {distance}.",
+          "finish": "Found route length {length}."
+        },
+        "number": {
+          "from": "count",
+          "label": "places checked"
+        }
+      }
+    },
+    "next-word": {
+      "plan": {
+        "version": 1,
+        "parts": [
+          {
+            "id": "entry-{word}",
+            "for": "example.words",
+            "type": "bar",
+            "size": "{chance}",
+            "label": "{word}"
+          }
+        ],
+        "layout": {
+          "type": "column",
+          "shared": true
+        },
+        "looks": {
+          "look": [
+            {
+              "part": "entry-{word}",
+              "colour": "active"
+            }
+          ],
+          "finish": [
+            {
+              "part": "entry-{picked}",
+              "colour": "result"
+            }
+          ]
+        },
+        "say": {
+          "look": "Considers {word}.",
+          "finish": "Picks {picked}."
+        },
+        "number": {
+          "from": "count",
+          "label": "words kept"
+        }
+      }
+    },
+    "birds": {
+      "gaveUp": "\"number\" needs \"from\": \"count\" and a label."
+    }
+  }
+}

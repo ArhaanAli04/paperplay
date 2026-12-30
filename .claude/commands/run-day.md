@@ -81,10 +81,14 @@ With `ask`, stop here: sum up the brief in 5 to 10 lines, list the decisions, an
 
    | Changed | Check |
    | --- | --- |
-   | Python | `python3 -m py_compile <file>` and `ruff check <file>`, then the tests that cover it |
+   | Python | lint and types, as `CLAUDE.md` names them, then the tests that cover it |
    | TypeScript | the type check and the tests that cover it |
    | Workflow or container file | read it as YAML, and check it with the tool that's here |
    | Prompt or AI request | its tests with saved answers |
+
+   If a package list changed, make the lock files here and commit them together: `npm install --package-lock-only --ignore-scripts`, and `uv lock` in `agents/`. Use the Node version in `.nvmrc`, or `lock.yml` tidies the file with a commit of its own. If that's refused, `lock.yml` makes them.
+
+   Don't push what is sure to fail, because GitHub mails the owner for every failed run.
 
    Some checks need packages that this computer doesn't have. Push the checkpoint, and GitHub Actions runs them. Start no new checkpoint on top of a red one.
 3. End every checkpoint with `pre-commit.md` and `ship.md commit`, and bring "Where things stand" up to date in the same commit. A night can stop at any moment, so nothing is saved up for the end.

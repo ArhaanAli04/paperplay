@@ -1,0 +1,15 @@
+{
+  "id": "hello",
+  "provider": "openrouter",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "at": "2026-12-30T10:37:20.614Z",
+  "outcome": "ok",
+  "text": "{\n  \"shorter\": \"two\"\n}",
+  "tokensIn": 76,
+  "tokensOut": 80,
+  "usd": 0,
+  "seconds": 0.7,
+  "requests": 1,
+  "system": "You answer in as few words as possible.",
+  "prompt": "Which is shorter: a road of 3 km, or two roads of 1 km and 1.5 km together? Answer with one JSON object: { \"shorter\": \"one\" } or { \"shorter\": \"two\" }."
+}

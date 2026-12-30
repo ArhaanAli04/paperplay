@@ -1,0 +1,73 @@
+name: lock
+
+# A safety net: when a package list changed without its lock file on a day's branch, this makes and commits it.
+# The commit doesn't start the tests, so start tests.yml by hand or push the next commit.
+
+on:
+  push:
+    branches: ["feature/**"]
+    paths:
+      - package.json
+      - "*/package.json"
+      - agents/pyproject.toml
+      - .github/workflows/lock.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: lock-${{ github.ref }}
+
+jobs:
+  make:
+    if: startsWith(github.ref_name, 'feature/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.look.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          enable-cache: false
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: uv lock
+        working-directory: agents
+      - id: look
+        run: |
+          git add package-lock.json agents/uv.lock
+          if git diff --cached --quiet; then echo "changed=no"; else echo "changed=yes"; fi >> "$GITHUB_OUTPUT"
+          mkdir -p out/agents && cp package-lock.json out/ && cp agents/uv.lock out/agents/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.look.outputs.changed == 'yes'
+        with:
+          name: lock-files
+          path: out
+          retention-days: 1
+
+  save:
+    needs: make
+    if: needs.make.outputs.changed == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lock-files
+      - name: Commit the lock files
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: bash scripts/save-to-branch.sh "lock files" package-lock.json agents/uv.lock

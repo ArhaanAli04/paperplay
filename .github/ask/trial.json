@@ -1,0 +1,9 @@
+{
+  "run": "day06-haiku-2",
+  "mode": "trial",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "concepts": ["route", "next-word", "birds"],
+  "dailyLimit": 45,
+  "paidUpToUsd": 0.25
+}

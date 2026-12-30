@@ -43,7 +43,7 @@ B=$(git branch --show-current)
    Open one only if the first line shows none. The base is always `develop`.
 7. **Checks.** Look at the newest commit with `gh api "repos/$R/commits/$(git rev-parse HEAD)/check-runs" --jq '.check_runs[] | [.name,.status,.conclusion] | @tsv'`. Use the waiting time for work that doesn't depend on the result. If a check fails, read its log, fix the cause, and commit again.
 
-   A commit made by a workflow, such as a new lock file, doesn't start the tests. Pull it, then start `tests.yml` by hand or push the next commit.
+   A commit made by a workflow, such as a new lock file or pictures, has no finished tests: its run on the pull request shows "action required". Pull it, then start `tests.yml` by hand or push the next commit. `CLAUDE.md` has the exact command.
 
 ## Merge
 
@@ -54,12 +54,12 @@ B=$(git branch --show-current)
    - `finish-day.md` is done up to its merge step
 
    If one isn't, put it right first. If it can't be put right tonight, don't merge: leave the day In progress and write why. Nobody has to say yes, and nobody can say yes in place of a green check.
-2. **Merge** with a merge commit, never squashed or rebased:
+2. **Merge** with a merge commit, never squashed or rebased. `<message>` is the day's line, `day NN - description`:
 
    ```bash
-   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=merge -f sha="$(git rev-parse HEAD)"
+   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=merge -f sha="$(git rev-parse HEAD)" -f commit_title="<message>" -f commit_message=""
    ```
-3. **Tidy up.** `git checkout develop`, `git pull`, then for the day's branch and its part branches: `git branch -d <branch>` and `git push origin --delete <branch>`. `-d` refuses a branch that isn't merged. If it does, find out why.
+3. **Tidy up.** `git checkout develop`, `git pull`, then `git branch -d <branch>` for the day's branch and its part branches. `-d` refuses a branch that isn't merged. If it does, find out why. A cloud session may not delete a branch on GitHub, so leave it there and never reuse its name.
 4. **Check** that the tests on `develop` go green too. If they don't, fixing that comes before anything else.
 
 ## If a key was already pushed
