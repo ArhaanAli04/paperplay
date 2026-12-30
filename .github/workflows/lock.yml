@@ -1,6 +1,6 @@
 name: lock
 
-# When a package list changes on a day's branch, this makes the lock files and commits them there.
+# A safety net: when a package list changed without its lock file on a day's branch, this makes and commits it.
 # The commit doesn't start the tests, so start tests.yml by hand or push the next commit.
 
 on:

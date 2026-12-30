@@ -147,6 +147,8 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 ## Good to know
 
 - `gh pr` and other commands that use GraphQL may be refused in a cloud session. `gh api` works.
+- GitHub mails the owner for every failed run. So run every check here first, and never push what is sure to be red.
+- `develop` and `main` are protected: a pull request, and green `app`, `agents` and `screens`. No force-push, no deleting. `.github/branch-protection.json` holds the rules.
 - `develop` is the default branch, because GitHub only offers a manual workflow when its file is on the default branch.
 
 ## Known issues

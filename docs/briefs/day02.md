@@ -124,7 +124,7 @@ There is no code yet. `app/`, `player/`, `sandbox/`, `worker/`, `agents/` and `t
 
 ## Outcome
 
-Everything in the scope is built, apart from one part that only the owner can do: switching on branch protection. A session is refused there. The rules are ready in `.github/branch-protection.json`, and GitHub can import that file.
+Everything in the scope is built. A session may not change branch protection, so the owner imported the rules from `.github/branch-protection.json`.
 
 **Checks**
 
@@ -159,4 +159,10 @@ Everything in the scope is built, apart from one part that only the owner can do
 
 **Changed from the plan above:** nothing. The subagents weren't needed, as decided.
 
-**Not covered:** a blocked merge with protection on. That's checked as soon as the owner has imported the rules, and the result is added here.
+**Verify: the gate holds**
+
+- The live rules are the same as the file, for `develop` and for `main`, and nobody can bypass them.
+- A pull request with a test that failed on purpose had the job app red, and GitHub said `blocked`.
+- After the test was fixed in the same pull request, GitHub said `clean`. It was then closed without merging.
+
+**A lesson for later days.** GitHub mails the owner for every failed run. The first push had no lock files yet, so its runs were sure to fail, and three mails went out. From now on the lock files are made before the push wherever that's possible, and no push goes out that is sure to be red.
