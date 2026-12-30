@@ -5,7 +5,10 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from . import memory_test
+
 app = FastAPI(title="PaperPlay agents")
+app.include_router(memory_test.router)
 
 
 class Health(BaseModel):

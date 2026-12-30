@@ -51,3 +51,29 @@ jobs:
             echo "TRY: something failed"
             echo "::warning::This try found something that doesn't work yet. The log says what."
           fi
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Try the agent server within Render's limits
+        run: |
+          if docker build -t paperplay-agents -f agents/Dockerfile . && bash scripts/container.sh; then
+            echo "TRY: everything passed"
+          else
+            echo "TRY: something failed"
+            echo "::warning::This try found something that doesn't work yet. The log says what."
+          fi
+      - name: Real papers, once
+        run: |
+          for paper in 1812.04948 1912.04958 2205.11487 2003.08934; do
+            curl -fsSL -m 120 -A "PaperPlay trial, one read of a few papers" -o paper.pdf "https://arxiv.org/pdf/$paper" || { echo "$paper: not fetched"; sleep 4; continue; }
+            echo "PAPER $paper: $(($(stat -c %s paper.pdf) / 1048576)) MB"
+            bash scripts/container.sh "$PWD/paper.pdf" || echo "PAPER $paper: failed"
+            sleep 4
+          done
