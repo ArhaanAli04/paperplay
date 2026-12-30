@@ -90,7 +90,8 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | Read the log of a failed job | Yes | The second and third command below |
 | Download a workflow's file (artifact) | No, refused | A workflow commits what a session has to see to the day's branch, as `pictures.yml` does |
 | Open a pull request | Yes | As in `ship.md` |
-| Merge a pull request | Not tried yet | As in `ship.md` |
+| Merge a pull request | Yes | As in `ship.md` |
+| Delete a branch on GitHub | No, refused | Leave it there. GitHub deletes it after a merge if the owner switches that on |
 | Change branch protection or secrets | No, refused | The owner does it. The rules are in `.github/branch-protection.json` |
 
 ```bash
@@ -147,6 +148,8 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 ## Good to know
 
 - `gh pr` and other commands that use GraphQL may be refused in a cloud session. `gh api` works.
+- GitHub mails the owner for every failed run. So run every check here first, and never push what is sure to be red.
+- `develop` and `main` are protected: a pull request, and green `app`, `agents` and `screens`. No force-push, no deleting. `.github/branch-protection.json` holds the rules.
 - `develop` is the default branch, because GitHub only offers a manual workflow when its file is on the default branch.
 
 ## Known issues

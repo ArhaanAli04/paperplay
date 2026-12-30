@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 2 is built, and waits only for branch protection. Next is Day 3, `feature/day03-trial-kit`
-- **Finished:** tests on every change, in three jobs. The first page and the server's health call
+- **Day:** Day 2 is Done. Next is Day 3, `feature/day03-trial-kit`
+- **Finished:** tests on every change, in three jobs. The first page and the server's health call. `develop` and `main` are protected
 - **Half done:** nothing
-- **Next step:** once protection is on, check that a pull request with a failing test is blocked, and write the result in `docs/briefs/day02.md`. Then `run-day.md` for Day 3
-- **Waiting for the owner:** import `.github/branch-protection.json` on GitHub. For Day 3's live requests, the secret `OPENROUTER_API_KEY`
+- **Next step:** follow `run-day.md` for Day 3
+- **Waiting for the owner:** the secret `OPENROUTER_API_KEY`, for Day 3's live requests. The rest of Day 3 can be built without it
 
 ## Docs to refresh
 
@@ -23,7 +23,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | Day | Status | Branch | What changed | Numbers | Waits for the owner | Note for the next day |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 The repository and its memory | Done | `develop` | The plan, the timeline, `CLAUDE.md`, six commands, the safety scan, the day check, and an empty folder for each part | 46 days checked, 6 commands, 0 packages | | `develop` has no checks yet, so “green on `develop`” starts with Day 2's own. Leave `reference/` out of every lint and test. This computer has Node 22 and `.nvmrc` says 26, so GitHub has the last word |
-| 2 Tests that run on every change | Waiting for you | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | Importing the branch protection | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
+| 2 Tests that run on every change | Done | `feature/day02-tests` | One workspace, the first page, `GET /health`, and the workflows for tests, lock files and pictures | 8 screen tests, 1 unit test, 1 Python test. All three jobs take under two minutes | | This computer can't download browsers or a workflow's files. `CLAUDE.md` says what to do for both. Install with `--ignore-scripts` |
 | 3 The trial kit | Not started | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
 | 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
 | 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |

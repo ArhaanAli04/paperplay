@@ -54,12 +54,12 @@ B=$(git branch --show-current)
    - `finish-day.md` is done up to its merge step
 
    If one isn't, put it right first. If it can't be put right tonight, don't merge: leave the day In progress and write why. Nobody has to say yes, and nobody can say yes in place of a green check.
-2. **Merge** with a merge commit, never squashed or rebased:
+2. **Merge** with a merge commit, never squashed or rebased. `<message>` is the day's line, `day NN - description`:
 
    ```bash
-   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=merge -f sha="$(git rev-parse HEAD)"
+   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=merge -f sha="$(git rev-parse HEAD)" -f commit_title="<message>" -f commit_message=""
    ```
-3. **Tidy up.** `git checkout develop`, `git pull`, then for the day's branch and its part branches: `git branch -d <branch>` and `git push origin --delete <branch>`. `-d` refuses a branch that isn't merged. If it does, find out why.
+3. **Tidy up.** `git checkout develop`, `git pull`, then `git branch -d <branch>` for the day's branch and its part branches. `-d` refuses a branch that isn't merged. If it does, find out why. A cloud session may not delete a branch on GitHub, so leave it there and never reuse its name.
 4. **Check** that the tests on `develop` go green too. If they don't, fixing that comes before anything else.
 
 ## If a key was already pushed

@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
-INSTALLS = re.compile(r"\b(npm (ci|install|i)|npx|uv (sync|run|pip)|pip install)\b")
+INSTALLS = re.compile(r"\b(npm (ci|install|i)|npx|install-browsers|uv (sync|run|pip)|pip install)\b")
 KEY = re.compile(r"secrets\.(?!GITHUB_TOKEN\b)")
 
 
