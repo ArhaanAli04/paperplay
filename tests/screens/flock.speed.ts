@@ -3,8 +3,8 @@ import { type CDPSession, expect, type Page, test } from "@playwright/test";
 const FRAMES = 120;
 /** A film has 24 pictures a second, one every 42 milliseconds. */
 const FILM = 42;
-/** Our picture may cost this many times what the browser needs for the same arrows, painted in the shortest possible way. */
-const MOST = 2.6;
+/** Our picture may cost this many times what the browser needs for the same arrows, painted in the shortest possible way. On Day 12 it was 1.2 to 1.3. */
+const MOST = 1.7;
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? Infinity;
 
