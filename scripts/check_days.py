@@ -26,7 +26,9 @@ def main() -> int:
         problems += [f"{name}: Day {day} is missing" for day in DAYS if day not in have]
         problems += [f"{name}: Day {n}{s} is there twice" for n, s in sorted(set(found)) if found.count((n, s)) > 1]
         problems += [f"{name}: Day {day} doesn't exist" for day in sorted(have) if day not in DAYS]
-    problems += [f"docs/progress.md: Day {n}{s} has the status '{status}'" for n, s, status in rows if status not in STATUSES]
+    problems += [
+        f"docs/progress.md: Day {n}{s} has the status '{status}'" for n, s, status in rows if status not in STATUSES
+    ]
 
     for problem in problems:
         print(problem)

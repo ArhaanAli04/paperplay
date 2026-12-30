@@ -31,7 +31,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 
 | When | Follow |
 | --- | --- |
-| A night that starts by itself, with nobody there | `run-night.md` |
+| The owner says "build tonight", and nobody is there while it runs | `run-night.md` |
 | Building one day | `run-day.md`, then `finish-day.md` |
 | Before every commit | `pre-commit.md` |
 | Every commit, push, pull request and merge into `develop` | `ship.md` |

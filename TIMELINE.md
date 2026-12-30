@@ -4,7 +4,7 @@
 
 PaperPlay gets built in **46 days, in seven phases**. Each day has a fixed scope, ends tested and merged, and builds on the days before it. By Day 46, everything in the plan is built.
 
-A day here is one piece of work for Claude, not a day of your time. Claude builds by itself every night, at least one day a night. You have something to do on 13 of the 46 days, and nearly all of it is small. While one of those waits for you, the build goes on with whatever doesn’t need it.
+A day here is one piece of work for Claude, not a day of your time. You start a build with a message, such as “build tonight”, and Claude works through at least one day without you. You have something to do on 13 of the 46 days, and nearly all of it is small. While one of those waits for you, the build goes on with whatever doesn’t need it.
 
 ## The seven phases
 
@@ -47,7 +47,7 @@ Keys go straight into the secret settings of GitHub, Render or Cloudflare. Never
 
 **Optional, and it saves time:** allow some sites in the network settings, so that Claude can test the live services directly. You’ll get the exact list when building starts. Without it, those tests run in GitHub Actions.
 
-**Start (decided):** this week, as soon as the `paperplay` repository is there. Day 1 needs nothing else. The more of the five sittings you do ahead of time, the fewer nights have to work around something that’s missing.
+**Start (decided):** building started on Dec 30, 2026. The more of the five sittings you do ahead of time, the fewer nights have to work around something that’s missing.
 
 ## How every day runs
 
@@ -59,7 +59,7 @@ This part is for the Claude sessions that do the work. A session knows nothing f
 - **It answers from the plan.** If the plan doesn’t say, it writes the options and a recommendation in the day’s brief, takes the recommended one, and adds a line to `docs/decisions.md`, so that you can see it and change it.
 - **It merges a day into `develop`** once every test passes, then starts the next one.
 - **It never decides three things alone:** spending money, changing something you decided, or releasing to `main`. Those wait for you, and the work goes on with whatever doesn’t depend on them.
-- **Building starts by itself every night,** without a message from you. The aim is at least one day each night. While there’s room for another whole day, the next one starts straight away. In the morning you get one short message.
+- **You start each build with a message,** such as “build tonight”. From then on it needs nothing from you. The aim is at least one day each time. While there’s room for another whole day, the next one starts straight away. In the morning you get one short message.
 
 **The commands**
 
@@ -82,21 +82,21 @@ Every commit message is one short line, such as `day 07 - step record and drawin
 - **Briefs:** in the repository, one for each day, at `docs/briefs/dayNN.md`. Each has the scope, the concept behind it, the decisions, and at the end the outcome with a table of what each change shows on screen.
 - **Learning notes:** in the project files, at `/mnt/project-files/concept-visuals/learning/ai-concepts.md`. They cover 24 AI concepts, fill up as days get built, and stay out of this repository.
 
-A cloud session may not offer these as slash commands. In that case, it opens the file and follows it. You can also start a day yourself by saying “run Day 12” in chat. If you open the repository in Claude Code on your laptop, they work as normal commands, such as `/run-day 12`.
+A cloud session may not offer these as slash commands. In that case, it opens the file and follows it. You start a build by saying “build tonight” in chat, or “start Day 12” for one certain day. If you open the repository in Claude Code on your laptop, they work as normal commands, such as `/run-day 12`.
 
 On Day 1 the files aren’t in the repository yet, so that session follows them from the project files. Day 1 also goes straight to `develop`, without a pull request, because the repository is still empty. It’s the only day that does.
 
 **What a night can’t do**
 
-Nobody is there to approve anything, so a night that starts by itself keeps to these limits:
+Nobody is there to approve anything while you sleep, so a night keeps to these limits:
 
-- **It installs nothing on the cloud computer.** It uses only the tools that are already there. A new package goes into the project’s package list. GitHub Actions then makes the lock file, installs the packages and runs the tests.
+- **It installs only what the day’s brief names,** by exact name and from npm or PyPI. If an install is refused, GitHub Actions makes the lock file, installs the packages and runs the tests.
 - **It starts no sign-in** and asks for no permission. If a step is refused, it writes that down and goes on with something else.
 - **It spends nothing.** It uses only free models. A test with Haiku waits until you send “run the Haiku tests”.
 - **It can’t be you.** It can’t sign in to PaperPlay with your Google account or hold your phone. When a Verify line needs that, the night checks it on the test copy from Day 22, or at phone size in a test before that. This counts as Done, and the real check joins your next look, on Day 14, 31, 38 or 45.
-- **It doesn’t change the Claude Docs.** A change to the plan or the timeline goes into the repository and onto the list “Docs to refresh” in `docs/progress.md`. The next session that you start with a message brings the Docs and the project-files copies up to date.
+- **It keeps the Claude Docs true.** A change to the plan or the timeline goes into the repository first. If the Doc can’t be changed in the same night, the change goes onto the list “Docs to refresh” in `docs/progress.md`.
 
-Work that you start with a message isn’t under these limits. The three things that Claude never decides alone still wait for your yes.
+If you’re around while a build runs, Claude can ask you for what only you can do. The three things that it never decides alone always wait for your yes.
 
 **Room for another day (decided)**
 
@@ -124,7 +124,7 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 **Tests with real models**
 
 - Free models allow 50 requests a day, and failed ones count. The day’s limit here is 45, to keep a few spare. The count starts again at midnight UTC, which is in the middle of a night’s work. So one night can use 45 before it and 45 after.
-- They run only when a session starts them, from a GitHub Actions workflow that holds the keys. Nothing inside PaperPlay’s own repository runs on a schedule. The nightly build does, but it’s started from outside the repository. From Day 3, the `live-test` command holds the steps.
+- They run only when a session starts them, from a GitHub Actions workflow that holds the keys. Nothing in PaperPlay’s repository runs on a schedule. From Day 3, the `live-test` command holds the steps.
 - A long test saves its place, so that it can carry on once the free requests are back. The day isn’t Done until it has finished.
 - arXiv allows one request every 3 seconds, on one connection.
 
@@ -148,7 +148,7 @@ Its branch is pushed, the day is marked In progress, and “Where things stand�
 | Day | Who does what | Different when a night does it |
 | --- | --- | --- |
 | 1 | Main alone |  |
-| 2 | Main: workspace, workflows. A: app and its screen tests. B: agent server and its tests | GitHub makes the lock files |
+| 2 | Main: workspace, workflows. A: app and its screen tests. B: agent server and its tests |  |
 | 3 | Main: the three requests. A: model function and workflow. B: known answers and planted mistakes. C: QuickJS runner |  |
 | 4 | Main alone |  |
 | 5 | Main: the runs. A: rough pictures | The second run starts after midnight UTC, on new free requests |
@@ -823,7 +823,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 ### Day 45 — Ready for later, and written down — release v0.9.0
 
 - **Needs you:** approve the release, then use the app for a week. Say in chat what bothers you.
-- **Meanwhile:** only checks and releases that still wait are left. After that, the nightly build pauses until your list is there.
+- **Meanwhile:** only checks and releases that still wait are left. After that, building pauses until your list is there.
 - **Branch:** `feature/day45-docs-and-later`
 - **Build:**
   - Check that the public home page can be added easily: a visual marked `public` plays without a login, can be changed with your own example, shows no Compare button unless that comparison is saved and public too, and can’t start an agent. Prove it with a test, then switch it off again. The page itself isn’t built.
@@ -840,7 +840,7 @@ No building. You use PaperPlay for what you’re studying. Fixes wait for Day 46
 ### Day 46 — What the week showed — release v1.0.0
 
 - **Needs you:** your list from the week, then your approval of the release.
-- **Meanwhile:** nothing is left to build. Once this release is out, the nightly build is switched off.
+- **Meanwhile:** nothing is left to build. Once this release is out, building is over.
 - **Branch:** `feature/day46-week-fixes`
 - **Build:**
   - Fix what you listed, the most annoying first. If it’s more than one session’s work, split the day into 46a, 46b and so on.

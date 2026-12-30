@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 1 is Done. Next is Day 2, `feature/day02-tests`
-- **Finished:** the repository has the plan, the timeline, `CLAUDE.md`, six commands, the safety scan and the day check
-- **Half done:** nothing
-- **Next step:** follow `run-day.md` for Day 2
-- **Waiting for the owner:** nothing holds back Day 2. The OpenRouter key is needed for Day 3's live requests
+- **Day:** Day 2, In progress, branch `feature/day02-tests`
+- **Finished:** the workspace, the first page, the server's health call, the workflows and the screen tests are written
+- **Half done:** nothing has run on GitHub yet
+- **Next step:** get the three jobs green, then try out what a session may do on GitHub
+- **Waiting for the owner:** nothing. The OpenRouter key is needed for Day 3's live requests
 
 ## Docs to refresh
 
@@ -23,7 +23,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | Day | Status | Branch | What changed | Numbers | Waits for the owner | Note for the next day |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 The repository and its memory | Done | `develop` | The plan, the timeline, `CLAUDE.md`, six commands, the safety scan, the day check, and an empty folder for each part | 46 days checked, 6 commands, 0 packages | | `develop` has no checks yet, so “green on `develop`” starts with Day 2's own. Leave `reference/` out of every lint and test. This computer has Node 22 and `.nvmrc` says 26, so GitHub has the last word |
-| 2 Tests that run on every change | Not started | `feature/day02-tests` | | | Branch protection for `main` and `develop`, if a session can't switch it on | |
+| 2 Tests that run on every change | In progress | `feature/day02-tests` | | | Branch protection for `main` and `develop`, if a session can't switch it on | |
 | 3 The trial kit | Not started | `feature/day03-trial-kit` | | | `OPENROUTER_API_KEY` | |
 | 4 The free model, first run | Not started | `feature/day04-free-run-1` | | |  | |
 | 5 Second run and rough pictures | Not started | `feature/day05-free-run-2` | | | A look at the rough pictures | |

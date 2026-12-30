@@ -1,0 +1,31 @@
+[project]
+name = "paperplay-agents"
+version = "0.0.0"
+description = "PaperPlay's agent server"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.170.4",
+  "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.18.4",
+  "mypy>=2.5.0",
+  "pytest>=9.2.0",
+  "pyyaml>=6.0.3",
+  "ruff>=0.17.8",
+  "types-pyyaml>=6.0.12",
+]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+strict = true
+files = ["paperplay_agents", "tests", "../scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["error"]

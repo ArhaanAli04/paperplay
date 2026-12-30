@@ -1,0 +1,24 @@
+{
+  "name": "paperplay",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.22" },
+  "workspaces": ["app", "player", "sandbox", "worker"],
+  "scripts": {
+    "dev": "npm run dev -w app",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run build -w app",
+    "screens": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

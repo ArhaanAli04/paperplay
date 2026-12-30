@@ -1,0 +1,5 @@
+{
+  "name": "@paperplay/worker",
+  "private": true,
+  "type": "module"
+}

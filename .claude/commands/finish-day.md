@@ -19,7 +19,7 @@ argument-hint: "<day number>"
    - `docs/progress.md`: "Where things stand", and the day's row with its status, what was built, what turned out differently, numbers, what waits for the owner, and what the next day needs to know.
    - `docs/decisions.md`: every choice that the plan didn't cover.
    - `CLAUDE.md`: a new command, convention or known issue.
-   - `PLAN.md` or `TIMELINE.md`, if today changed something in them that isn't marked Decided. Add it to "Docs to refresh". In work that the owner started with a message, change the Claude Doc and the project-files copy straight away.
+   - `PLAN.md` or `TIMELINE.md`, if today changed something in them that isn't marked Decided. Add it to "Docs to refresh". Then change the Claude Doc and the project-files copy straight away if you can, and clear the list.
 8. **Save and merge.** Run `pre-commit.md`, then `ship.md commit`, then `ship.md merge`.
 9. **After the merge.** If the Verify line needs the live server, check it now, and add the result through a small `docs/dayNN-verify` branch with its own pull request.
 10. **Status.** Done, or one of these: Waiting for you (only a key, a look, a decision or an approval is missing), Waiting for requests (only a live test is left), In progress (Claude still has work to do).
