@@ -87,8 +87,16 @@ function tell(plan: DrawingPlan, record: StepRecord, name: string, i: number): P
 
 /** Everything has a place now. This adds what each part means at this step. */
 function looking({ shapes, labels }: Drawn, looks: Map<string, Look> | undefined): Drawn {
+  const meaning = (shape: Shape) => looks?.get(shape.id)?.colour ?? shape.colour;
+  const everyone = new Set(shapes.map(({ type }) => type).filter((type) => {
+    const same = shapes.filter((shape) => shape.type === type);
+    return same.length > 1 && same.every((shape) => meaning(shape) === "active");
+  }));
   return {
-    shapes: shapes.map((shape) => Object.assign({}, shape, looks?.get(shape.id))),
+    shapes: shapes.map((shape) => {
+      const look = looks?.get(shape.id);
+      return Object.assign({}, shape, look && { colour: look.colour, grown: look.grown }, everyone.has(shape.type) && { everyone: true });
+    }),
     labels: labels.map((label) => Object.assign({}, label, { colour: looks?.get(label.of)?.colour ?? "waiting" })),
   };
 }
@@ -239,6 +247,28 @@ function between(a: Box, b: Box, nodes: Node[], from: string, to: string, aside:
   };
 }
 
+/** Where the arrows of one moment are. A flock asks for this again and again, so it's worked out once. */
+const spots = new WeakMap<Drawn, Map<string, { x: number; y: number }>>();
+
+function spotsOf(drawn: Drawn | undefined): Map<string, { x: number; y: number }> {
+  if (!drawn) return new Map();
+  const found = spots.get(drawn) ?? new Map(drawn.shapes.flatMap((one) => (one.type === "pointer" ? [[one.id, one] as const] : [])));
+  spots.set(drawn, found);
+  return found;
+}
+
+/** How far apart the arrows of a whole record are. */
+const spreads = new WeakMap<Map<Frame, Drawn>, number>();
+
+function spread(all: Map<Frame, Drawn>): number {
+  const known = spreads.get(all);
+  if (known !== undefined) return known;
+  let [low, high] = [Infinity, -Infinity];
+  for (const drawn of all.values()) for (const { x, y } of spotsOf(drawn).values()) [low, high] = [Math.min(low, x, y), Math.max(high, x, y)];
+  spreads.set(all, high - low);
+  return high - low;
+}
+
 /**
  * An arrow without an angle of its own points the way it moves: from where it was, or at first to where it goes next.
  * A jump over half of the picture is no movement. It's something that left on one side and came back on the other.
@@ -249,11 +279,9 @@ function pointed(drawn: Drawn, steps: Frame[], n: number, all: Map<Frame, Drawn>
   const near = steps.map((_, i) => i).toSorted((a, b) => Math.abs(a - n - 0.5) - Math.abs(b - n - 0.5));
   const at = (i: number, id: string) => {
     const frame = steps[i];
-    const shape = (frame && all.get(frame))?.shapes.find((one) => one.id === id);
-    return shape?.type === "pointer" ? shape : undefined;
+    return frame && spotsOf(all.get(frame)).get(id);
   };
-  const xs = [...all.values()].flatMap(({ shapes }) => shapes.flatMap((one) => (one.type === "pointer" ? [one.x, one.y] : [])));
-  const half = (Math.max(...xs) - Math.min(...xs)) / 2;
+  const half = spread(all) / 2;
   const way = (id: string) => {
     // Step i is a move from i - 1 to i. The own step comes first, then the nearest others
     for (const i of [n, ...near]) {

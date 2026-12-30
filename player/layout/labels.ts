@@ -51,8 +51,9 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
   });
   const holders = new Set(frames.flatMap((frame) => frame.nodes.map((node) => node.inside)));
   for (const node of nodes) {
+    if (node.text === undefined) continue;
     const own = solid.find(({ id }) => id === node.id);
-    if (node.text === undefined || !own) continue;
+    if (!own) continue;
     const text = { width: widthOf(node.text, letters, 600), height: letters * (UP + DOWN) };
     if (text.width > room.width - 2) return { ok: false, problem: `the label "${node.text}" needs ${Math.ceil(text.width)} pixels, and there are ${Math.floor(room.width - 2)}` };
     const at = ownPlace(node, own.box, text, layout, holders.has(node.id));

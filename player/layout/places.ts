@@ -85,7 +85,12 @@ export function placeAll(layout: string, frame: Frame, common: Common): Placed {
 
 /** How many parts could stand beside each other in a box, the best number first. Every picture uses the same one. */
 export function abreastFor(layout: string, frames: Frame[]): number[] {
-  const count = Math.max(...frames.flatMap(({ nodes }) => nodes.map(({ id }) => nodes.filter(({ inside }) => inside === id).length)), 1);
+  let count = 1;
+  for (const { nodes } of frames) {
+    const held = new Map<string, number>();
+    for (const { inside } of nodes) if (inside !== undefined) held.set(inside, (held.get(inside) ?? 0) + 1);
+    count = Math.max(count, ...held.values());
+  }
   const best = layout === "row" ? 1 : layout === "column" ? count : Math.ceil(Math.sqrt(count));
   return Array.from({ length: count }, (_, i) => i + 1).toSorted((a, b) => Math.abs(a - best) - Math.abs(b - best) || a - b);
 }
@@ -332,13 +337,14 @@ function free(frame: Frame, common: Common): Placed {
   const { room, frames } = common;
   const all = frames.flatMap(({ nodes }) => nodes);
   if (hasBars(common)) return no('bars need the layout "row" or "column"');
-  const range = (axis: 0 | 1) => {
-    const values = all.map(({ at }) => at?.[axis] ?? 0);
-    return [Math.min(...values), Math.max(...values)] as const;
-  };
+  // One after the other, since a flock has more places than a function takes at once
+  const range = (axis: 0 | 1) => all.reduce(([low, high], { at }) => [Math.min(low, at?.[axis] ?? 0), Math.max(high, at?.[axis] ?? 0)] as const, [Infinity, -Infinity] as const);
   const [[x0, x1], [y0, y1]] = [range(0), range(1)];
-  const widest = Math.max(...all.map((node) => extent(node, common).width));
-  const highest = Math.max(...all.map((node) => extent(node, common).height));
+  let [widest, highest] = [0, 0];
+  for (const node of all) {
+    const { width, height } = extent(node, common);
+    [widest, highest] = [Math.max(widest, width), Math.max(highest, height)];
+  }
   const [wide, high] = [room.width - widest - 2 * EDGE, room.height - highest - 2 * EDGE];
   if (wide <= 0 || high <= 0) return no("the largest part is larger than the picture");
   // One scale for both directions, or a map would be squeezed

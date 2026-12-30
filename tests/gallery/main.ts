@@ -1,5 +1,5 @@
 /**
- * A page for testing: every part doing everything it can, and every concept that we have, step by step.
+ * A page for testing: every part doing everything it can, and every concept that we have, as a film.
  * Start it with  npm run gallery.  It isn't part of the app.
  */
 /// <reference types="vite/client" />
@@ -9,8 +9,12 @@ import { draw } from "../../player/draw/draw.ts";
 import { toPage } from "../../player/draw/page.ts";
 import { type Checked, readPlan, readRecord } from "../../player/formats/check.ts";
 import { arrange } from "../../player/layout/arrange.ts";
+import { SPEEDS } from "../../player/play/clock.ts";
+import { Player } from "../../player/play/player.ts";
+import { flock } from "../draw/flock.ts";
 import { MADE, type Made } from "../draw/made.ts";
 import { everyPart } from "../draw/parts.ts";
+import { compare } from "./compare.ts";
 
 const files = import.meta.glob<string>("../known-concepts/*/*.json", { query: "?raw", import: "default", eager: true });
 
@@ -27,6 +31,7 @@ function known(id: string): Made {
 }
 
 const phone = matchMedia("(max-width: 700px)");
+const less = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const size = () => (phone.matches ? "phone" : "laptop");
 const theme = () => (dark.matches ? "dark" : "light");
@@ -46,7 +51,16 @@ function parts(): HTMLElement {
 }
 
 /** The step of each concept, so that turning the phone doesn't start it again. */
-const steps = new Map<string, string>();
+const steps = new Map<string, number>();
+let playing: Player[] = [];
+
+function button(text: string, pressed: () => void): HTMLButtonElement {
+  const one = document.createElement("button");
+  one.type = "button";
+  one.textContent = text;
+  one.addEventListener("click", pressed);
+  return one;
+}
 
 function concept({ title, plan, shown }: Made): HTMLElement {
   const one = section(title);
@@ -55,29 +69,42 @@ function concept({ title, plan, shown }: Made): HTMLElement {
     one.append(arranged.problems.join(" "));
     return one;
   }
-  const [label, slider, told] = [document.createElement("label"), document.createElement("input"), document.createElement("output")];
-  Object.assign(slider, { type: "range", min: "1", max: String(arranged.steps), value: steps.get(title) ?? "1" });
+  const [bar, label, slider, told, speed] = [document.createElement("div"), document.createElement("label"), document.createElement("input"), document.createElement("output"), document.createElement("select")];
+  Object.assign(slider, { type: "range", min: "1", max: String(arranged.steps), value: "1" });
   slider.setAttribute("aria-label", `Step of ${title}`);
+  speed.setAttribute("aria-label", `Speed of ${title}`);
+  speed.append(...SPEEDS.map((value) => new Option(`${value}×`, String(value), value === 1, value === 1)));
+  const start = button("Play", () => (player.playing ? player.pause() : player.play()));
+  const saved = steps.get(title) ?? 1;
+  const player = new Player(arranged, {
+    theme: theme(),
+    still: less.matches,
+    changed: (now) => {
+      steps.set(title, now.step);
+      slider.value = String(now.step);
+      told.textContent = `${now.step} of ${now.steps}`;
+      start.textContent = now.playing ? "Pause" : "Play";
+    },
+  });
+  player.go(saved);
+  playing.push(player);
+  slider.addEventListener("input", () => player.go(Number(slider.value)));
+  speed.addEventListener("change", () => player.pace(Number(speed.value)));
   label.append("Step", slider, told);
-  let picture = toPage(draw(arranged.at(1), theme()));
-  one.append(label, picture);
-  const show = () => {
-    steps.set(title, slider.value);
-    told.textContent = `${slider.value} of ${arranged.steps}`;
-    const next = toPage(draw(arranged.at(Number(slider.value)), theme()));
-    picture.replaceWith(next);
-    picture = next;
-  };
-  slider.addEventListener("input", show);
-  show();
+  bar.className = "controls";
+  bar.append(start, button("Back", () => player.back()), button("Forward", () => player.forward()), button("Restart", () => player.restart()), speed);
+  one.append(label, bar, player.element);
   return one;
 }
 
 function fillPage(): void {
   const heading = document.createElement("h1");
   heading.textContent = "Gallery";
-  main.replaceChildren(heading, parts(), ...["route", "next-word", "birds"].map((id) => concept(known(id))), ...Object.values(MADE).map((make) => concept(make())));
+  for (const player of playing) player.end();
+  playing = [];
+  main.replaceChildren(heading, parts(), ...["route", "next-word", "birds"].map((id) => concept(known(id))), ...Object.values(MADE).map((make) => concept(make())), concept(flock(known("birds").plan, 150)));
 }
 
-for (const change of [phone, dark]) change.addEventListener("change", fillPage);
+for (const change of [phone, dark, less]) change.addEventListener("change", fillPage);
 fillPage();
+window.compare = compare;

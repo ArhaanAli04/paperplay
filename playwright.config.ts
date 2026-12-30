@@ -19,6 +19,13 @@ export default defineConfig({
       name: "laptop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
     },
+    {
+      // Only Chromium can be slowed down
+      name: "slow phone",
+      testMatch: "*.speed.ts",
+      dependencies: ["phone", "laptop"],
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, trace: "off" },
+    },
   ],
   webServer: [
     { command: "npm run preview -w app -- --host 127.0.0.1 --port 4173 --strictPort", url: address, reuseExistingServer: !process.env.CI },

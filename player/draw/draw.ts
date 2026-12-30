@@ -21,21 +21,22 @@ export function drawStep(plan: DrawingPlan, shown: Shown[], n: number, size: Siz
 /** Open boxes lie below what they hold, and lines below what they join. */
 const layer = (shape: Shape) => (shape.type === "box" && shape.open ? 0 : shape.type === "line" ? 1 : 2);
 
-const area = (shape: Shape) => (shape.type === "box" ? shape.width * shape.height : 0);
+const area = (shape: Shape) => ("width" in shape ? shape.width * shape.height : 0);
 
-/** What matters most lies on top. */
+/** What matters most lies on top, and of two that matter the same, the smaller one. */
 const ORDER: Meaning[] = ["waiting", "rejected", "seen", "active", "result"];
 
 export function draw(picture: Picture, themeName: ThemeName): El {
   const theme = THEMES[themeName];
   const brush = { theme, stroke: picture.stroke };
   const panels = picture.panels.map((panel): El => {
-    const shapes = panel.shapes.toSorted((a, b) => layer(a) - layer(b) || (layer(a) > 0 ? ORDER.indexOf(a.colour) - ORDER.indexOf(b.colour) : area(b) - area(a)));
+    const named = new Set(panel.labels.map(({ of }) => of));
+    const shapes = panel.shapes.toSorted((a, b) => layer(a) - layer(b) || (layer(a) > 0 ? ORDER.indexOf(a.colour) - ORDER.indexOf(b.colour) : 0) || area(b) - area(a));
     return el(
       "g",
       { "data-approach": panel.approach, "data-step": panel.n, "data-count": panel.count, transform: `translate(${panel.x} ${panel.y})` },
       el("rect", { width: panel.width, height: panel.height, rx: 8, fill: theme.room }),
-      ...shapes.map((shape) => drawShape(shape, { ...brush, allActive: everyone(panel.shapes, shape.type), nameless: !panel.labels.some(({ of }) => of === shape.id) })),
+      ...shapes.map((shape) => drawShape(shape, { ...brush, nameless: !named.has(shape.id) })),
       ...panel.labels.map((label) => drawLabel(label, brush)),
     );
   });
@@ -48,11 +49,6 @@ export function draw(picture: Picture, themeName: ThemeName): El {
     ...picture.numbers.map((one) => words(one, theme.number)),
     ...picture.sentences.map((one) => words(one, theme.ink)),
   );
-}
-
-function everyone(shapes: Shape[], type: Shape["type"]): boolean {
-  const same = shapes.filter((shape) => shape.type === type);
-  return same.length > 1 && same.every(({ colour }) => colour === "active");
 }
 
 /** What somebody hears who can't see the picture. */
