@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { exampleOf, knownConcept, LAYOUT_NAMES } from "../../tests/layouts/examples.ts";
+import { MADE, type Made } from "../../tests/draw/made.ts";
+import { dice, exampleOf, knownConcept, LAYOUT_NAMES } from "../../tests/layouts/examples.ts";
 import { DOWN, UP, widthOf } from "../font/measure.ts";
 import { fits, readPlan, readRecord } from "../formats/check.ts";
 import type { DrawingPlan, StepRecord } from "../formats/types.ts";
@@ -23,19 +24,27 @@ const apart = (label: Box, dot: Box) => {
 function wrongWith(picture: Picture, moving = false): string[] {
   const wrong: string[] = [];
   for (const { shapes, labels, ...room } of picture.panels) {
-    const solid = shapes.flatMap((shape) => (shape.type === "line" ? [] : [{ id: shape.id, type: shape.type, box: boxOf(shape) }]));
+    const solid = shapes.flatMap((shape) => (shape.type === "line" ? [] : [{ id: shape.id, type: shape.type, box: boxOf(shape), holder: shape.inside, open: shape.type === "box" && shape.open }]));
     const words = labels.map((label) => ({ id: label.of, box: wordBox(label) }));
-    for (const { id, box } of solid) if (!inside(box, room)) wrong.push(`${id} leaves the picture`);
+    const holds = (outer: string, id: string): boolean => {
+      const holder = solid.find((one) => one.id === id)?.holder;
+      return holder !== undefined && (holder === outer || holds(outer, holder));
+    };
+    for (const { id, box, holder } of solid) {
+      if (!inside(box, room)) wrong.push(`${id} leaves the picture`);
+      const home = solid.find((one) => one.id === holder)?.box;
+      if (holder !== undefined && (!home || !inside({ ...box, x: box.x - home.x, y: box.y - home.y }, home, 2))) wrong.push(`${id} leaves ${holder}`);
+    }
     for (const { id, box } of words) if (!inside(box, room)) wrong.push(`the label of ${id} leaves the picture`);
-    for (const [i, a] of solid.entries()) if (!moving) for (const b of solid.slice(i + 1)) if (meet(a.box, b.box)) wrong.push(`${a.id} lies on ${b.id}`);
+    for (const [i, a] of solid.entries()) if (!moving) for (const b of solid.slice(i + 1)) if (meet(a.box, b.box) && !holds(a.id, b.id) && !holds(b.id, a.id)) wrong.push(`${a.id} lies on ${b.id}`);
     for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) if (meet(a.box, b.box)) wrong.push(`the label of ${a.id} lies on the label of ${b.id}`);
     for (const a of words) {
       for (const b of solid) {
         const own = a.id === b.id && (b.type === "box" || b.type === "cell");
-        if (!own && meet(a.box, b.box)) wrong.push(`the label of ${a.id} lies on ${b.id}`);
+        if (!own && meet(a.box, b.box) && !holds(b.id, a.id)) wrong.push(`the label of ${a.id} lies on ${b.id}`);
         if (a.id !== b.id && (b.type === "dot" || b.type === "pointer")) {
           const home = solid.find(({ id }) => id === a.id);
-          if (home && apart(a.box, b.box) < apart(a.box, home.box) + 2) wrong.push(`the label of ${a.id} isn't clearly closer to ${a.id} than to ${b.id}`);
+          if (home && (home.type === "dot" || home.type === "pointer") && apart(a.box, b.box) < apart(a.box, home.box) + 2) wrong.push(`the label of ${a.id} isn't clearly closer to ${a.id} than to ${b.id}`);
         }
         if (own && !inside({ ...a.box, x: a.box.x - b.box.x, y: a.box.y - b.box.y }, b.box)) wrong.push(`the label of ${a.id} is larger than its box`);
       }
@@ -225,6 +234,133 @@ test("a row that is too long for half a phone gets the whole width, and the pict
   };
   expect(places(5)).toEqual([[0, 173], [185, 173]]);
   expect(places(9)).toEqual([[0, 358], [0, 358]]);
+});
+
+describe("boxes that hold other parts", () => {
+  const holding = (layout: "row" | "column" | "grid" | "tree" | "circle" | "network", type: "box" | "dot", seed: number, deep: boolean) => {
+    const random = dice(seed);
+    const holders = Array.from({ length: 1 + Math.floor(random() * 3) }, (_, i) => ({ id: `h${i}` }));
+    const steps = Array.from({ length: 4 }, (_, n) => {
+      const held = holders.flatMap(({ id }, h) => Array.from({ length: Math.floor(random() * 5) }, (_two, i) => ({ id: `${h}-${i}`, holder: id, size: Math.floor(random() * 99) })));
+      const inner = deep ? held.filter((_one, i) => i % 2 === 0).map(({ id }) => ({ id: `in-${id}`, holder: `held-${id}` })) : [];
+      return { n: n + 1, kind: "step", facts: { held, inner }, count: n };
+    });
+    const plan: DrawingPlan = {
+      version: 1,
+      problem: "What is in which box?",
+      shapes: "Boxes hold parts.",
+      parts: [
+        // On purpose the inner parts come first, so that nothing depends on the order
+        ...(deep ? [{ id: "in-{id}", for: "step.inner", type: "dot" as const, inside: "{holder}" }] : []),
+        { id: "held-{id}", for: "step.held", type: type, label: "{size}", inside: "{holder}" },
+        { id: "{id}", for: "example.holders", type: "box" as const, ...(seed % 2 ? { label: "{id}" } : {}) },
+      ],
+      layout: { type: layout, shared: true },
+      looks: { step: [] },
+      say: { step: "Something moves." },
+      number: { from: "count", one: "move", many: "moves" },
+    };
+    const record: StepRecord = { version: 1, approach: "one", example: { holders }, settings: {}, steps, result: {} };
+    expect(readPlan(JSON.stringify(plan))).toMatchObject({ ok: true });
+    expect(fits(plan, [record])).toEqual([]);
+    return { plan, record };
+  };
+
+  test.each(["row", "column", "grid", "tree", "circle", "network"] as const)("random ones in the layout %s: every part stays in its box, and the boxes don't jump", { timeout: 30_000 }, (layout) => {
+    let [drawn, refused] = [0, 0];
+    for (let seed = 1; seed <= 24; seed++) {
+      const deep = seed % 3 === 0;
+      const { plan, record } = holding(layout, seed % 4 === 1 && !deep ? "dot" : "box", seed, deep);
+      for (const size of SIZE_NAMES) {
+        for (const count of [1, 2, 4]) {
+          const arranged = arrange(plan, times(count, [{ name: "One", record }]), size);
+          if (!arranged.ok) {
+            refused++;
+            expect(arranged.problems.join(" ")).toMatch(/pixels|don't fit|larger than the picture|lie on each other|no room/);
+            continue;
+          }
+          drawn++;
+          const homes = (n: number) => arranged.at(n).panels[0]?.shapes.flatMap((shape) => (shape.id.startsWith("h") && !shape.id.startsWith("held") && shape.type === "box" ? [boxOf(shape)].map(({ x, y, width, height }) => [x, y, width, height]) : []));
+          for (let n = 1; n <= arranged.steps; n++) {
+            expect(wrongWith(arranged.at(n)), `${layout}, seed ${seed}, ${size}, ${count}, step ${n}`).toEqual([]);
+            expect(homes(n)).toEqual(homes(1));
+          }
+        }
+      }
+    }
+    expect(drawn / (drawn + refused)).toBeGreaterThan(0.8);
+  });
+
+  test("boxes that hold each other, and bars in a box, are refused", () => {
+    const { plan, record } = exampleOf("row", 2, 1);
+    const [part] = plan.parts;
+    if (!part) throw new Error("There is no part.");
+    record.example = { things: [{ name: "A", size: 1, in: "B" }, { name: "B", size: 2, in: "A" }], lines: [] };
+    plan.parts = [{ ...part, inside: "it-{in}" }];
+    const round = arrange(plan, [{ name: "One", record }], "phone");
+    expect(round.ok ? [] : round.problems).toEqual(["On a phone: two boxes can't hold each other."]);
+    record.example = { things: [{ name: "A" }], bars: [{ name: "B", size: 2, in: "A" }] };
+    plan.parts = [{ id: "it-{name}", for: "example.things", type: "box" }, { id: "bar-{name}", for: "example.bars", type: "bar", size: "{size}", inside: "it-{in}" }];
+    const bars = arrange(plan, [{ name: "One", record }], "phone");
+    expect(bars.ok ? [] : bars.problems).toEqual(["On a phone: a box can't hold bars."]);
+  });
+});
+
+describe("tables", () => {
+  const table = (fields: { x: number; y: number; text: string }[], size: SizeName = "phone", count = 1) => {
+    const { plan, record } = exampleOf("grid", 1, 1);
+    plan.parts = [{ id: "field-{x}-{y}", for: "example.things", type: "grid", label: "{text}", x: "{x}", y: "{y}" }];
+    record.example = { things: fields.map(({ x, y, text }) => ({ x, y, text })), lines: [] };
+    return arrange(plan, times(count, [{ name: "One", record }]), size);
+  };
+
+  test("fields stand in their own column and row, and touch each other", () => {
+    const arranged = table([{ x: 3, y: 1, text: "a" }, { x: 4, y: 1, text: "b" }, { x: 3, y: 2, text: "c" }]);
+    if (!arranged.ok) throw new Error(arranged.problems.join(" "));
+    const [a, b, c] = (arranged.at(1).panels[0]?.shapes ?? []).map((shape) => (shape.type === "line" ? undefined : boxOf(shape)));
+    expect(b?.x).toBe((a?.x ?? 0) + (a?.width ?? 0));
+    expect(b?.y).toBe(a?.y);
+    expect(c?.x).toBe(a?.x);
+    expect(c?.y).toBe((a?.y ?? 0) + (a?.height ?? 0));
+  });
+
+  test("8 by 8 fits on a phone also four times, and 28 by 28 without text fits once", () => {
+    const board = (side: number, text: string) => Array.from({ length: side * side }, (_, i) => ({ x: i % side, y: Math.floor(i / side), text }));
+    const chess = table(board(8, "Q"), "phone", 4);
+    expect(chess.ok ? wrongWith(chess.at(1)) : chess.problems).toEqual([]);
+    const { plan, record } = exampleOf("grid", 1, 1);
+    plan.parts = [{ id: "field-{x}-{y}", for: "example.things", type: "grid", x: "{x}", y: "{y}" }];
+    record.example = { things: board(28, ""), lines: [] };
+    const image = arrange(plan, [{ name: "One", record }], "phone");
+    expect(image.ok || image.problems).toBe(true);
+  });
+
+  test("two parts in one field, and half a column, are refused", () => {
+    const problems = (one: ReturnType<typeof table>) => (one.ok ? [] : one.problems);
+    expect(problems(table([{ x: 1, y: 1, text: "a" }, { x: 1.5, y: 1, text: "b" }]))).toEqual(["On a phone: a column and a row have to be whole numbers."]);
+    expect(problems(table(Array.from({ length: 40 }, (_, x) => ({ x, y: 0, text: "12" }))))).toEqual([expect.stringMatching(/^On a phone: 40 columns need \d+ pixels, and there are 358\.$/)]);
+  });
+});
+
+test.each(Object.entries(MADE))("the made concept %s fits at both sizes and at every step", (_, make) => {
+  const { plan, shown } = make();
+  expect(readPlan(JSON.stringify(plan))).toMatchObject({ ok: true });
+  for (const { record } of shown) expect(readRecord(JSON.stringify(record))).toMatchObject({ ok: true });
+  expect(fits(plan, shown.map(({ record }) => record))).toEqual([]);
+  for (const size of SIZE_NAMES) {
+    const arranged = arrange(plan, shown, size);
+    if (!arranged.ok) throw new Error(arranged.problems.join(" "));
+    for (let n = 1; n <= arranged.steps; n++) expect(wrongWith(arranged.at(n))).toEqual([]);
+  }
+});
+
+test("the made concepts are right: the known counts of missing pages, and the same answer from every approach", () => {
+  const last = (make: () => Made) => make().shown.map(({ record }) => record.steps.at(-1));
+  expect(last(MADE.memory).map((step) => step?.count)).toEqual([9, 10, 7]);
+  expect(last(MADE.leader).map((step) => [step?.facts.best, step?.count])).toEqual([[8, 64], [8, 20]]);
+  expect(MADE.sorting().shown.map(({ record }) => record.result.list)).toEqual([[10, 20, 30, 50, 60, 70], [10, 20, 30, 50, 60, 70]]);
+  expect(last(MADE.search)[0]?.facts).toEqual({ guess: 23 });
+  expect(MADE.words().shown[0]?.record.result).toEqual({ cost: 2 });
 });
 
 test("longer bars mean more, also across two pictures", () => {

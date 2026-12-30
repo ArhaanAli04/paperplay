@@ -9,18 +9,32 @@ export interface Look {
   grown: boolean;
 }
 
+/** What a part looks like now, and what it goes back to when its active step is over. */
+interface Now extends Look {
+  after: Look;
+}
+
+const SEEN: Look = { colour: "seen", grown: false };
+
 /** One list of looks for each step, by the id of the part. What isn't in it is still waiting. */
 export function looksOf(plan: DrawingPlan, record: StepRecord, frames: Frame[]): Map<string, Look>[] {
-  let now = new Map<string, Look>();
+  let now = new Map<string, Now>();
   return record.steps.map((step, i) => {
-    // "active" lasts for one step
-    now = new Map([...now].map(([id, look]) => [id, look.colour === "active" ? { colour: "seen", grown: false } : look]));
     const frame = frames[i] ?? { nodes: [], links: [] };
+    const there = new Set([...frame.nodes, ...frame.links].map(({ id }) => id));
+    // "active" lasts for one step. A part that has left the picture starts again if it comes back
+    now = new Map([...now].flatMap(([id, look]) => (there.has(id) ? [[id, { ...look.after, after: look.after }] as const] : [])));
     for (const { part, path, colour, grow } of plan.looks[step.kind] ?? []) {
       const fact = (name: string) => (Object.hasOwn(step.facts, name) ? step.facts[name] : undefined);
       const list = path === undefined ? undefined : fact(path.slice(1, -1));
       const ids = Array.isArray(list) ? along(frame, list) : named(frame, fill(part ?? "", fact) ?? "");
-      for (const id of ids) now.set(id, { colour, grown: grow === true });
+      for (const id of ids) {
+        const look = { colour, grown: grow === true };
+        // What was rejected or found stays so, also when a later step looks at it once more
+        const before = now.get(id)?.after;
+        const keeps = before && (before.colour === "rejected" || before.colour === "result");
+        now.set(id, { ...look, after: colour !== "active" ? look : keeps ? before : SEEN });
+      }
     }
     return now;
   });

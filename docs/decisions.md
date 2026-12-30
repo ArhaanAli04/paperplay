@@ -36,3 +36,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 9 | How is a picture made? | As a small tree of elements, which the server writes as a file and the app shows as it is. Text in it can only be text | `player/draw/element.ts` |
 | 2026-12-30 | 9 | How do the five meanings differ besides colour? | Hollow, full with a ring, full, full with an eye, and crossed out. The ring is left out when all parts of a kind are active at once | `player/draw/parts.ts` |
 | 2026-12-30 | 9 | What are pictures compared with? | Saved SVG files, letter by letter. Pictures of the screen would change with every browser update | `npx vitest run player/draw -u`, then look at the difference |
+| 2026-12-30 | 10 | How does a table say where its fields are? | With `x` and `y`, which are the column and the row in the layout "grid". So gaps and headings work too | `partRules` in `check.ts` and `_part_rules` in `formats.py` |
+| 2026-12-30 | 10 | What does a part look like after its active step? | Seen, or what it was before if that was rejected or a result. A part that left the picture starts again when it comes back | `player/layout/looks.ts` |
+| 2026-12-30 | 10 | How large is a box that holds other parts? | As large as its fullest moment needs, and the same as every other box beside it. So nothing jumps | `sizesOfOpen` in `player/layout/places.ts` |
+| 2026-12-30 | 10 | Where is the gallery? | On a page of its own in `tests/gallery/`, so that the app can't contain it | `npm run gallery` |

@@ -6,7 +6,7 @@ import { field, fill, type Json, names, show } from "../formats/check.ts";
 import type { DrawingPlan, Facts, Part, StepRecord } from "../formats/types.ts";
 import { DOWN, linesOf, UP, type Weight, widthOf } from "../font/measure.ts";
 import { placeLabels } from "./labels.ts";
-import { type Common, type Frame, LAYOUTS, type Link, type Node } from "./places.ts";
+import { abreastFor, type Common, type Frame, type Link, type Node, placeAll } from "./places.ts";
 import { type Look, looksOf } from "./looks.ts";
 import { type Box, type Panel, type Picture, type Shape, tidy, type Word } from "./shapes.ts";
 import { roomsFor, type Size, type SizeName, SIZES } from "./sizes.ts";
@@ -65,8 +65,9 @@ function used(drawn: Drawn[][], height: number): { top: number; height: number }
     }
     for (const { y, size } of labels) [low, high] = [Math.min(low, y - size * UP), Math.max(high, y + size * DOWN)];
   }
-  const top = Math.max(0, low - AIR);
-  return { top: tidy(top), height: Math.ceil(Math.min(height, high + AIR) - top) };
+  // Whole pixels, so that fields that touch each other still do
+  const top = Math.floor(Math.max(0, low - AIR));
+  return { top, height: Math.ceil(Math.min(height, high + AIR) - top) };
 }
 
 function raised({ shapes, labels }: Drawn, by: number): Drawn {
@@ -140,6 +141,7 @@ function nodeOf(part: Part, entry: Json, id: string): Node {
     id,
     type: part.type === "line" ? "dot" : TYPES[part.type],
     values: valuesOf(part, entry),
+    inside: part.inside === undefined ? undefined : fill(part.inside, (name) => field(entry, name)),
     key: names(part.id).length === 1 ? show(field(entry, names(part.id)[0] ?? "")) : undefined,
     text: part.label === undefined ? undefined : part.label.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(entry, name))),
     at: part.x === undefined ? undefined : [number(part.x), number(part.y)],
@@ -171,8 +173,8 @@ function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "s
   const frames = [...new Set(all.flat())];
   if (frames.every(({ nodes }) => nodes.length === 0)) return "there is nothing to draw";
   let problem = "";
-  for (const scale of SCALES) {
-    const common: Common = { size, room, scale, frames };
+  for (const [scale, abreast] of SCALES.flatMap((one) => abreastFor(layout, frames).map((wide) => [one, wide] as const))) {
+    const common: Common = { size, room, scale, frames, abreast };
     const drawn = new Map<Frame, Drawn>();
     problem = "";
     for (const frame of frames) {
@@ -190,7 +192,7 @@ function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "s
 
 function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string {
   const { size, room, scale } = common;
-  const placed = LAYOUTS[layout]?.(frame, common) ?? { ok: false, problem: `there is no layout "${layout}"` };
+  const placed = placeAll(layout, frame, common);
   if (!placed.ok) return placed.problem;
   const { boxes } = placed;
   const lines: Shape[] = [];
@@ -201,17 +203,19 @@ function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string
     const back = head && frame.links.some((one) => one.head && one.from === to && one.to === from);
     lines.push({ id, ...PLAIN, values, type: "line", head, ...between(a, b, frame.nodes, from, to, back ? 3 : 0) });
   }
-  const found = placeLabels(frame.nodes, boxes, lines, layout, room, size);
+  const found = placeLabels(frame.nodes, boxes, lines, { layout, room, size, frames: common.frames });
   if (!found.ok) return found.problem;
   const r = tidy(size.dot * scale);
-  const solid = frame.nodes.flatMap(({ id, type, turn, values }): Shape[] => {
-    const [box, shown] = [boxes.get(id), { id, ...PLAIN, values }];
+  // A box that holds something at any moment is always an open one
+  const holders = new Set(common.frames.flatMap(({ nodes }) => nodes.map(({ inside }) => inside)));
+  const solid = frame.nodes.flatMap(({ id, type, turn, values, inside }): Shape[] => {
+    const [box, shown] = [boxes.get(id), { id, ...PLAIN, values, ...(inside === undefined ? {} : { inside }) }];
     if (!box || type === "label") return [];
     const middle = { x: tidy(box.x + box.width / 2), y: tidy(box.y + box.height / 2) };
     if (type === "dot") return [{ ...shown, type, ...middle, r }];
     if (type === "pointer") return [{ ...shown, type, ...middle, r, angle: tidy(turn ?? 0) }];
     const corner = { x: tidy(box.x), y: tidy(box.y), width: tidy(box.width), height: tidy(box.height) };
-    return [type === "bar" ? { ...shown, type, grows: layout === "row" ? "up" : "right", ...corner } : { ...shown, type, ...corner }];
+    return [type === "bar" ? { ...shown, type, grows: layout === "row" ? "up" : "right", ...corner } : type === "box" ? { ...shown, type, open: holders.has(id), ...corner } : { ...shown, type, ...corner }];
   });
   return { shapes: [...lines, ...solid], labels: found.labels };
 }

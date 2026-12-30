@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { everyPart, MEANINGS } from "../../tests/draw/parts.ts";
+import { MADE } from "../../tests/draw/made.ts";
+import { everyPart, HALVES, MEANINGS } from "../../tests/draw/parts.ts";
 import { exampleOf, knownConcept } from "../../tests/layouts/examples.ts";
 import type { DrawingPlan, StepRecord } from "../formats/types.ts";
 import { arrange } from "../layout/arrange.ts";
@@ -34,7 +35,19 @@ function read(picture: El, approach: string): Record<string, string[]> {
 describe("saved pictures", () => {
   // After a change that is meant: npx vitest run player/draw -u, then look at the pictures and at the difference in git
   test.each(BOTH)("every part in every meaning, on a %s in %s", async (size, theme) => {
-    await expect(file(draw(everyPart(size), theme), theme)).toMatchFileSnapshot(`../../tests/draw/saved/parts-${size}-${theme}.svg`);
+    for (const half of ["small", "large"] as const) {
+      await expect(file(draw(everyPart(size, half), theme), theme)).toMatchFileSnapshot(`../../tests/draw/saved/parts-${half}-${size}-${theme}.svg`);
+    }
+  });
+
+  test.each(Object.entries(MADE))("%s, on a phone in light and on a laptop in dark", async (id, make) => {
+    const { plan, shown } = make();
+    const steps = Math.max(...shown.map(({ record }) => record.steps.length));
+    for (const [size, theme] of [["phone", "light"], ["laptop", "dark"]] as const) {
+      const drawn = drawStep(plan, shown, Math.ceil(steps / 2), size, theme);
+      if (!drawn.ok) throw new Error(drawn.problems.join(" "));
+      await expect(file(drawn.picture, theme)).toMatchFileSnapshot(`../../tests/draw/saved/made-${id}-${size}.svg`);
+    }
   });
 
   test.each(BOTH)("the first, middle and last step of the shortest route, on a %s in %s", async (size, theme) => {
@@ -82,10 +95,11 @@ describe("the shortest route says what its record says", () => {
 
 describe("a meaning is more than a colour", () => {
   /** A picture without its colours. */
-  const form = (one: El): unknown => ({ tag: one.tag, attrs: Object.entries(one.attrs).filter(([name]) => name !== "fill" && name !== "stroke" && !name.startsWith("data-")), filled: one.attrs.fill === "none", hollow: one.attrs.fill === THEMES.light.room, children: one.children.map(form) });
+  const form = (one: El): unknown => ({ tag: one.tag, attrs: Object.entries(one.attrs).filter(([name]) => name !== "fill" && name !== "stroke" && !name.startsWith("data-")), filled: one.attrs.fill === "none", hollow: one.attrs.fill === THEMES.light.room || one.attrs.fill === THEMES.light.page, children: one.children.map(form) });
 
-  test.each(["dot", "line", "arrow", "turned", "label"])("each meaning of a %s has its own form", (type) => {
-    const picture = everyPart("phone");
+  const types = Object.entries(HALVES).flatMap(([half, columns]) => Object.values(columns).map((type) => [type, half === "small" ? "small" : "large"] as const));
+  test.each(types)("each meaning of a %s has its own form", (type, half) => {
+    const picture = everyPart("phone", half);
     const [panel] = picture.panels;
     if (!panel) throw new Error("There is no picture.");
     const forms = MEANINGS.map((colour) => {
@@ -143,7 +157,7 @@ describe("text is only ever text", () => {
 
 describe("between two steps", () => {
   const only = (change: Partial<Shape>): El[] => {
-    const picture: Picture = everyPart("phone");
+    const picture: Picture = everyPart("phone", "small");
     const shape = picture.panels[0]?.shapes.find(({ id }) => id === "arrow-seen");
     if (!picture.panels[0] || shape?.type !== "line") throw new Error("There is no arrow.");
     const changed: Shape = Object.assign({}, shape, change);
@@ -154,7 +168,7 @@ describe("between two steps", () => {
   test("an arrow travels along its path", () => {
     const [start, half, end] = [only({ along: 0 }), only({ along: 0.5 }), only({ along: 1 })];
     expect(start.some(({ tag }) => tag === "path" || tag === "line")).toBe(false);
-    const line = everyPart("phone").panels[0]?.shapes.find(({ id }) => id === "arrow-seen");
+    const line = everyPart("phone", "small").panels[0]?.shapes.find(({ id }) => id === "arrow-seen");
     if (line?.type !== "line") throw new Error("There is no arrow.");
     expect(head(half)).toBeCloseTo((line.x1 + line.x2) / 2, 1);
     expect(head(end)).toBeCloseTo(line.x2, 1);

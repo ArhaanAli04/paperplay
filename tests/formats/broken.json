@@ -162,6 +162,18 @@
       "parts[0] needs \"x\" and \"y\", because the layout is \"free\"."
     ]
   },
+  "column-without-a-row": {
+    "file": "plan",
+    "says": [
+      "parts[0] needs both \"x\" and \"y\", its column and its row, or neither."
+    ]
+  },
+  "places-in-a-row": {
+    "file": "plan",
+    "says": [
+      "parts[0] has \"x\" or \"y\", which only the layouts \"free\" and \"grid\" use."
+    ]
+  },
   "sentence-missing": {
     "file": "plan",
     "says": [

@@ -66,8 +66,8 @@
         "for": { "description": "The list: \"example.places\", or \"step.birds\" when it changes from step to step.", "type": "string", "pattern": "^(example|step)[.][A-Za-z][A-Za-z0-9]*$" },
         "type": { "enum": ["dot", "box", "line", "arrow", "bar", "grid", "label"] },
         "label": { "$ref": "#/$defs/Template" },
-        "x": { "$ref": "#/$defs/Template" },
-        "y": { "$ref": "#/$defs/Template" },
+        "x": { "description": "In the layout \"free\": how far to the right it is. In a grid: its column, a whole number.", "$ref": "#/$defs/Template" },
+        "y": { "description": "In the layout \"free\": how far down it is. In a grid: its row, a whole number.", "$ref": "#/$defs/Template" },
         "size": { "$ref": "#/$defs/Template" },
         "from": { "description": "For a line or an arrow: the id of the part where it starts.", "$ref": "#/$defs/Template" },
         "to": { "description": "For a line or an arrow: the id of the part where it ends.", "$ref": "#/$defs/Template" },
@@ -92,7 +92,7 @@
       "properties": {
         "part": { "description": "The id of a part. \"bird-*\" means all that start this way.", "$ref": "#/$defs/Template" },
         "path": { "description": "A fact that lists several entries in order, such as \"{route}\". It marks those parts and the lines between them.", "type": "string", "pattern": "^[{][A-Za-z][A-Za-z0-9]*[}]$" },
-        "colour": { "description": "\"active\" lasts for one step and becomes \"seen\" by itself. The others stay.", "enum": ["waiting", "active", "seen", "result", "rejected"] },
+        "colour": { "description": "\"active\" lasts for one step. Then the part becomes \"seen\", or goes back to \"rejected\" or \"result\" if it was that before. The others stay.", "enum": ["waiting", "active", "seen", "result", "rejected"] },
         "grow": { "type": "boolean" }
       }
     },

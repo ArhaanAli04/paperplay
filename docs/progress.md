@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 9 is done. Day 10 is next
-- **Finished:** Days 1 to 9. Release v0.1.0 is on `main`, without its tag
+- **Day:** Day 10 is done. Day 11 is next
+- **Finished:** Days 1 to 10. Release v0.1.0 is on `main`, without its tag
 - **Half done:** nothing
-- **Next step:** Day 10, on `feature/day10-parts-2`, when the owner says so. Days 10 to 17 use no model
+- **Next step:** Day 11, on `feature/day11-movement`, when the owner says so. Days 11 to 17 use no model
 - **Waiting for the owner:** nothing that holds up a day. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -31,8 +31,8 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 7 The step record and the drawing plan | Done | `feature/day07-formats` | `player/formats/` with one definition of the three files, a checker in TypeScript and one in Python, and hand-written drawing plans for the three known concepts. A plan now has two plain lines, arrows that point where they fly, and a number that says what it counts | 45 broken files refused with the same words in both languages. 80,000 files broken at random: no different answer | | The birds read clearly in the rough sheet now. Arrows that lie on top of each other need a light edge, and the last picture shows where they fly only because they move, so Day 11 will help most |
 | 8 Layouts: where everything goes | Done | `feature/day08-layouts` | `player/layout/` with the seven layouts and `arrange()`, `player/font/` with Inter and its letter widths, and the font in the app | 3,340 of 3,360 random pictures fit, and in none does anything overlap or leave it. The other 20 say what doesn't fit. All three known concepts fit with one to four pictures | | `arrange(plan, shown, size).at(step)` gives every shape and word with its place. Draw exactly that, and work out no places again |
 | 9 Parts, first half: dots, lines, arrows, labels | Done | `feature/day09-parts-1` | `player/draw/` draws any step as SVG in light and dark. Parts carry their meaning, id and values. Labels stand right beside their own dot | 16 saved pictures, 5 meanings with a form of their own, every label in 3,340 random pictures closest to its own dot | | `drawStep(plan, shown, n, size, theme)`. The forms for each meaning are in the table on top of `parts.ts` |
-| 10 Parts, second half: boxes, bars, grids | Not started | `feature/day10-parts-2` | | |  | `drawShape` in `player/draw/parts.ts` leaves out boxes, bars and grids. Give each meaning a form there too, and add them to `tests/draw/parts.ts`. After that `tests/layouts/draw.ts` can go. Boxes that hold other parts have no layout yet. Twelve numbers in a row fit on a phone, and twenty don't |
-| 11 Movement | Not started | `feature/day11-movement` | | |  | Shapes have `along` and `fade` for the time between two steps. A label may choose another side of its dot from one step to the next when things move, so let it slide there |
+| 10 Parts, second half: boxes, bars, grids | Done | `feature/day10-parts-2` | Every part can be drawn, boxes hold other parts, and a grid can be a table. `tests/draw/made.ts` with five made concepts, and the gallery | Next word, cache clearing (9, 10 and 7 misses) and binary search can be drawn, and so can sorting, a table and a ring | | Nothing in `player/` knows a concept. If something can't be drawn, change the parts, never add a shape for one concept |
+| 11 Movement | Not started | `feature/day11-movement` | | |  | Bars and boxes keep their id when they change places, so slide them by id. `tests/draw/made.ts` has bars that change places and pages that come and go. Shapes have `along` and `fade` for the time between two steps. A label may choose another side of its dot from one step to the next when things move, so let it slide there |
 | 12 The visual screen, in both layouts | Not started | `feature/day12-visual-screen` | | |  | The two lines, names, numbers and sentences come from `arrange()` too. With four pictures on a phone they need about 650 of the 844 pixels |
 | 13 The server on Render, and the memory test | Not started | `feature/day13-render` | | | Cloudflare and Render accounts, with their keys | resvg reads the two `.otf` files in `player/font/`. Tried on Day 8, and the sheets came out right |
 | 14 The app goes live, release v0.2.0 | Not started | `feature/day14-app-live` | | | A try on phone and laptop, the release | |
@@ -48,7 +48,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 24 The Builders | Not started | `feature/day24-builders` | | |  | When a paper leaves a number open, try a few values and keep one that shows what the paper describes. Haiku's three bird rules were right twice, and once only 21 percent of the birds flew the same way |
 | 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | |
 | 26 What it costs, and the switch | Not started | `feature/day26-cost-and-switch` | | |  | |
-| 27 The Artist | Not started | `feature/day27-artist` | | |  | Read before you start: the end of `docs/briefs/day05.md`. A picture doesn't explain itself, so the Artist also writes the one line about the problem and the shapes |
+| 27 The Artist | Not started | `feature/day27-artist` | | |  | Read before you start: the end of `docs/briefs/day05.md`. `tests/draw/made.ts` has five drawing plans for very different concepts, good as samples. A picture doesn't explain itself, so the Artist also writes the one line about the problem and the shapes |
 | 28 The Reviewer, part one: plain checks | Not started | `feature/day28-reviewer-checks` | | |  | |
 | 29 The Reviewer, part two: an AI looks | Not started | `feature/day29-reviewer-looks` | | |  | It has to read the words under the picture too. “95 birds fly as one” was wrong, because 95 is a percentage and there are 24 birds. Plant this mistake in its test |
 | 30 Saving and opening visuals | Not started | `feature/day30-saved-visuals` | | |  | |

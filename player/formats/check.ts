@@ -176,7 +176,7 @@ function planRules(plan: DrawingPlan, where: string): string[] {
     for (const name of ["id", "label", "x", "y", "size", "from", "to", "inside", "heading"] as const) text(part[name], `parts[${i}].${name}`);
     if (ids.has(part.id)) problems.push(`${here}.id is ${quote(part.id)}, and an earlier part has that too.`);
     ids.add(part.id);
-    problems.push(...partRules(part, plan.layout.type === "free", here));
+    problems.push(...partRules(part, plan.layout.type, here));
   }
 
   const kinds = new Set([...Object.keys(plan.looks), ...Object.keys(plan.say)]);
@@ -205,7 +205,7 @@ function planRules(plan: DrawingPlan, where: string): string[] {
 
 const ONE_NAME = /^\{[^{}]+\}$/;
 
-function partRules(part: Part, free: boolean, here: string): string[] {
+function partRules(part: Part, layout: DrawingPlan["layout"]["type"], here: string): string[] {
   const problems: string[] = [];
   const needs = (...wanted: (keyof Part)[]) => {
     for (const name of wanted) if (part[name] === undefined) problems.push(`${here} needs "${name}", because it's ${part.type === "arrow" ? "an" : "a"} ${part.type}.`);
@@ -218,10 +218,11 @@ function partRules(part: Part, free: boolean, here: string): string[] {
   if (!joins && (part.from !== undefined || part.to !== undefined)) problems.push(`${here} has "from" or "to", which only a line or an arrow can have.`);
   if (part.heading !== undefined && (part.type !== "arrow" || joins)) problems.push(`${here} has "heading", which only an arrow without "from" and "to" can have.`);
   if (part.heading === "movement" && !part.for.startsWith("step.")) problems.push(`${here} can't point the way it moves, because ${quote(part.for)} never changes.`);
-  if (free && !joins && part.inside === undefined && (part.x === undefined || part.y === undefined)) {
+  if (layout === "free" && !joins && part.inside === undefined && (part.x === undefined || part.y === undefined)) {
     problems.push(`${here} needs "x" and "y", because the layout is "free".`);
   }
-  if (!free && (part.x !== undefined || part.y !== undefined)) problems.push(`${here} has "x" or "y", which only the layout "free" uses.`);
+  if (layout === "grid" && (part.x === undefined) !== (part.y === undefined)) problems.push(`${here} needs both "x" and "y", its column and its row, or neither.`);
+  if (layout !== "free" && layout !== "grid" && (part.x !== undefined || part.y !== undefined)) problems.push(`${here} has "x" or "y", which only the layouts "free" and "grid" use.`);
   for (const name of ["x", "y", "size", "heading"] as const) {
     const value = part[name];
     if (value !== undefined && value !== "movement" && !ONE_NAME.test(value)) problems.push(`${here}.${name} has to be one name in braces.`);

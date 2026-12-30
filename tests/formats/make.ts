@@ -48,6 +48,8 @@ const BROKEN: { name: string; file: File; change: Change[] | string; says: strin
   { name: "arrow-without-direction", file: "plan", change: [["parts.0.type", "arrow"]], says: ['parts[0] needs "heading", because it\'s an arrow.'] },
   { name: "still-thing-that-moves", file: "plan", change: [["parts.0.type", "arrow"], ["parts.0.heading", "movement"]], says: ['parts[0] can\'t point the way it moves, because "example.places" never changes.'] },
   { name: "free-without-places", file: "plan", change: [["layout.type", "free"]], says: ['parts[0] needs "x" and "y", because the layout is "free".'] },
+  { name: "column-without-a-row", file: "plan", change: [["layout.type", "grid"], ["parts.0.x", "{column}"]], says: ['parts[0] needs both "x" and "y", its column and its row, or neither.'] },
+  { name: "places-in-a-row", file: "plan", change: [["layout.type", "row"], ["parts.0.x", "{x}"], ["parts.0.y", "{y}"]], says: ['parts[0] has "x" or "y", which only the layouts "free" and "grid" use.'] },
   { name: "sentence-missing", file: "plan", change: [["say.finish", GONE]], says: ['say needs "finish", because "looks" has it.'] },
   { name: "sentence-too-long", file: "plan", change: [["say.check", "Now it takes the nearest place and looks around."]], says: ["say.check has 9 words, and at most 8 are allowed."] },
   { name: "open-brace", file: "plan", change: [["say.check", "Checks {place."]], says: ["say.check has a brace without its partner."] },

@@ -4,14 +4,18 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { arrange, type Shown } from "../../player/layout/arrange.ts";
+import { draw, file } from "../../player/draw/draw.ts";
+import { type El, el } from "../../player/draw/element.ts";
+import { words } from "../../player/draw/parts.ts";
+import { THEMES } from "../../player/draw/theme.ts";
 import type { DrawingPlan } from "../../player/formats/types.ts";
+import { arrange, type Shown } from "../../player/layout/arrange.ts";
 import { type SizeName, SIZES } from "../../player/layout/sizes.ts";
-import { drawing, room, svg, word } from "./draw.ts";
 import { exampleOf, knownConcept, LAYOUT_NAMES } from "./examples.ts";
 
 const folder = process.argv[2] ?? "";
 mkdirSync(folder, { recursive: true });
+const { ink, soft, parts } = THEMES.light;
 
 function pictureOf(plan: DrawingPlan, shown: Shown[], size: SizeName, step: number) {
   const arranged = arrange(plan, shown, size);
@@ -19,8 +23,14 @@ function pictureOf(plan: DrawingPlan, shown: Shown[], size: SizeName, step: numb
   return arranged.at(step);
 }
 
-const save = (name: string, size: SizeName, height: number, inner: string) =>
-  writeFileSync(join(folder, `${name}-${size}.svg`), svg(size === "phone" ? 390 : 1366, height, inner, size === "phone" ? 2.77 : 1));
+const text = (line: string, x: number, y: number, size: number, weight: 400 | 600, colour: string) => words({ text: line, x, y, size, weight, width: 0 }, colour);
+const moved = (x: number, y: number, inner: El) => el("g", { transform: `translate(${x} ${y})` }, inner);
+
+function save(name: string, size: SizeName, height: number, inner: El[]): void {
+  const width = size === "phone" ? 390 : 1366;
+  const picture = el("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: `0 0 ${width} ${height}`, width, height }, ...inner);
+  writeFileSync(join(folder, `${name}-${size}.svg`), file(picture, "light", size === "phone" ? 1080 / 390 : 1));
+}
 
 const SEVEN = {
   free: ["Free places", "maps, birds", 11],
@@ -36,22 +46,25 @@ const SEVEN = {
 function layouts(size: SizeName): void {
   const [edge, columns] = size === "phone" ? [16, 2] : [32, 4];
   const { gap } = SIZES[size];
-  let [inner, y] = [word({ text: "The seven layouts", x: edge, y: 40, size: 22, weight: 600 }), 62];
+  const inner = [text("The seven layouts", edge, 40, 22, 600, ink)];
+  let y = 62;
   const map = knownConcept("route");
   const cells = LAYOUT_NAMES.map((layout, i) => {
     const [title, use, count] = SEVEN[layout];
     // Dots at random places make a messy map, so the free places show the real one
     const { plan, record } = layout === "free" ? { plan: map.plan, record: map.shown[0]?.record } : exampleOf(layout, count, i + 3);
     if (!record) throw new Error(`There is no record for ${layout}.`);
-    const [panel] = pictureOf(plan, Array.from({ length: columns }, () => ({ name: title, record })), size, 1).panels;
+    const picture = pictureOf(plan, Array.from({ length: columns }, () => ({ name: title, record })), size, 3);
+    const [panel] = picture.panels;
     if (!panel) throw new Error(`There is no picture for ${layout}.`);
-    return { title, use, panel };
+    const alone = { ...picture, panels: [{ ...panel, x: 0, y: 0 }], lines: [], names: [], numbers: [], sentences: [] };
+    return { title, use, panel, drawn: draw(alone, "light") };
   });
   for (let first = 0; first < cells.length; first += columns) {
     const inRow = cells.slice(first, first + columns);
-    for (const [i, { title, use, panel }] of inRow.entries()) {
+    for (const [i, { title, use, panel, drawn }] of inRow.entries()) {
       const x = edge + i * (panel.width + gap);
-      inner += word({ text: title, x, y: y + 16, size: 15, weight: 600 }, "#1546d8") + word({ text: use, x, y: y + 34, size: 13, weight: 400 }, "#53615f") + room({ ...panel, x, y: y + 44 });
+      inner.push(text(title, x, y + 16, 15, 600, parts.result), text(use, x, y + 34, 13, 400, soft), moved(x, y + 44, drawn));
     }
     y += 44 + Math.max(...inRow.map(({ panel }) => panel.height)) + 26;
   }
@@ -63,10 +76,11 @@ for (const size of ["phone", "laptop"] as const) {
   const edge = size === "phone" ? 16 : 32;
   for (const id of ["route", "next-word", "birds"]) {
     const { title, plan, shown } = knownConcept(id);
-    let [inner, y] = ["", 0];
+    const inner: El[] = [];
+    let y = 0;
     for (const count of [2, 1, 3, 4]) {
       const picture = pictureOf(plan, [...shown, ...shown].slice(0, count), size, 21);
-      inner += word({ text: title, x: edge, y: y + 36, size: 20, weight: 600 }, "#1546d8") + `<g transform="translate(${edge} ${y + 50})">${drawing(picture)}</g>`;
+      inner.push(text(title, edge, y + 36, 20, 600, parts.result), moved(edge, y + 50, draw(picture, "light")));
       y += picture.height + 76;
     }
     save(id, size, y, inner);

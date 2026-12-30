@@ -46,7 +46,9 @@ export interface Part {
   for: string;
   type: "dot" | "box" | "line" | "arrow" | "bar" | "grid" | "label";
   label?: Template;
+  /** In the layout "free": how far to the right it is. In a grid: its column, a whole number. */
   x?: Template;
+  /** In the layout "free": how far down it is. In a grid: its row, a whole number. */
   y?: Template;
   size?: Template;
   /** For a line or an arrow: the id of the part where it starts. */
@@ -71,7 +73,7 @@ export interface Look {
   part?: Template;
   /** A fact that lists several entries in order, such as "{route}". It marks those parts and the lines between them. */
   path?: string;
-  /** "active" lasts for one step and becomes "seen" by itself. The others stay. */
+  /** "active" lasts for one step. Then the part becomes "seen", or goes back to "rejected" or "result" if it was that before. The others stay. */
   colour: "waiting" | "active" | "seen" | "result" | "rejected";
   grow?: boolean;
 }
