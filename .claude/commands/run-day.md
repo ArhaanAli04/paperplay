@@ -81,7 +81,7 @@ With `ask`, stop here: sum up the brief in 5 to 10 lines, list the decisions, an
 
    | Changed | Check |
    | --- | --- |
-   | Python | `python3 -m py_compile <file>` and `ruff check <file>`, then the tests that cover it |
+   | Python | lint and types, as `CLAUDE.md` names them, then the tests that cover it |
    | TypeScript | the type check and the tests that cover it |
    | Workflow or container file | read it as YAML, and check it with the tool that's here |
    | Prompt or AI request | its tests with saved answers |

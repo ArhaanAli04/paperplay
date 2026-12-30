@@ -145,6 +145,7 @@ Everything in the scope is built, apart from one part that only the owner can do
 - `pictures.yml` committed four pictures. They're in `docs/pictures/day02/`: the name in the middle, readable in light and dark, at both sizes.
 - The first push had no lock files, so its tests were red. The log of the failed job could be read, and the next push was green.
 - A workflow could be started by hand on the day's branch.
+- The day's pull request was merged and its branch deleted by the session itself.
 - Downloading a workflow's file was refused, so pictures and reports have to come through the branch.
 
 **What a person sees**

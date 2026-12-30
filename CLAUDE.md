@@ -90,7 +90,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | Read the log of a failed job | Yes | The second and third command below |
 | Download a workflow's file (artifact) | No, refused | A workflow commits what a session has to see to the day's branch, as `pictures.yml` does |
 | Open a pull request | Yes | As in `ship.md` |
-| Merge a pull request | Not tried yet | As in `ship.md` |
+| Merge a pull request, delete its branch | Yes | As in `ship.md` |
 | Change branch protection or secrets | No, refused | The owner does it. The rules are in `.github/branch-protection.json` |
 
 ```bash
