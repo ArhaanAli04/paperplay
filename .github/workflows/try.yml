@@ -18,6 +18,11 @@ concurrency:
 
 jobs:
   try:
+    # Six machines, because they aren't equally fast: a test that sits right at its limit shows here
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
