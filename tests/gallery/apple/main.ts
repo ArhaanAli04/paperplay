@@ -9,6 +9,7 @@ import { LIGHTS } from "../night/look.ts";
 import { cannot, first, home as nightHome, login } from "../night/start.ts";
 import appleCss from "./apple.css?inline";
 import "./both.css";
+import { nobody } from "./ghosts.ts";
 import { home as appleHome } from "./home.ts";
 import { touchable } from "./spring.ts";
 import { apple, type Look, state } from "./state.ts";
@@ -52,6 +53,7 @@ const look = (name: Look, begins = false) => {
   document.querySelectorAll<HTMLElement>("[data-look]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset["look"] === name)));
   if (begins) return;
   document.querySelector("dialog")?.remove();
+  nobody();
   if (here.to === "watch") app.go({ to: "watch", visual: here.visual, ids: here.ids });
   else if (here.to === "working") app.go({ to: "working", from: state.agent, ids: [] });
   else app.go(here);

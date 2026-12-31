@@ -17,7 +17,7 @@ const CODES: Record<string, string> = { route: "route", word: "next-word", birds
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
 
 /** Pulled down, the whole visual gets smaller and becomes a card again. */
-const pulled = (down: number): Keyframe => ({ transform: down === 0 ? "none" : `translateY(${Math.max(-12, down * 0.42)}px) scale(${1 - Math.min(0.16, Math.max(0, down) / 2200)})`, clipPath: `inset(0px 0px 0px 0px round ${Math.min(40, Math.max(0, down) * 0.8)}px)` });
+const pulled = (down: number): Keyframe => ({ backgroundColor: `color-mix(in srgb, #1b1f22 ${Math.min(100, Math.max(0, down))}%, #0b0d0e)`, transform: down === 0 ? "none" : `translateY(${Math.max(-12, down * 0.42)}px) scale(${1 - Math.min(0.16, Math.max(0, down) / 2200)})`, clipPath: `inset(0px 0px 0px 0px round ${Math.min(40, Math.max(0, down) * 0.8)}px)` });
 
 export const watch: Build = (app: App, go): Screen => {
   const asked = go.to === "watch" ? go : { visual: "route", ids: ["dijkstra", "a-star"], from: undefined };
@@ -154,7 +154,7 @@ export const watch: Build = (app: App, go): Screen => {
   show();
   if (asked.from && mine && !app.stands) grow(main, asked.from);
   pics.forEach((pic, i) => {
-    if (asked.from) fly(pic, asked.from, app, mine ? 0 : i * 70);
+    if (asked.from) fly(pic, (mine ? state.art : undefined) ?? asked.from, app, mine ? 0 : i * 70);
   });
   if (asked.from && !app.stands && !app.calm) for (const [i, section] of sections.entries()) part(section, ".say").animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: (mine ? 260 : 550) + i * 90, easing: mine ? SOFT : "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
 

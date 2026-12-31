@@ -31,14 +31,15 @@ export function stepBack(main: HTMLElement): void {
   const twin = copy(main, "under");
   const same = twin.querySelector(".feed");
   if (feed && same) same.scrollTop = feed.scrollTop;
-  const move = twin.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.93)", opacity: 0 }], { duration: 460, easing: CALM, fill: "forwards" });
-  move.addEventListener("finish", () => twin.remove());
+  // It stays there, because it shows again around a visual that is pulled down
+  twin.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.94)", opacity: 0.4 }], { duration: 460, easing: CALM, fill: "forwards" });
 }
 export function grow(main: HTMLElement, from: Box): void {
   if (less()) return;
   const whole = main.getBoundingClientRect();
   main.animate([{ clipPath: inside(from, whole, ROUND), backgroundColor: "#171a1c" }, { clipPath: "inset(0px 0px 0px 0px round 0px)", backgroundColor: "#0b0d0e" }], { duration: 720, easing: CALM });
 }
+export const nobody = () => place("under").replaceChildren();
 /** Leaves a copy of the visual over the page, which then shrinks into its card. */
 export function lift(main: HTMLElement): (to: Box | undefined) => void {
   if (less()) return () => undefined;

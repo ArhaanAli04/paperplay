@@ -1,7 +1,9 @@
 /* What the page around the two looks needs. It isn't part of either. */
 :root { --strip: 52px; }
-html, body { overflow: hidden; }
-#app { position: relative; z-index: 1; height: calc(100dvh - var(--strip) - env(safe-area-inset-top, 0px)) !important; margin-top: calc(var(--strip) + env(safe-area-inset-top, 0px)); }
+html, body { overflow: clip !important; }
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url("../../../player/font/Inter-Regular.woff2") format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url("../../../player/font/Inter-SemiBold.woff2") format("woff2"); }
+#app { position: relative; z-index: 1; overflow: clip; height: calc(100dvh - var(--strip) - env(safe-area-inset-top, 0px)) !important; margin-top: calc(var(--strip) + env(safe-area-inset-top, 0px)); }
 #room { z-index: 0; }
 #under, #over { position: fixed; inset: 0; pointer-events: none; }
 #under { z-index: 0; }

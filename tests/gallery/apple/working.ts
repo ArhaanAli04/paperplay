@@ -1,11 +1,13 @@
 /** The agents at work, in both looks. In Apple's, the six of them are one piece of glass that opens into a list. */
 import { type App, type Build, html, part, write } from "../night/app.ts";
 import { working as night } from "../night/work.ts";
+import { nobody } from "./ghosts.ts";
 import { CROSS, DOWN, TICK } from "./icons.ts";
 import { less, SOFT } from "./spring.ts";
 import { apple, state } from "./state.ts";
 
 export const working: Build = (app: App, go) => {
+  nobody();
   const from = go.to === "working" ? go.from : 0;
   const screen = night(app, { to: "working", from, ids: ["dijkstra", "a-star"] });
   app.root.dataset["screen"] = "working";

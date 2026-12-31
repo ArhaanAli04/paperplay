@@ -1,7 +1,7 @@
 /** The start page in Apple's way: large cards that play when they come to the middle, under a title that shrinks. */
 import { type App, type Build, html, part, rect } from "../night/app.ts";
 import { drawn, SAVED } from "../night/look.ts";
-import { stepBack } from "./ghosts.ts";
+import { nobody, stepBack } from "./ghosts.ts";
 import { LOOK, PAGE } from "./icons.ts";
 import { state } from "./state.ts";
 
@@ -9,6 +9,7 @@ export const home: Build = (app: App) => {
   app.sleep();
   app.tone("off");
   state.moment = undefined;
+  nobody();
   app.root.append(html(`<main class="home"><header class="bar"><b>PaperPlay</b></header>
     <div class="feed"><h1>PaperPlay</h1><ol>${SAVED.map(({ title, visual }, i) => `<li><button type="button" class="card" data-i="${i}"><i class="light"></i><i class="light found"></i><span class="art"></span><span class="about"><b>${title}</b><span>${visual.shown.map(({ name }) => name).join(", ")}</span></span></button></li>`).join("")}</ol></div>
     <form class="dock"><button type="button" class="type glass">${LOOK}<span>Type a concept</span></button><button type="button" class="paper glass" aria-label="Start from a paper">${PAGE}</button></form></main>`));
@@ -24,7 +25,7 @@ export const home: Build = (app: App) => {
     part(card, ".art").append(figure.node);
     figure.show(at[i] ?? 1);
     card.addEventListener("click", () => {
-      [state.card, state.scroll] = [i, feed.scrollTop];
+      [state.card, state.scroll, state.art] = [i, feed.scrollTop, rect(part(card, ".art"))];
       const from = rect(card);
       const saved = SAVED[i];
       if (!saved) return;

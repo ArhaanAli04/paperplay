@@ -202,10 +202,7 @@ export const looks: typeof screens = [
   two("sorting", "screen=watch-sorting&at=6"),
   two("three", "screen=watch&at=6&ids=dijkstra,a-star,both"),
   two("papers", "screen=watch&at=5", (page) => page.getByRole("button", { name: "Papers" }).click()),
-  two("papers-now", "screen=watch&at=5&look=now", async (page) => {
-    await page.getByRole("button", { name: "Papers" }).click({ timeout: 5000 }).catch((error: unknown) => console.log("CLICK", String(error)));
-    console.log("CLICKED");
-  }),
+  two("papers-now", "screen=watch&at=5&look=now", (page) => page.getByRole("button", { name: "Papers" }).click()),
   two("finder", "screen=working-0&at=4.6"),
   two("finder-now", "screen=working-0&at=4.6&look=now"),
   two("checker", "screen=working-3&at=3.4"),
@@ -221,8 +218,10 @@ export const looks: typeof screens = [
     await page.locator(".card").first().click();
     await page.waitForTimeout(90);
   }),
-  two("pulled", "screen=watch", async (page) => {
+  two("pulled", "screen=home", async (page) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator(".card").first().click();
+    await page.waitForTimeout(1500);
     await page.mouse.move(200, 200);
     await page.mouse.down();
     await page.mouse.move(204, 480, { steps: 12 });
