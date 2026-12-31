@@ -101,6 +101,43 @@ test("300 birds cost little more than the browser needs for them, and slow drawi
   expect(bad).toBeGreaterThan(MOST);
 });
 
+/** The time from one picture to the next while the page does something. */
+const during = (page: Page, selector: string, frames: number) =>
+  page.evaluate(async ({ wanted, many }) => {
+    const link = document.querySelector<HTMLAnchorElement>(wanted);
+    if (!link) throw new Error(`there is no ${wanted}`);
+    if (wanted.includes(":not(.on)")) link.focus();
+    else link.click();
+    const found: number[] = [];
+    let before = await new Promise<number>(requestAnimationFrame);
+    for (let i = 0; i < many; i++) {
+      const now = await new Promise<number>(requestAnimationFrame);
+      found.push(now - before);
+      before = now;
+    }
+    return found.toSorted((a, b) => a - b);
+  }, { wanted: selector, many: frames });
+
+test("the dust, and a visual that opens, are as smooth as a film on that phone", async ({ page, context }) => {
+  const session = await context.newCDPSession(page);
+  await session.send("Performance.enable");
+  const rate = Math.max(1, (4 * USUAL) / (await workFor(page, session, plain)));
+  const [dust, opens]: [number[], number[]] = [[], []];
+  for (let i = 0; i < 3; i++) {
+    await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await page.goto("/");
+    await expect(page.locator(".stage svg")).toBeVisible();
+    await session.send("Emulation.setCPUThrottlingRate", { rate });
+    // From one name to the next, and then into the visual
+    dust.push(median(await during(page, "li:not(.on) a", 70)));
+    opens.push(median(await during(page, "li.on a", 90)));
+  }
+  await expect(page.locator(".pic > *")).toHaveCount(2);
+  process.stdout.write(`the page: slowed down ${rate.toFixed(1)} times, half of the pictures of the dust within ${list(dust)} ms, and of a visual that opens within ${list(opens)} ms\n`);
+  expect(median(dust)).toBeLessThan(FILM);
+  expect(median(opens)).toBeLessThan(FILM);
+});
+
 /** And this one is what a person sees. A screen shows a picture every 17, 33 or 50 milliseconds, never between, so it can't be as strict. */
 test("300 birds fly at least as smoothly as a film on a phone that is four times slower", async ({ page, context }) => {
   test.setTimeout(60_000);

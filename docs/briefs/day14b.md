@@ -38,3 +38,13 @@ The owner chose Night, with bold white letters for names and huge heavy numbers,
 - **Your example:** isn't a screen of its own. The visual itself can be moved, and the numbers change while you drag.
 - **Real in the design:** every visual, the five methods for the shortest route, dragging the start and the goal. **Made up:** the login, the papers, and what the agents say and count.
 - **To decide with the owner:** the look stays dark when the phone is in light mode.
+
+## The yes, and what went into the app
+
+The owner said yes to all of it, the dark in light mode included.
+
+- **In the app:** the start with the three visuals, the visual for one to four approaches, the papers in a sheet, all messages, the icon, and the colours for the Home Screen.
+- **Not in the app:** the login, typing, the agents, your check, your example, Compare and "nothing to draw". Their design waits in `tests/gallery/night/`, and their days in `TIMELINE.md` have a line "Design".
+- **The pictures stay the tested ones.** `arrange()` works out the same places as before, and the app cuts out the part of each approach that is drawn in. The words around it are part of the page now, so they can be as large as the room allows.
+- **The server** still draws the whole picture with its words, because the Reviewer reads them there.
+- **Left out on purpose:** dragging, although the design can do it. It needs the sandbox of Day 16 to be safe.

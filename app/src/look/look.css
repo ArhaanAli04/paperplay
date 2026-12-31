@@ -171,6 +171,7 @@ main > header {
 
 header h1 {
   grid-column: 2;
+  padding-block: 12px;
   font-size: 19px;
   line-height: 1.05;
   text-wrap: balance;

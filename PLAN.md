@@ -102,11 +102,13 @@ If any of them fails, the app explains the concept with one visual. It never add
 
 **The screens (Proposed)**
 
-1. **Home:** one box for a concept, a button to upload a PDF, and your saved visuals below.
-2. **Working:** the six agents as a short list, showing which one is busy.
-3. **Your check:** the chosen approaches, one plain line on each, the paper behind it, and the example. You can remove, swap or go ahead.
+Since the Design day, each of them has a design that you said yes to. `docs/design.md` says how they look.
+
+1. **Home:** your saved visuals as huge names, with the chosen one playing. A bar for a concept, with a button to upload a PDF.
+2. **Working:** the six agents, one at a time, with what the busy one has done so far.
+3. **Your check:** every approach that was found, one plain line on each, the paper behind it, and the example. A tap takes one in or out, up to four, and then you go ahead.
 4. **Visual:** the panels, Play, step forward and back, a speed control, and links to the papers.
-5. **Your example:** opens from the visual once it has passed review. You change the input, and the same tested code runs again on your phone or laptop.
+5. **Your example:** on the visual itself, once it has passed review. You change the input right there, and the same tested code runs again on your phone or laptop.
 6. **Can’t draw this:** says why in one line and suggests a close concept that can be drawn.
 
 **Two layouts, one app**
@@ -117,13 +119,13 @@ If any of them fails, the app explains the concept with one visual. It never add
 
 | What | Phone | Laptop |
 | --- | --- | --- |
-| Two approaches | Side by side, as in the sample | Side by side, with bigger pictures |
-| Three or four | Two rows of two | One row |
-| One approach | Full width | Wide picture in the middle, with room beside it |
-| Play and steps | Large buttons under the pictures, within reach of your thumb | A bar under the row. The space bar plays, and the arrow keys step |
-| Step sentence and papers | Under the pictures, with papers behind a tap | In a column at the side, always in view |
-| Saved visuals | A list | A grid with small previews |
-| Changing the example | Tap or drag, on its own screen | Drag with the mouse, beside the visual |
+| Two approaches | One above the other, each across the whole width | Side by side, with bigger pictures |
+| Three or four | Three above each other, four in two rows of two | One row |
+| One approach | Full width | A wide picture, with the words beside it |
+| Play and steps | Large buttons under the pictures, within reach of your thumb. A new visual starts by itself | A bar under the row. The space bar plays, and the arrow keys step |
+| Step sentence and papers | With each picture, and the papers behind a tap | The same |
+| Saved visuals | Huge names. The one at the top plays | Huge names. The one you point at plays |
+| Changing the example | Drag on the visual itself | The same, with the mouse |
 
 The layout follows the window’s width, so a narrow laptop window gets the phone layout. The same saved visual opens on both, so a concept made on the laptop plays on the phone.
 
@@ -361,7 +363,7 @@ This small one is for finding a route through four places.
 | Label | Names and numbers | Count up or down, follow another part |
 
 - **Layouts:** free positions, row, column, grid, tree, circle and network. Plain code works out exact positions from the drawing plan, once for the phone and once for the laptop. So the AI never guesses coordinates, and one plan serves both sizes.
-- **Colours:** by meaning, not by value: waiting, active, seen, result, rejected. The same meaning has the same colour in every concept, in light and dark mode.
+- **Colours:** by meaning, not by value: waiting, active, seen, result, rejected. The same meaning has the same colour in every concept. The app is always dark, so that the method is the light in it.
 - **Drawing method:** SVG by default, because it stays sharp and its parts can be checked one by one. Canvas is for pictures with hundreds of moving dots, such as bird flocks.
 
 **Playing side by side (Proposed)**
@@ -632,7 +634,7 @@ Where it says yes, I tried the method by hand with quick scripts. No agent has d
 | Real papers | Every link opens, and the paper really describes that approach |
 | Right results | The code gives the known answer, and 1,000 random inputs break no rule |
 | True picture | Every number and move on screen matches the record |
-| Fits both screens | Nothing overlaps or is cut off on a phone (390 pixels wide) or a laptop (1366 by 768), in light and dark, with one to four approaches |
+| Fits both screens | Nothing overlaps or is cut off on a phone (390 pixels wide) or a laptop (1366 by 768), with one to four approaches |
 | Understandable | The Reviewer’s AI can tell what the picture shows |
 | Within budget | No more than 40 AI requests for a concept |
 
@@ -739,6 +741,9 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 31 | The look is Night: a dark stage on which the method is the only light. It’s orange while the method works, and blue once it has found something | Two other looks: a white page like a paper, and one side white, the other black | The owner liked Night best |
 | Dec 31 | The letters are Archivo: bold, wide and white for names, and huge, heavy and narrow for numbers | The thin letters that Night had at first | The owner liked them in one of the other looks and asked for them in Night |
 | Dec 31 | Every screen is designed in Night first, as a page to tap through. The app follows once the owner has said yes to those screens | Putting the look on the screens that exist | A new coat of paint on plain screens isn’t enough |
+| Dec 31 | The owner said yes to all designed screens. The start, the visual, the messages and the icon go into the app now, and each other screen on the day that builds it | Showing screens that don’t work yet | Nothing in the app looks ready before it works |
+| Dec 31 | The app is always dark, also when the phone is in light mode | A second, light version | The light of the method is the idea of this look, and it needs the dark |
+| Dec 31 | At your check, one tap takes an approach in or out. Your own example is changed on the visual itself | Buttons for Remove and Swap, and a screen of its own for the example | It’s how the designed screens work that the owner said yes to |
 
 **Also looked at and not chosen**
 

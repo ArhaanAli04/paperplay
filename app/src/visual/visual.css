@@ -173,7 +173,11 @@
   margin-top: 6px;
 }
 
-/* On top, or under it */
+/* On top, or under it. Here, a second digit only moves two short lines a little */
+:is(.top, .under) .say strong::after {
+  content: none;
+}
+
 :is(.top, .under) section {
   padding: 0 var(--edge);
 }

@@ -56,3 +56,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 14 | Which pages are public? | Only those that `pages.ts` names: the list, and a finished visual by its address. Everything else, calls included, is closed until the login | `app/src/pages.ts` and `worker/src/index.ts` |
 | 2026-12-31 | 14 | What may the page load? | Only what comes from its own address. Styles may stand in the page, because React and the pictures set some. Search engines don't list it | `app/public/_headers` |
 | 2026-12-31 | 14 | Two addresses in one project, or two projects? | Two, `paperplay` and `paperplay-preview`, from one settings file. So a try can never touch what the owner uses | `worker/wrangler.jsonc` |
+| 2026-12-31 | 14b | Who writes the words of a visual? | In the app, the page does, so the numbers can be huge. In a picture for the server, `draw()` still does | `drawPanel` in `player/draw/draw.ts` |
+| 2026-12-31 | 14b | Where do the words of an approach stand? | At the side of its picture or above it, whichever leaves the larger picture. Alone or on a laptop with three or four: under it | `wordsAt` in `app/src/visual/VisualScreen.tsx` |
+| 2026-12-31 | 14b | Which layout does a window get? | The laptop's from 1000 pixels on. It was 1180, but the papers no longer need a column | `WIDE` in `app/src/visual/VisualScreen.tsx` |
+| 2026-12-31 | 14b | Does a visual start by itself? | Yes, after a moment, unless somebody wants less motion or was faster | `app/src/visual/VisualScreen.tsx` |
+| 2026-12-31 | 14b | How do the moving light and the line of time stay cheap? | Gradients that the page holds once, and transforms. No filter, no blur | `player/draw/light.ts` and `visual.css` |
