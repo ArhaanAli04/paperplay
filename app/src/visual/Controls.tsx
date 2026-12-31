@@ -1,4 +1,4 @@
-import { type RefObject, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import type { Player } from "../../../player/play/player.ts";
 import { Icon } from "../look/Icon.tsx";
 import type { Now } from "./usePlayer.ts";
@@ -10,12 +10,14 @@ interface Props {
   pace: (speed: number) => void;
   /** The line that shows how far it is. The player moves it, because the page changes only from step to step. */
   line: RefObject<HTMLDivElement | null>;
+  /** One more button, at the right. */
+  children?: ReactNode;
 }
 
 const SPEEDS = [1, 2, 4, 0.5];
 const written = (speed: number) => `${speed === 0.5 ? "½" : speed}×`;
 
-export function Controls({ now, steps, tell, pace, line }: Props) {
+export function Controls({ now, steps, tell, pace, line, children }: Props) {
   const [speed, setSpeed] = useState(1);
   const faster = () => {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1;
@@ -56,6 +58,7 @@ export function Controls({ now, steps, tell, pace, line }: Props) {
         <button type="button" className="sign" aria-label="One step forward" aria-keyshortcuts="ArrowRight" aria-disabled={now.step === steps} onClick={() => tell((player) => player.forward())}>
           <Icon of="next" />
         </button>
+        {children}
       </div>
       <output className="unseen">
         {now.step} of {steps}

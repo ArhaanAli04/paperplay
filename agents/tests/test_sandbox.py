@@ -25,62 +25,17 @@ def method(body: str) -> str:
     return f"function method(example, settings, record, random) {{ {body} }}"
 
 
-@pytest.mark.parametrize(
-    ("body", "why", "says"),
-    [
-        ("while (true) {}", "time", "more than 2 seconds"),
-        ("while (true) { try { while (true) {} } catch {} }", "time", "more than 2 seconds"),
-        ("/(a+)+$/.test('a'.repeat(40) + 'b')", "time", "more than 2 seconds"),
-        ("throw { get message() { while (true) {} } }", "time", "more than 2 seconds"),
-        ("const all = []; while (true) all.push({})", "memory", "64 MB"),
-        ("const all = []; while (true) all.push('x'.repeat(1e6) + all.length)", "memory", "64 MB"),
-        ("return new Uint8Array(1e9)", "memory", "64 MB"),
-        ("record('large', { text: 'x'.repeat(1e8) }, 1)", "memory", "64 MB"),
-        ("record('large', { text: 'x'.repeat(2e6) }, 1)", "record", "larger than 1 MB"),
-        ("return fetch('https://example.com')", "error", "'fetch' is not defined"),
-        ("return new WebSocket('wss://example.com')", "error", "'WebSocket' is not defined"),
-        ("return new XMLHttpRequest()", "error", "'XMLHttpRequest' is not defined"),
-        ("return require('fs').readFileSync('/etc/passwd', 'utf8')", "error", "'require' is not defined"),
-        ("return process.env", "error", "'process' is not defined"),
-        ("return Date.now()", "error", "'Date' is not defined"),
-        ("return performance.now()", "error", "'performance' is not defined"),
-        ("method()", "error", "called itself too many times"),
-        (
-            "let deep = []; for (let i = 0; i < 2e5; i++) deep = [deep]; return JSON.stringify(deep)",
-            "error",
-            "too many times",
-        ),
-        ("for (let i = 0; i < 301; i++) record('step', {}, i)", "error", "more than 300 steps"),
-        ("throw new Error('no way through')", "error", "no way through"),
-        ("return {}", "record", "steps"),
-        ("record('Not a kind!', {}, 1)", "record", "kind"),
-        ("record('step', {}, NaN)", "record", "count"),
-        ("record('step', {}, 'many')", "record", "count"),
-        ("record('step', [1, 2], 1)", "record", "facts"),
-        ("record('step', {}, 1); return 'done'", "record", "result"),
-    ],
-)
-def test_bad_code_is_stopped_with_a_plain_reason(body: str, why: str, says: str) -> None:
-    ran = once(method(body))
-    assert (ran.record, ran.why) == (None, why)
-    assert says in " ".join(ran.problems)
+BAD: list[dict[str, str]] = json.loads((ROOT / "sandbox" / "bad-code.json").read_text("utf-8"))
+
+
+@pytest.mark.parametrize("bad", BAD, ids=lambda bad: bad["code"][:80])
+def test_bad_code_is_stopped_with_a_plain_reason(bad: dict[str, str]) -> None:
+    ran = once(bad["code"])
+    assert (ran.record, ran.why) == (None, bad["why"])
+    assert bad["says"] in " ".join(ran.problems)
     # Nothing about our own files, and nothing that's endless
     assert len(" ".join(ran.problems)) < 500
     assert "sandbox" not in " ".join(ran.problems)
-
-
-@pytest.mark.parametrize(
-    ("code", "says"),
-    [
-        ("import fs from 'fs'; function method() {}", "SyntaxError"),
-        ("export function method() {}", "SyntaxError"),
-        ("function method( {", "SyntaxError"),
-        ("const answer = 42", "no function called method"),
-        ("while (true) {}", "more than 2 seconds"),
-    ],
-)
-def test_code_that_isnt_a_method_is_stopped_too(code: str, says: str) -> None:
-    assert says in once(code).problems[0]
 
 
 def test_it_can_look_for_a_way_out_and_finds_nothing() -> None:

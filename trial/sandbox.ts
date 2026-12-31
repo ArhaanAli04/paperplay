@@ -71,6 +71,7 @@ function shape(approach: string, example: Example, text: string): Outcome {
       approach,
       example: example.input,
       settings: example.settings,
+      seed: example.seed,
       steps: steps as Step[],
       result: (result ?? null) as StepRecord["result"],
     },

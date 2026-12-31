@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { worker } from "../../sandbox/browser/build.ts";
 
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
@@ -11,4 +12,4 @@ export const methods: Plugin = {
   transform: (code, id) => (id.endsWith(".js?method") ? `${code}\nexport { method };` : undefined),
 };
 
-export default defineConfig({ plugins: [react(), methods], build: { rolldownOptions: { input: [page("index.html"), page("visual.html"), page("still.html"), page("night.html")] } } });
+export default defineConfig({ plugins: [react(), methods], worker, build: { rolldownOptions: { input: [page("index.html"), page("visual.html"), page("still.html"), page("night.html"), page("sandbox.html")] } } });

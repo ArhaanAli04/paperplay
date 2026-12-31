@@ -105,6 +105,73 @@ test("without the internet, the app opens, and so does every visual that was ope
   await expect(page.locator(PICTURES)).toHaveCount(2);
 });
 
+const RAN = "Ran on this device.";
+const again = (page: Page) => page.getByRole("button", { name: "Run it again" });
+
+for (const [id, steps] of [["route", 10], ["next-word", 7], ["birds", 41]] as const) {
+  test(`${id} runs again on this device, and plays what it recorded`, async ({ page }) => {
+    const wrong: string[] = [];
+    page.on("pageerror", (error) => wrong.push(error.message));
+    page.on("console", (message) => message.type() === "error" && wrong.push(message.text()));
+    const loaded: string[] = [];
+    page.on("request", (request) => loaded.push(request.url()));
+    await page.goto(`/watch/${id}`);
+    await expect(at(page)).toHaveText(`2 of ${steps}`, { timeout: 15_000 });
+    // The engine is large, so nobody has to load it who doesn't use it
+    expect(loaded.filter((address) => /\.wasm|sandbox-/.test(address))).toEqual([]);
+    await again(page).click();
+    const words = page.locator(".say");
+    await expect(words.first()).toContainText("milliseconds");
+    await expect(words.first()).toContainText(RAN, { timeout: 15_000 });
+    for (const said of await words.all()) expect(Number(await said.locator("strong").textContent())).toBeGreaterThan(0);
+    // Then it plays from the start
+    await expect(at(page)).toHaveText(/^[12] of /);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(at(page)).toHaveText(new RegExp(`^[3-9] of ${steps}$`), { timeout: 15_000 });
+    expect(loaded.filter((address) => /\.wasm|sandbox-/.test(address)).length).toBeGreaterThan(0);
+    // The safety rules in _headers would show here
+    expect(wrong).toEqual([]);
+  });
+}
+
+test("whoever presses anything else while it runs gets the visual back at once", async ({ page }) => {
+  await page.goto("/watch/route");
+  await again(page).click();
+  await expect(page.locator(".say").first()).toContainText("Runs on this device.");
+  await page.getByRole("button", { name: "One step forward" }).click();
+  await expect(page.locator(".say").first()).toContainText("places checked");
+  await expect(page.locator(".pic").first()).toHaveCSS("opacity", "1");
+  await page.waitForTimeout(2500);
+  await expect(page.locator(".say").first()).toContainText("places checked");
+});
+
+test("the sandbox has no way to the internet, even for code that breaks out of its engine", async ({ page, request }) => {
+  await page.goto("/watch/route");
+  const [asked] = await Promise.all([page.waitForRequest(/\/assets\/sandbox-/), again(page).click()]);
+  const rule = (await request.get(asked.url())).headers()["content-security-policy"];
+  expect(rule).toBe("default-src 'none'; script-src 'wasm-unsafe-eval'; frame-ancestors 'none'");
+  // The page itself may not start such an engine
+  expect((await request.get("/")).headers()["content-security-policy"]).not.toContain("wasm");
+});
+
+test("without the internet, code runs again only where it ran before", async ({ page, context }) => {
+  await page.goto("/watch/route");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(({ active }) => active?.state === "activated" || new Promise((done) => active?.addEventListener("statechange", done))));
+  await page.reload();
+  await expect(page.locator(PICTURES)).toHaveCount(2);
+  await context.setOffline(true);
+  await again(page).click();
+  await expect(page.locator(".say").first()).toContainText("No internet to run it.");
+  await expect(page.locator(".say").first()).toContainText("places checked");
+  await context.setOffline(false);
+  await again(page).click();
+  await expect(page.locator(".say").first()).toContainText(RAN, { timeout: 15_000 });
+  await context.setOffline(true);
+  await page.reload();
+  await again(page).click();
+  await expect(page.locator(".say").first()).toContainText(RAN, { timeout: 15_000 });
+});
+
 for (const [what, answer] of [["a server that has a problem", { status: 500, body: "" }], ["a broken file", { status: 200, body: "{" }]] as const) {
   test(`${what} gives a plain message and another try`, async ({ browser }) => {
     // Without the service worker, so that the answer can be a made-up one
