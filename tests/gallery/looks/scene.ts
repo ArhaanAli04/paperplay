@@ -49,7 +49,7 @@ export interface Figure {
 
 export interface Paint {
   theme: Theme;
-  /** A second, wide and pale stroke under what is active or a result. It looks like light, and costs almost nothing. */
+  /** Light around what is active or a result, without a filter, because those are slow on phones. */
   light?: number;
   /** Room around the parts. */
   margin?: number;
@@ -79,7 +79,7 @@ export function figure(visual: Visual, which: number, size: SizeName, { theme, l
     return el(
       "svg",
       { viewBox: box.join(" "), "aria-hidden": "true" },
-      ...(light ? shapes.flatMap((shape) => glow(shape, theme, stroke, light)) : []),
+      ...(light && bright(shapes) <= 12 ? shapes.flatMap((shape) => glow(shape, theme, stroke, light)) : []),
       ...shapes.map((shape) => drawShape(shape, brush)),
       ...panel.labels.map((label) => drawLabel(label, brush)),
     );
@@ -102,11 +102,15 @@ export function figure(visual: Visual, which: number, size: SizeName, { theme, l
   };
 }
 
+/** Light around every bird of a flock would be fog. */
+const bright = (shapes: Shape[]) => shapes.filter(({ type, colour }) => type !== "line" && (colour === "active" || colour === "result")).length;
+
+/** The page has the two gradients, #light-active and #light-result. */
 function glow(shape: Shape, theme: Theme, stroke: number, strength: number): El[] {
   if (shape.colour !== "active" && shape.colour !== "result") return [];
   const ink = theme.parts[shape.colour];
-  if (shape.type === "line") return [5, 9].map((wide) => el("path", { d: `M${shape.x1} ${shape.y1} L${shape.x2} ${shape.y2}`, stroke: ink, "stroke-width": stroke * wide, "stroke-linecap": "round", opacity: strength / wide, fill: "none" }));
-  if (shape.type === "dot" || shape.type === "pointer") return [2.6, 4.2].map((wide) => el("circle", { cx: shape.x, cy: shape.y, r: shape.r * wide, fill: ink, opacity: strength / wide / 1.6 }));
+  if (shape.type === "line") return [3, 6, 10].map((wide) => el("path", { d: `M${shape.x1} ${shape.y1} L${shape.x2} ${shape.y2}`, stroke: ink, "stroke-width": stroke * wide, "stroke-linecap": "round", opacity: strength / wide, fill: "none" }));
+  if (shape.type === "dot" || shape.type === "pointer") return [el("circle", { cx: shape.x, cy: shape.y, r: shape.r * 6, fill: `url(#light-${shape.colour})`, opacity: strength })];
   return [el("rect", { x: shape.x - 5, y: shape.y - 5, width: shape.width + 10, height: shape.height + 10, rx: 7, fill: ink, opacity: strength / 6 })];
 }
 
@@ -144,6 +148,9 @@ export function play(figures: Figure[], from: number, each: (moment: number, ste
   frame = requestAnimationFrame(tick);
   return () => cancelAnimationFrame(frame);
 }
+
+/** Pictures stand still, and so does everything for people who asked for less motion. */
+export const calm = () => location.search.includes("look=") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const html = (text: string): DocumentFragment => {
   const template = document.createElement("template");

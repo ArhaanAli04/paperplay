@@ -1,12 +1,12 @@
 /** Look 3, "Two sides": one approach on white, the other on black. The line between them is the time. */
 import { BACK, GO, PAPER, PAUSE } from "./icons.ts";
-import { figure, html, paint, play, type Visual, VISUALS } from "./scene.ts";
+import { calm, figure, html, paint, play, type Visual, VISUALS } from "./scene.ts";
 
 const WHITE = paint("light", "#ffffff", { ink: "#000000", soft: "#5c5c5c", parts: { waiting: "#8a8a8a", active: "#e8420a", seen: "#b8780c", result: "#1546f0", rejected: "#8a8a8a" } });
 const BLACK = paint("dark", "#000000", { ink: "#ffffff", soft: "#a6a6a6", parts: { waiting: "#7a7a7a", active: "#ff7a3d", seen: "#d29a35", result: "#7d9dff", rejected: "#7a7a7a" } });
 const side = (i: number) => (i % 2 ? BLACK : WHITE);
 
-export function home(root: HTMLElement, wide: boolean): void {
+export function home(root: HTMLElement, wide: boolean): (() => void) | undefined {
   const rest: [Visual, number][] = [[VISUALS.birds, 1], [VISUALS.word, 0], [VISUALS.sorting, 0], [VISUALS.leader, 0]];
   root.append(html(`
     <main class="halves home">
@@ -14,8 +14,8 @@ export function home(root: HTMLElement, wide: boolean): void {
       <a class="split"><div class="white"></div><div class="black"></div><h2>Shortest route</h2></a>
       ${rest.map(([{ title }], i) => `<a class="tile t${i}"><div></div><h2>${title}</h2></a>`).join("")}
     </main>`));
-  [0, 1].forEach((i) => {
-    const one = figure(VISUALS.route, i, "phone", { theme: side(i), margin: 12 });
+  const pair = [0, 1].map((i) => figure(VISUALS.route, i, "phone", { theme: side(i), margin: 12 }));
+  pair.forEach((one, i) => {
     one.show(5);
     root.querySelector(`.split > :nth-child(${i + 1})`)?.append(one.node);
   });
@@ -27,9 +27,10 @@ export function home(root: HTMLElement, wide: boolean): void {
     tile?.classList.add(dark[i] ? "black" : "white");
     tile?.querySelector("div")?.append(one.node);
   });
+  return calm() ? undefined : play(pair, 5, () => undefined, { loop: true, slow: 1.4 });
 }
 
-export function watch(root: HTMLElement, wide: boolean, moment: number, live: boolean): void {
+export function watch(root: HTMLElement, wide: boolean, moment: number, live: boolean): (() => void) | undefined {
   const visual = VISUALS.route;
   const both = [0, 1].map((i) => figure(visual, i, wide ? "laptop" : "phone", { theme: side(i), margin: 12 }));
   root.append(html(`
@@ -57,5 +58,5 @@ export function watch(root: HTMLElement, wide: boolean, moment: number, live: bo
     one.show(moment);
   });
   tell(moment, Math.max(...both.map(({ film }) => film.steps)));
-  if (live) play(both, moment, tell, { loop: true });
+  return live ? play(both, moment, tell, { loop: true }) : undefined;
 }

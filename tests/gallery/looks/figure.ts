@@ -1,6 +1,6 @@
 /** Look 1, "Figure": the page of a paper whose figures move. A marker pen shows where you are. */
 import { BACK, GO, PAPER, PAUSE } from "./icons.ts";
-import { figure, type Figure, html, paint, play, type Visual, VISUALS } from "./scene.ts";
+import { calm, figure, type Figure, html, paint, play, type Visual, VISUALS } from "./scene.ts";
 
 const theme = (dark: boolean) =>
   dark ? paint("dark", "#121312", { ink: "#f4f4ef", soft: "#a5a8a0", parts: { waiting: "#7d817a", active: "#ff8a4c", seen: "#d3a13f", result: "#8fabff", rejected: "#7d817a" } })
@@ -8,7 +8,7 @@ const theme = (dark: boolean) =>
 
 const place = (root: Element, selector: string, one: Figure) => root.querySelector(selector)?.append(one.node);
 
-export function home(root: HTMLElement, wide: boolean, dark: boolean): void {
+export function home(root: HTMLElement, dark: boolean): (() => void) | undefined {
   const look = { theme: theme(dark), margin: 8 };
   const rest: Visual[] = [VISUALS.word, VISUALS.birds, VISUALS.sorting, VISUALS.leader];
   root.append(html(`
@@ -21,14 +21,15 @@ export function home(root: HTMLElement, wide: boolean, dark: boolean): void {
   const pair = [0, 1].map((i) => figure(VISUALS.route, i, "phone", look));
   pair.forEach((one, i) => place(root, `.pair > :nth-child(${i + 1})`, one));
   rest.forEach((visual, i) => {
-    const one = figure(visual, visual === VISUALS.birds ? 1 : 0, wide ? "phone" : "phone", look);
+    const one = figure(visual, visual === VISUALS.birds ? 1 : 0, "phone", look);
     one.show(visual === VISUALS.sorting ? 9 : visual === VISUALS.leader ? 24 : one.film.steps);
     place(root, `.n${i} > div`, one);
   });
   pair.forEach((one) => one.show(5));
+  return calm() ? undefined : play(pair, 5, () => undefined, { loop: true, slow: 1.4 });
 }
 
-export function watch(root: HTMLElement, wide: boolean, dark: boolean, moment: number, live: boolean): void {
+export function watch(root: HTMLElement, wide: boolean, dark: boolean, moment: number, live: boolean): (() => void) | undefined {
   const visual = VISUALS.route;
   const both = [0, 1].map((i) => figure(visual, i, wide ? "laptop" : "phone", { theme: theme(dark), margin: 10 }));
   const steps = Math.max(...both.map(({ film }) => film.steps));
@@ -57,5 +58,5 @@ export function watch(root: HTMLElement, wide: boolean, dark: boolean, moment: n
     one.show(moment);
   });
   tell(moment);
-  if (live) play(both, moment, tell, { loop: true });
+  return live ? play(both, moment, tell, { loop: true }) : undefined;
 }
