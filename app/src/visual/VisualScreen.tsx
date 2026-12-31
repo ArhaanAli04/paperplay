@@ -117,9 +117,18 @@ export function VisualScreen({ visual: given, back, close }: Props) {
   useEffect(() => {
     const [what, header] = [page.current, page.current?.querySelector("header")];
     if (!closes || !what || !header || !place.current) return undefined;
-    // A page that is higher than its window has to scroll
+    // A page that is higher than its window has to scroll, so there the finger moves the page
     const scrolls = () => document.documentElement.scrollHeight > window.innerHeight;
-    return pull({ what, from: [header, place.current], not: "a, button, dialog", stays: scrolls, look: pulled, closed: () => closing.current?.() });
+    const measure = () => what.toggleAttribute("data-scrolls", scrolls());
+    const sized = new ResizeObserver(measure);
+    sized.observe(what);
+    window.addEventListener("resize", measure);
+    const stop = pull({ what, from: [header, place.current], not: "a, button, dialog", stays: scrolls, look: pulled, closed: () => closing.current?.() });
+    return () => {
+      stop();
+      sized.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [closes, place]);
 
   useEffect(() => {

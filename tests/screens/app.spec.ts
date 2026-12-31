@@ -90,6 +90,18 @@ test("a visual closes when it's pulled down, and the start page is where it was"
   await expect(page.locator(".layer > *")).toHaveCount(0);
 });
 
+test("in a low window, a finger scrolls the visual instead of closing it", async ({ page }) => {
+  await page.goto("/watch/birds");
+  await expect(page.locator(PICTURES)).toHaveCount(2);
+  await expect(page.locator("main.visual")).not.toHaveAttribute("data-scrolls");
+  await page.setViewportSize({ width: 390, height: 440 });
+  await expect(page.locator("main.visual")).toHaveAttribute("data-scrolls");
+  expect(await page.locator(".panels").evaluate((panels) => getComputedStyle(panels).touchAction)).toBe("auto");
+  await drag(page, ".panels", 260);
+  await expect(page).toHaveURL(/birds$/);
+  await expect(page.locator(PICTURES)).toHaveCount(2);
+});
+
 test("the papers close when they're pulled down, and the visual goes on", async ({ page }) => {
   await page.goto("/watch/birds");
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();

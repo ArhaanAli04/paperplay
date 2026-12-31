@@ -96,7 +96,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | `deploy.yml` | Sends the app to Cloudflare and tests it there: `develop` to the preview address, `main` to the real one. From `develop`, it also asks Render for a new build of the agent server, if that changed | By itself, after green tests on `develop` or `main`, or by hand |
 | `try.yml` | The same screen tests for unfinished work, on six machines, and the container. It never fails, so nobody gets a mail: its log says “TRY: everything passed” or “TRY: something failed”. `.github/ask/try.txt` may hold words for Playwright, and is empty at the end of a day | A push to a branch `try/dayNN` |
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
-| `pictures.yml` | Takes a picture of every screen in both sizes, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand. With the word “design” in it, the designed screens are taken too |
+| `pictures.yml` | Takes a picture of every screen in both sizes, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand. With the word “design” in it, all designed screens are taken too, and with “next screens” only those in the newest look |
 | `trial.yml` | Tries out real AI models on the three known concepts and commits the results to `trial/runs/` | Change `.github/ask/trial.json` and push, or by hand. See `live-test.md` |
 
 **What a cloud session may do there, tried on Day 2.** `R` is `owner/paperplay`.
