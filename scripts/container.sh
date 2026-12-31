@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 # Starts the agent server's container with exactly what Render's free plan gives it, 512 MB of memory and a tenth of a
-# processor, and measures what it needs for a large PDF and six pictures.
+# processor. The server has to start, and then a large PDF and six pictures have to fit.
 # Use, after `docker build -t paperplay-agents -f agents/Dockerfile .`:  bash scripts/container.sh [a PDF of your own]
 set -euo pipefail
 pdf="${1:-}"
 name="paperplay-agents-test-$$"
-code=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
-hash=$(printf '%s' "$code" | sha256sum | cut -d' ' -f1)
+small=(--memory 512m --memory-swap 512m --cpus 0.1 --read-only --tmpfs /tmp:size=64m)
+
+docker run -d --name "$name" "${small[@]}" -p 127.0.0.1:10000:10000 paperplay-agents > /dev/null
+finish() {
+  status=$?
+  [ "$status" = 0 ] || docker logs --tail 40 "$name"
+  docker rm -f "$name" > /dev/null
+  exit "$status"
+}
+trap finish EXIT
+started=$SECONDS
+until [ "$(curl -fsS -m 10 http://127.0.0.1:10000/health 2> /dev/null)" = '{"status":"ok"}' ]; do
+  [ $((SECONDS - started)) -lt 120 ] || { echo "the server didn't start"; exit 1; }
+  sleep 1
+done
+echo "the server started in $((SECONDS - started)) seconds"
 
 if [ -z "$pdf" ]; then
   pdf="$(mktemp -d)/large.pdf"
@@ -14,17 +28,7 @@ if [ -z "$pdf" ]; then
 import runpy, sys
 sys.stdout.buffer.write(runpy.run_path("/make_pdf.py")["make"](20))' > "$pdf"
 fi
-
-docker run -d --name "$name" --memory 512m --memory-swap 512m --cpus 0.1 --read-only --tmpfs /tmp:size=64m \
-  -p 127.0.0.1:10000:10000 -e MEMORY_TEST_HASH="$hash" paperplay-agents > /dev/null
-finish() {
-  status=$?
-  if [ "$status" != 0 ]; then
-    docker inspect -f 'stopped for lack of memory: {{.State.OOMKilled}}' "$name"
-    docker logs --tail 40 "$name"
-  fi
-  docker rm -f "$name" > /dev/null
-  exit "$status"
-}
-trap finish EXIT
-bash scripts/measure.sh http://127.0.0.1:10000 "$code" "$pdf"
+# The container ends when it needs more than its limit, and then this fails too
+docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/memory.py:/test/memory.py:ro" \
+  -v "$PWD/tests/known-concepts/birds:/test/birds:ro" -v "$pdf:/test/large.pdf:ro" \
+  paperplay-agents python /test/memory.py /test/large.pdf /test/birds

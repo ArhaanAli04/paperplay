@@ -4,7 +4,6 @@
 !agents/uv.lock
 !agents/paperplay_agents/**
 !player/**
-!tests/known-concepts/birds/**
 **/__pycache__
 **/*.test.ts
 player/font/*.woff2

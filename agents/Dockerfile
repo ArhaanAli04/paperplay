@@ -18,8 +18,6 @@ WORKDIR /app/agents
 COPY --from=packages /app/agents/.venv .venv
 COPY player /app/player
 COPY agents/paperplay_agents paperplay_agents
-# Only for the memory test of Day 13
-COPY tests/known-concepts/birds /app/tests/known-concepts/birds
 ENV PATH="/app/agents/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=10000
 # Nothing in here may change the program: it belongs to root, and the server runs as nobody
 USER nobody

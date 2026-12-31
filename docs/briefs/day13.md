@@ -9,7 +9,7 @@ Date: 2026-12-30 · Phase 3: Player · Branch: `feature/day13-render`
 3. A test call that reads a 20 MB PDF, draws six pictures, and reports memory and time
 4. The settings file for Render. The server follows `develop` until Day 45
 
-The accounts aren't there yet, so everything that needs them stays open: the measurement on Render, and the call's removal after it.
+The accounts came a day later. Then the server was measured on Render itself, and the test call was removed.
 
 ## Current behavior
 
@@ -80,8 +80,6 @@ The peak has to be under 400 of the 512 MB. The server's pictures have to match 
 
 **Look at it:** `tests/server/`.
 
-**Still open, until the accounts are there:**
-1. Put the SHA-256 of a new one-time code into `render.yaml`, merge, and let Render build.
-2. Start `measure.yml` with the server's address and the code. The peak has to be under 400 MB.
-3. Write the numbers into `PLAN.md`.
-4. Remove `memory_test.py` and its test, its two lines in `main.py`, `MEMORY_TEST_HASH`, `measure.yml`, and the known concept in the Dockerfile. Then `container.sh` needs another question to ask, or only checks that the server starts.
+**On Render itself (Dec 31):** at most 239 MB of 512, for the same PDF and pictures: 132 for Python and 107 for Node. The container's own counter says 141 MB. The PDF took 2 seconds with its way there, and six pictures 15.
+
+**Removed again:** the test call, its one-time code and its workflow. `scripts/memory.py` measures the same inside the container, on every change, and the server has no address for it.
