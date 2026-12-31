@@ -125,7 +125,7 @@ test("a run that takes long can be stopped, and one that fails says so", async (
   await press(page, "Run it again").click();
   letGo?.();
   await expect(page.locator(".say").first()).toContainText("No internet to run it.");
-  await expect(page.locator(".say").first()).toContainText("Checks K.");
+  await expect(page.locator(".say").first()).toContainText("places checked");
 });
 
 test("a visual starts by itself, unless somebody wants less motion", async ({ page }) => {

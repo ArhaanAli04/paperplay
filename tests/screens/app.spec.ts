@@ -116,7 +116,7 @@ for (const [id, steps] of [["route", 10], ["next-word", 7], ["birds", 41]] as co
     const loaded: string[] = [];
     page.on("request", (request) => loaded.push(request.url()));
     await page.goto(`/watch/${id}`);
-    await expect(at(page)).toHaveText(`2 of ${steps}`, { timeout: 15_000 });
+    await expect(at(page)).toHaveText(new RegExp(`^[2-9] of ${steps}$`), { timeout: 15_000 });
     // The engine is large, so nobody has to load it who doesn't use it
     expect(loaded.filter((address) => /\.wasm|sandbox-/.test(address))).toEqual([]);
     await again(page).click();
@@ -162,6 +162,7 @@ test("without the internet, code runs again only where it ran before", async ({ 
   await context.setOffline(true);
   await again(page).click();
   await expect(page.locator(".say").first()).toContainText("No internet to run it.");
+  // The saved one goes on
   await expect(page.locator(".say").first()).toContainText("places checked");
   await context.setOffline(false);
   await again(page).click();

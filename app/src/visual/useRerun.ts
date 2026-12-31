@@ -100,7 +100,10 @@ export function useRerun(props: Props): { rerun: Rerun | undefined; press: () =>
     await carry?.toPicture(to ?? from);
     if (signal.aborted) return;
     stop();
-    if (to) latest.current.tell((player) => player.play());
+    // After a failure, the saved one goes on where it was
+    latest.current.tell((player) => {
+      if (to || player.step < player.film.steps) player.play();
+    });
   }, [stop]);
 
   const press = useCallback(() => {
