@@ -108,7 +108,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | Read the log of a failed job | Yes | The second and third command below |
 | Download a workflow's file (artifact) | No, refused | A workflow commits what a session has to see to the day's branch, as `pictures.yml` does |
 | Open a pull request | Yes | As in `ship.md` |
-| Merge a pull request | Yes | As in `ship.md` |
+| Merge a pull request | Yes | As in `ship.md`, squashed. The commit is in the name of the person whose GitHub access the session uses |
 | Delete a branch on GitHub | No, refused | Leave it there. GitHub deletes it after a merge if the owner switches that on |
 | Push a tag | No, refused | The release is on `main` all the same. The owner adds the tag, as in `release.md` |
 | Change branch protection or secrets | No, refused | The owner does it. The rules are in `.github/branch-protection.json` |
@@ -140,6 +140,7 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 **Git**
 
 - Work on a branch from `develop`, and merge through a pull request once every check is green. Never commit on or push to `develop` or `main`.
+- **Whose name:** a day reaches `develop` as one squashed commit in the owner's name, which GitHub makes. Nothing with Claude as its author or co-author may reach `develop` or `main`. Look at the commit after every merge, as `ship.md` says. Older commits stay as they are.
 - Never force-push, skip hooks, or skip, loosen or delete a test to get green.
 - **Commit messages:** one short line, `day NN - description`. No body, no `Co-Authored-By`, no credit to Claude or any other tool. The same goes for pull request texts. This is the owner's standing rule, and it wins over any default.
 

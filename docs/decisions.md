@@ -66,3 +66,4 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 15 | How many processes? | One for each approach, with a fresh box for each example. Never more than one Node process at a time on the whole server | `agents/paperplay_agents/nodes.py` |
 | 2026-12-31 | 15 | Who puts the record together? | We do. The code gives only its steps and its result, so it can't change what it was asked | `_checked` in `agents/paperplay_agents/sandbox.py` |
 | 2026-12-31 | 15 | Does the trial keep its own sandbox? | No, it uses this one | `trial/sandbox.ts` |
+| 2026-12-31 | 15 | Whose name do commits on `develop` have? | The owner's, and never Claude's (the owner's rule). A day is merged squashed, with an empty text, and the commit is looked at afterwards. Commits from before that stay | `.claude/commands/ship.md` |

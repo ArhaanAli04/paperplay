@@ -20,7 +20,7 @@ argument-hint: "<day number>"
    - `docs/decisions.md`: every choice that the plan didn't cover.
    - `CLAUDE.md`: a new command, convention or known issue.
    - `PLAN.md` or `TIMELINE.md`, if today changed something in them that isn't marked Decided. Add it to "Docs to refresh". Then change the Claude Doc and the project-files copy straight away if you can, and clear the list.
-8. **Save and merge.** Run `pre-commit.md`, then `ship.md commit`, then `ship.md merge`.
+8. **Save and merge.** Run `pre-commit.md`, then `ship.md commit`, then `ship.md merge`. The whole day becomes one commit in the owner's name, and `ship.md` has you look at it.
 9. **After the merge.** If the Verify line needs the live server, check it now, and add the result through a small `docs/dayNN-verify` branch with its own pull request.
 10. **Status.** Done, or one of these: Waiting for you (only a key, a look, a decision or an approval is missing), Waiting for requests (only a live test is left), In progress (Claude still has work to do).
 11. On a release day, go on with `release.md`. Then, at night, go back to "Go on or stop" in `run-night.md`. In work that the owner started, stop here unless they asked for more.

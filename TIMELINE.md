@@ -57,7 +57,7 @@ This part is for the Claude sessions that do the work. A session knows nothing f
 
 - **One main agent runs each day.** It splits the day into parts, uses subagents where they help, answers their questions, then checks and joins their work. It does small days alone.
 - **It answers from the plan.** If the plan doesn’t say, it writes the options and a recommendation in the day’s brief, takes the recommended one, and adds a line to `docs/decisions.md`, so that you can see it and change it.
-- **It merges a day into `develop`** once every test passes, then starts the next one.
+- **It merges a day into `develop`** once every test passes, then starts the next one. The day becomes one commit in the owner’s name, and Claude is never its author or co-author (the owner, Dec 31, 2026).
 - **It never decides three things alone:** spending money, changing something you decided, or releasing to `main`. Those wait for you, and the work goes on with whatever doesn’t depend on them.
 - **You start each build with a message,** such as “build tonight”. From then on it needs nothing from you. The aim is at least one day each time. While there’s room for another whole day, the next one starts straight away. In the morning you get one short message.
 
