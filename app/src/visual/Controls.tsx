@@ -8,8 +8,8 @@ interface Props {
   steps: number;
   tell: (what: (player: Player) => void) => void;
   pace: (speed: number) => void;
-  /** The line that shows how far it is. The player moves it, because the page changes only from step to step. */
-  line: RefObject<HTMLDivElement | null>;
+  /** What fills the line that shows how far it is. The player moves it, because the page changes only from step to step. */
+  line: RefObject<HTMLElement | null>;
   /** One more button, at the right. */
   children?: ReactNode;
 }
@@ -27,9 +27,10 @@ export function Controls({ now, steps, tell, pace, line, children }: Props) {
   const over = now.step === steps && !now.playing;
   return (
     <footer className="controls">
-      <div ref={line} className="line" style={{ "--steps": Math.max(1, steps - 1) } as object}>
-        <i className="way" />
-        <i className="here" />
+      <div className="line">
+        <i className="track">
+          <i ref={line} className="way" />
+        </i>
         <input
           type="range"
           aria-label="Step"
@@ -44,20 +45,24 @@ export function Controls({ now, steps, tell, pace, line, children }: Props) {
             });
           }}
         />
+        <span aria-hidden="true">{now.step}</span>
+        <span aria-hidden="true">{steps}</span>
       </div>
       <div className="keys">
-        <button type="button" className="speed" aria-label={`Speed ${written(speed)}`} onClick={faster}>
+        <button type="button" className="speed glass" aria-label={`Speed ${written(speed)}`} onClick={faster}>
           {written(speed)}
         </button>
-        <button type="button" className="sign" aria-label="One step back" aria-keyshortcuts="ArrowLeft" aria-disabled={now.step === 1} onClick={() => tell((player) => player.back())}>
-          <Icon of="before" />
-        </button>
-        <button type="button" className="play" aria-label={now.playing ? "Pause" : over ? "Play again" : "Play"} aria-keyshortcuts="Space" onClick={() => tell(toggle)}>
-          <Icon of={now.playing ? "pause" : over ? "again" : "play"} />
-        </button>
-        <button type="button" className="sign" aria-label="One step forward" aria-keyshortcuts="ArrowRight" aria-disabled={now.step === steps} onClick={() => tell((player) => player.forward())}>
-          <Icon of="next" />
-        </button>
+        <div className="trio glass">
+          <button type="button" className="sign" aria-label="One step back" aria-keyshortcuts="ArrowLeft" aria-disabled={now.step === 1} onClick={() => tell((player) => player.back())}>
+            <Icon of="before" />
+          </button>
+          <button type="button" className="play" aria-label={now.playing ? "Pause" : over ? "Play again" : "Play"} aria-keyshortcuts="Space" onClick={() => tell(toggle)}>
+            <Icon of={now.playing ? "pause" : over ? "again" : "play"} />
+          </button>
+          <button type="button" className="sign" aria-label="One step forward" aria-keyshortcuts="ArrowRight" aria-disabled={now.step === steps} onClick={() => tell((player) => player.forward())}>
+            <Icon of="next" />
+          </button>
+        </div>
         {children}
       </div>
       <output className="unseen">

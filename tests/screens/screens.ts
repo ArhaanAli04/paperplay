@@ -6,7 +6,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: "home",
     open: async (page) => {
       await page.goto("/");
-      await page.locator(".stage > *").waitFor();
+      await page.locator(".card.on .art > *").waitFor();
       await page.evaluate(() => document.fonts.ready);
     },
   },
@@ -19,15 +19,33 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   },
   {
-    // In the middle of one visual turning into the next
-    name: "home-dust",
+    // Further down, where the small name has taken the place of the large one
+    name: "home-down",
+    open: async (page) => {
+      await page.goto("/");
+      await page.locator(".card svg").first().waitFor();
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.waitForTimeout(700);
+    },
+  },
+  {
+    // A card on its way to become the visual
+    name: "home-opens",
     open: async (page) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto("/");
-      await page.locator(".stage svg").waitFor();
-      await page.waitForTimeout(1500);
-      await page.locator("li a").nth(2).focus();
-      await page.waitForTimeout(650);
+      await page.locator(".card svg").first().waitFor();
+      await page.waitForTimeout(900);
+      await page.locator(".card").first().click();
+      await page.waitForTimeout(80);
+    },
+  },
+  {
+    name: "missing",
+    open: async (page) => {
+      await page.goto("/watch/nothing");
+      await page.getByRole("alert").waitFor();
+      await page.evaluate(() => document.fonts.ready);
     },
   },
   {

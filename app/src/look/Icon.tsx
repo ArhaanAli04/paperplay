@@ -1,19 +1,27 @@
-/** The signs of the app, drawn on a field of 24 by 24. The full ones are for play and pause. */
+/**
+ * The signs of the app, drawn on a field of 24 by 24, with round ends. We draw them ourselves, because Apple's own signs are
+ * only for apps on its devices.
+ */
 const SIGNS = {
-  play: "M8 4.6v14.8a.6.6 0 0 0 .92.5l11.4-7.4a.6.6 0 0 0 0-1L8.92 4.1a.6.6 0 0 0-.92.5z",
-  pause: "M7 4.5h2.2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM14.8 4.5H17a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2.2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z",
-  again: "M5 12a7 7 0 1 0 2.3-5.2M5 4.5v4h4",
-  back: "M19.5 12H5M11 6l-6 6 6 6",
-  before: "M15.5 5.5 9 12l6.5 6.5M6 6v12",
-  next: "M8.5 5.5 15 12l-6.5 6.5M18 6v12",
-  paper: "M6 3.5h8l4.5 4.5v12.5H6zM13.8 3.5v4.7h4.7M9.5 12.5H15M9.5 16H15",
+  back: "M14.6 5.2 7.9 12l6.7 6.8",
+  shut: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  out: "M7.5 16.5l9-9M9 7.5h7.5V15",
+  again: "M5.2 12.6a6.9 6.9 0 1 0 2.2-5.3M8.7 3.3 7.2 7.5l4.3 1.2",
+  code: "m8 7-5 5 5 5M16 7l5 5-5 5M13.6 5l-3.2 14",
+  paper: "M7.6 3.2h5.9l5.3 5.3v9.7a2.6 2.6 0 0 1-2.6 2.6H7.6A2.6 2.6 0 0 1 5 18.2V5.8a2.6 2.6 0 0 1 2.6-2.6zM13.3 3.5v3.4a1.9 1.9 0 0 0 1.9 1.9h3.3",
+};
+const FULL = {
+  play: "M7 4.9v14.2c0 1.1 1.2 1.8 2.2 1.2l11.5-7.1a1.4 1.4 0 0 0 0-2.4L9.2 3.7C8.2 3.1 7 3.8 7 4.9z",
+  pause: "M7.1 4h1.7a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 8.8 20H7.1a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 7.1 4zM15.2 4h1.7a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-1.7a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 15.2 4z",
+  before: "M19 6v12c0 1-1.1 1.6-1.9 1L8.9 13a1.2 1.2 0 0 1 0-2l8.2-6c.8-.6 1.9 0 1.9 1zM5.85 4.8A1.25 1.25 0 0 1 7.1 6.05v11.9a1.25 1.25 0 0 1-2.5 0V6.05A1.25 1.25 0 0 1 5.85 4.8z",
+  next: "M5 6v12c0 1 1.1 1.6 1.9 1l8.2-6a1.2 1.2 0 0 0 0-2L6.9 5C6.1 4.4 5 5 5 6zM18.15 4.8A1.25 1.25 0 0 1 19.4 6.05v11.9a1.25 1.25 0 0 1-2.5 0V6.05a1.25 1.25 0 0 1 1.25-1.25z",
 };
 
-export function Icon({ of }: { of: keyof typeof SIGNS }) {
-  const full = of === "play" || of === "pause";
+export function Icon({ of }: { of: keyof typeof SIGNS | keyof typeof FULL }) {
+  const full = of in FULL;
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={full ? "icon full" : "icon"}>
-      <path d={SIGNS[of]} />
+      <path d={{ ...SIGNS, ...FULL }[of]} />
     </svg>
   );
 }

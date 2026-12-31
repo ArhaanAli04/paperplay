@@ -42,7 +42,7 @@ createRoot(root).render(
     <VisualScreen
       visual={visual}
       back={
-        <a href="/" className="sign" aria-label="All visuals">
+        <a href="/" className="sign glass" aria-label="All visuals">
           <Icon of="back" />
         </a>
       }

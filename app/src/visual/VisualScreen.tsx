@@ -1,11 +1,13 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Approach, DrawingPlan, Paper, StepRecord, Visual } from "../../../player/formats/types.ts";
+import type { Approach, DrawingPlan, StepRecord, Visual } from "../../../player/formats/types.ts";
 import { amount, arrange, linesAbout, sentence } from "../../../player/layout/arrange.ts";
 import { cutOf } from "../../../player/layout/cut.ts";
 import type { SizeName } from "../../../player/layout/sizes.ts";
-import { arrive, fly } from "../look/fly.ts";
+import { arrive } from "../look/fly.ts";
 import { Icon } from "../look/Icon.tsx";
+import { pull } from "../look/pull.ts";
 import { Controls, toggle } from "./Controls.tsx";
+import { Papers } from "./Papers.tsx";
 import { useMedia } from "./useMedia.ts";
 import { usePlayer } from "./usePlayer.ts";
 import { type Rerun, SENTENCES, useRerun } from "./useRerun.ts";
@@ -16,8 +18,8 @@ export type Shows = Pick<Visual, "concept" | "plan" | "papers"> & { approaches: 
 
 /** From here on, there's room for the laptop's layout. */
 export const WIDE = "(min-width: 1000px)";
-/** Milliseconds before a visual starts by itself, with and without a picture that flies in. */
-const [FLIES, WAITS] = [1100, 700];
+/** Milliseconds before a visual starts by itself, with and without a card that it comes from. */
+const [OPENS, WAITS] = [1000, 700];
 
 /** The largest size that fits. A visual that's too much for the laptop's rooms may still fit in those of a phone. */
 function fitting({ plan, approaches }: Shows, wide: boolean) {
@@ -44,19 +46,32 @@ function wordsAt(ratio: number, count: number, wide: boolean): "side" | "top" | 
 
 const vars = (values: Record<`--${string}`, number>): CSSProperties => Object.fromEntries(Object.entries(values));
 
-/** "back" is the way to the page before. An app on the Home Screen has no back button of its own. */
-export function VisualScreen({ visual: given, back }: { visual: Shows; back?: ReactNode }) {
+/** Pulled down, the whole visual gets smaller, and its corners get round: it becomes its card again. */
+const pulled = (down: number): Record<string, string> => ({
+  transform: down === 0 ? "none" : `translateY(${Math.max(-12, down * 0.42)}px) scale(${1 - Math.min(0.16, Math.max(0, down) / 2200)})`,
+  clipPath: `inset(0px 0px 0px 0px round ${Math.min(40, Math.max(0, down) * 0.8)}px)`,
+  backgroundColor: `color-mix(in srgb, #1b1f22 ${Math.min(100, Math.max(0, down))}%, #0b0d0e)`,
+});
+
+interface Props {
+  visual: Shows;
+  /** The way to the page before. An app on the Home Screen has no back button of its own. */
+  back?: ReactNode;
+  /** The same way, for whoever pulls the visual down. */
+  close?: () => void;
+}
+
+export function VisualScreen({ visual: given, back, close }: Props) {
   const [records, setRecords] = useState<StepRecord[]>();
   const visual = useMemo(() => (records ? withRecords(given, records) : given), [given, records]);
   const wide = useMedia(WIDE);
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const films = useMemo(() => fitting(visual, wide), [visual, wide]);
+  const page = useRef<HTMLElement>(null);
   const line = useRef<HTMLDivElement>(null);
   const moved = useCallback((share: number) => {
-    const [way, here] = line.current?.children ?? [];
-    // Only transforms, so the page isn't laid out again for every picture
-    if (way instanceof HTMLElement) way.style.transform = `scaleX(${share})`;
-    if (here instanceof HTMLElement) here.style.transform = `translateX(${share * 100}%)`;
+    // Only a transform, so the page isn't laid out again for every picture
+    line.current?.style.setProperty("transform", `scaleX(${share})`);
   }, []);
   const { place, now, tell, pace } = usePlayer(films, still, moved);
   const touched = useRef(false);
@@ -84,16 +99,28 @@ export function VisualScreen({ visual: given, back }: { visual: Shows; back?: Re
   );
 
   useEffect(() => {
-    const from = arrive();
+    if (!page.current) return undefined;
+    const opens = arrive(page.current, [...page.current.querySelectorAll<HTMLElement>(".pic")]);
     if (still) return undefined;
-    const rooms = [...(place.current?.querySelectorAll<HTMLElement>(".pic") ?? [])];
-    if (from) for (const [i, room] of rooms.entries()) fly(room, from, i * 70);
     // It starts by itself, unless somebody was faster
     const wait = setTimeout(() => {
       if (!touched.current) tell((player) => player.play());
-    }, from ? FLIES : WAITS);
+    }, opens ? OPENS : WAITS);
     return () => clearTimeout(wait);
-  }, [place, still, tell]);
+  }, [still, tell]);
+
+  const closing = useRef(close);
+  useEffect(() => {
+    closing.current = close;
+  });
+  const closes = close !== undefined;
+  useEffect(() => {
+    const [what, header] = [page.current, page.current?.querySelector("header")];
+    if (!closes || !what || !header || !place.current) return undefined;
+    // A page that is higher than its window has to scroll
+    const scrolls = () => document.documentElement.scrollHeight > window.innerHeight;
+    return pull({ what, from: [header, place.current], not: "a, button", stays: scrolls, look: pulled, closed: () => closing.current?.() });
+  }, [closes, place]);
 
   useEffect(() => {
     // Whoever goes from button to button with Tab presses the button with the space bar. After a click, it plays
@@ -125,7 +152,17 @@ export function VisualScreen({ visual: given, back }: { visual: Shows; back?: Re
     <header>
       {back}
       <h1>{visual.concept}</h1>
-      {films && papers.length > 0 && <Papers papers={papers} />}
+      {films && papers.length > 0 && (
+        <Papers
+          papers={papers}
+          opened={() => {
+            // Behind glass, nothing moves: that would cost the phone work, and nobody can see it well
+            const played = now.playing;
+            if (played) told((player) => player.pause());
+            return () => played && told((player) => player.play());
+          }}
+        />
+      )}
     </header>
   );
   if (!films) {
@@ -146,7 +183,7 @@ export function VisualScreen({ visual: given, back }: { visual: Shows; back?: Re
   const over = now.step === arranged.steps && !rerun;
   const runs = approaches.length > 0 && jobs.length === approaches.length;
   return (
-    <main className={`visual n${approaches.length} ${words}${over ? " over" : ""}`}>
+    <main ref={page} className={`visual n${approaches.length} ${words}${over ? " over" : ""}`}>
       {header}
       <p className="question">{problem}</p>
       <div ref={place} className="panels">
@@ -160,13 +197,21 @@ export function VisualScreen({ visual: given, back }: { visual: Shows; back?: Re
         {runs && (
           <button
             type="button"
-            className="ring"
+            className="run glass"
+            aria-label={rerun?.long ? "Stop" : "Run it again"}
             onClick={() => {
               touched.current = true;
               press();
             }}
           >
-            {rerun?.long ? "Stop" : "Run it again"}
+            <Icon of={rerun?.long ? "shut" : "code"} />
+            {rerun?.long ? (
+              "Stop"
+            ) : (
+              <span>
+                Run<i> it again</i>
+              </span>
+            )}
           </button>
         )}
       </Controls>
@@ -228,49 +273,4 @@ function Panel({ name, plan, record, step, runs, rerun, recorded }: Shown) {
 function splitAt(text: string): [number: string, unit: string] {
   const gap = text.indexOf(" ");
   return gap < 0 ? [text, ""] : [text.slice(0, gap), text.slice(gap + 1)];
-}
-
-interface Source {
-  name: string;
-  line: string;
-  paper: Paper;
-}
-
-/** The papers, one tap away. The year is the largest, because that's what differs most. */
-function Papers({ papers }: { papers: Source[] }) {
-  const sheet = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = sheet.current;
-    // A tap beside the sheet closes it too, as Escape does
-    const tapped = (event: MouseEvent) => event.target === dialog && dialog?.close();
-    dialog?.addEventListener("click", tapped);
-    return () => dialog?.removeEventListener("click", tapped);
-  }, []);
-  return (
-    <>
-      <button type="button" className="sign papers" aria-label="Papers" title="Papers" onClick={() => sheet.current?.showModal()}>
-        <Icon of="paper" />
-      </button>
-      <dialog ref={sheet} className="sheet" aria-label="Papers">
-        <form method="dialog">
-          <button type="submit" className="shut" aria-label="Close" />
-          <ol>
-            {papers.map(({ name, line, paper }) => (
-              <li key={name}>
-                <strong>{paper.year}</strong>
-                <div>
-                  <h2>{name}</h2>
-                  <p>{line}</p>
-                  <a href={paper.link} target="_blank" rel="noopener noreferrer">
-                    {paper.title}
-                  </a>
-                  <small>{paper.authors}</small>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </form>
-      </dialog>
-    </>
-  );
 }
