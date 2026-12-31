@@ -74,6 +74,7 @@ Backend only. Nobody sees any of this until Day 24.
 - All 15 planted mistakes of Day 3 are caught, each with 100 random examples, and also with three other sets of them
 - 4 more mistakes in cache clearing are caught
 - The nine known methods pass with 1,000 random examples each, and so do the six written by hand for the trial
+- In the container with a tenth of a processor, a minute is enough for 1,000 examples of A* and of the best cache clearing, and for 242 of the birds with three rules, the slowest of all
 - The known counts 9, 10 and 7 tell the three ways of cache clearing apart
 - 16 kinds of broken tests are noticed, and none is blamed on the method
 
