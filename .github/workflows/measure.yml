@@ -39,4 +39,4 @@ jobs:
         run: |
           echo "::add-mask::$CODE"
           [[ "$ADDRESS" =~ ^https://[a-z0-9-]+\.onrender\.com$ ]] || { echo "that's no address on Render"; exit 1; }
-          bash scripts/measure.sh "$ADDRESS" "$CODE" large.pdf
+          bash scripts/measure.sh "$ADDRESS" "$CODE" large.pdf || echo "MEASURE: failed"

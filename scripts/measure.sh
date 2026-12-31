@@ -16,6 +16,8 @@ echo "answered after $((SECONDS - started)) seconds"
 ask() { curl -sS -m 900 -o "$folder/$2.json" -w '%{http_code}' -X POST -H "code: $1" -T "$pdf" "$address/memory-test"; }
 [ "$(ask wrong wrong)" = 404 ] || { echo "a wrong code was accepted"; exit 1; }
 status=$(ask "$code" answer)
+# Render may still be building the version that knows this code
+while [ "$status" = 404 ] && [ $((SECONDS - started)) -lt 900 ]; do sleep 30; status=$(ask "$code" answer); done
 [ "$status" = 200 ] || { echo "the test call answered $status"; exit 1; }
 cat "$folder/answer.json"; echo
 [ "$(ask "$code" again)" = 404 ] || { echo "the code worked twice"; exit 1; }
