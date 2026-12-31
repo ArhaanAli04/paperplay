@@ -71,7 +71,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Save the pictures again after a change that is meant, then look at the difference | `npx vitest run player/draw -u` | Day 9 |
 | Look at every part and play every concept in a browser | `npm run gallery`. `/visual.html?concept=route&count=2` is the real screen | Day 10 |
 | Write every picture of a film, 30 a second, for a video | `node tests/draw/film.ts <concept> <folder>` | Day 11 |
-| Start the agent server's container with Render's limits, measure its memory, and try the sandbox in it | `docker build -t paperplay-agents -f agents/Dockerfile .`, then `bash scripts/container.sh` | Day 13 |
+| Start the agent server's container with Render's limits, measure its memory, and try the sandbox and the Checker's tools in it | `docker build -t paperplay-agents -f agents/Dockerfile .`, then `bash scripts/container.sh` | Day 13 |
 | Save the server's pictures again after a change that is meant, then look at them | in `agents/`: `uv run python -m tests.server_pictures` | Day 13 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |

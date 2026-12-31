@@ -9,10 +9,13 @@ What comes back is untrusted until plain code has checked it.
 | `box.ts` | Runs one method on one example: the limits, what the code can use, and the plain sentence if something is wrong. It knows no server and no browser |
 | `browser/run.ts` | The only way in for a browser. It loads the engine, starts the worker, watches it, and checks each record |
 | `browser/worker.ts` | The worker around the box in a browser. `build.ts` says how it's built, as one file |
+| `tests.ts` | Tests one method on one example: makes the example, runs the method, and lets the rules and the slow way of a `TestSheet` look at it. The method and the test never share a box |
 | `bad-code.json` | 31 kinds of bad code, and the reason that each has to get. Python, Node and both browsers are tested with it |
 | `server/child.ts` | The process around it on the server. It reads one job from its input, and writes one line for each example |
+| `server/tests.ts` | The same process for the Checker's tests |
+| `server/engine.ts` | What both have in common: the engine, the clock, and how they speak |
 
-**On the server,** `agents/paperplay_agents/sandbox.py` is the only way in. It starts the process without keys, with `--permission`, and ends it if it doesn't answer. Then it checks each record. Never start `child.ts` in another way outside of `trial/`.
+**On the server,** `agents/paperplay_agents/sandbox.py` is the only way in. It starts the process without keys, with `--permission`, and ends it if it doesn't answer. Then it checks each record. Never start `child.ts` or `tests.ts` in another way outside of `trial/`.
 
 **In a browser,** `runHere()` is the only way in. The worker's file gets a rule of its own from `app/public/_headers`: it can load and send nothing.
 

@@ -77,3 +77,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 16c | Which card plays on a phone? | The one at the height that the page has been scrolled to: the first at its top, the last at its end | `looked` in `app/src/public/ListPage.tsx` |
 | 2026-12-31 | 16c | What stays visible while a page opens or closes? | A copy of the page that was left, in a layer that nobody can press | `app/src/look/fly.ts` |
 | 2026-12-31 | 16c | Can a mouse pull a visual down? | No, only a finger or a pen. A mouse has the back button, and marks words when it's pulled | `app/src/look/pull.ts` |
+| 2027-01-01 | 17 | What does a test look like? | One form for all concepts, with limits, worked examples, rules, a slow way and one script. A rule says only what it expected and what it got | `TestSheet` in `player/formats/definitions.json` |
+| 2027-01-01 | 17 | Where does the test's code run? | In the sandbox, in the same process as the method, and never in the same box | `sandbox/tests.ts` |
+| 2027-01-01 | 17 | Who's at fault? | Plain code decides. A test that breaks its own limits, contradicts itself or complains about nothing is broken, and the Builder hears nothing of it | `agents/paperplay_agents/checks.py` |
+| 2027-01-01 | 17 | How many random examples? | 1,000 on GitHub. On the server until a minute is over, and at least 100 | `ON_GITHUB` and `ON_THE_SERVER` in `agents/paperplay_agents/checks.py` |
+| 2027-01-01 | 17 | What does a Builder get to read? | At most three complaints, each with the smallest example that shows it | `Complaint` in `agents/paperplay_agents/checks.py` |

@@ -7,7 +7,8 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `formats.py` | Checks step records, drawing plans and visuals, with the rules of `player/formats/` |
 | `pictures.py` | Draws any steps as pictures, without a browser |
 | `sandbox.py` | Runs AI-written code. Nothing else on the server may |
-| `nodes.py` | Starts the small Node programs for both, one at a time and without keys |
+| `checks.py` | Tests an approach's code with a `TestSheet`, decides whether the code or the test is wrong, and writes the complaints for the Builder |
+| `nodes.py` | Starts the small Node programs for all of them, one at a time and without keys |
 
 `Dockerfile` packs it with Node, the player and the sandbox. `render.yaml` at the top of the repository has the settings for Render.
 
