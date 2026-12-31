@@ -105,7 +105,7 @@ test("without the internet, the app opens, and so does every visual that was ope
   await expect(page.locator(PICTURES)).toHaveCount(2);
 });
 
-const RAN = "Ran on this device.";
+const RAN = /Ran here in \d+\sms\./;
 const again = (page: Page) => page.getByRole("button", { name: "Run it again" });
 
 for (const [id, steps] of [["route", 10], ["next-word", 7], ["birds", 41]] as const) {
@@ -121,9 +121,11 @@ for (const [id, steps] of [["route", 10], ["next-word", 7], ["birds", 41]] as co
     expect(loaded.filter((address) => /\.wasm|sandbox-/.test(address))).toEqual([]);
     await again(page).click();
     const words = page.locator(".say");
-    await expect(words.first()).toContainText("milliseconds");
+    await expect(words.first()).toContainText("steps recorded");
     await expect(words.first()).toContainText(RAN, { timeout: 15_000 });
-    for (const said of await words.all()) expect(Number(await said.locator("strong").textContent())).toBeGreaterThan(0);
+    // As many steps as the longest of them has
+    const recorded = await words.locator("strong").allTextContents();
+    expect(Math.max(...recorded.map(Number))).toBe(steps);
     // Then it plays from the start
     await expect(at(page)).toHaveText(/^[12] of /);
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();

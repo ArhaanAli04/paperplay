@@ -8,13 +8,20 @@ import { Carry, type Scene } from "./carry.ts";
 export interface Rerun {
   state: "runs" | "ran" | "failed";
   sentence: string;
-  /** Milliseconds, for each approach. */
-  took: number[];
+  /**
+   * How many steps each approach has recorded. Not how long each took: on such a small example, that says more about the
+   * device than about the method, and the first one always looks slower.
+   */
+  recorded: number[];
   /** It takes so long that somebody may want to stop it. */
   long: boolean;
 }
 
-export const SENTENCES = { runs: "Runs on this device.", ran: "Ran on this device.", failed: "It couldn’t run here.", offline: "No internet to run it." };
+/** "ran" with the longest time that's likely, so that there's room for it. */
+export const SENTENCES = { runs: "Runs on this device.", ran: "Ran here in 1000\u00A0ms.", failed: "It couldn’t run here.", offline: "No internet to run it." };
+
+/** The time is for all approaches together. */
+const ranIn = (took: number) => SENTENCES.ran.replace("1000", String(Math.max(1, Math.round(took))));
 
 /** Milliseconds that the code is seen at least, that the result stays, and until the button offers to stop it. */
 const [SEEN, STAYS, LONG] = [1100, 1300, 1500];
@@ -69,7 +76,7 @@ export function useRerun(props: Props): { rerun: Rerun | undefined; press: () =>
     const rooms = [...(place.current?.querySelectorAll<HTMLElement>(".pic") ?? [])];
     const carry = still || !canvas.current ? undefined : new Carry(canvas.current, rooms);
     running.current = { control, carry };
-    const say = (state: Rerun["state"], more: Partial<Rerun> = {}) => setRerun({ state, sentence: SENTENCES[state], took: [], long: false, ...more });
+    const say = (state: Rerun["state"], more: Partial<Rerun> = {}) => setRerun({ state, sentence: SENTENCES[state], recorded: [], long: false, ...more });
     const codes = jobs.map(({ code }) => code);
 
     tell((player) => player.pause());
@@ -86,7 +93,7 @@ export function useRerun(props: Props): { rerun: Rerun | undefined; press: () =>
     const records = good.map(({ record }) => record);
     const to = good.length === jobs.length ? latest.current.first(records) : undefined;
     if (to) {
-      say("ran", { took: good.map(({ took }) => took) });
+      say("ran", { sentence: ranIn(good.reduce((sum, { took }) => sum + took, 0)), recorded: records.map(({ steps }) => steps.length) });
       carry?.found(codes);
     } else say("failed", ran.some((one) => !one.ok && one.why === "offline") ? { sentence: SENTENCES.offline } : {});
     await wait(to ? STAYS : 2 * STAYS, signal);

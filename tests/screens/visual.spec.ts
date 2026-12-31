@@ -99,7 +99,7 @@ test("while the code runs, nothing lies on anything, and the pictures stay where
     await press(page, "Pause").click();
     const before = await rooms();
     await press(page, "Run it again").click();
-    for (const words of ["Runs on this device.", "Ran on this device."]) {
+    for (const words of ["Runs on this device.", "Ran here in"]) {
       await expect(page.locator(".say").first()).toContainText(words, { timeout: 15_000 });
       expect(await wrongs(page), `${count} of ${concept}: ${words}`).toEqual([]);
       expect(await rooms(), `${count} of ${concept}: ${words}`).toEqual(before);

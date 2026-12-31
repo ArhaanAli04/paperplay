@@ -53,7 +53,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1500);
       await page.getByRole("button", { name: "Run it again" }).click();
-      await page.getByText(`${words} on this device.`).first().waitFor();
+      await page.getByText(words === "Runs" ? "Runs on this device." : "Ran here in").first().waitFor();
       await page.waitForTimeout(words === "Ran" ? 600 : 850);
     },
   })),
