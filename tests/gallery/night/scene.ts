@@ -61,6 +61,8 @@ export interface Paint {
   margin?: number;
   /** Show exactly this, so that a picture stays where it is when its example changes. */
   box?: View;
+  /** Arranged for a room beside the other approaches, so that its letters are larger for its size. */
+  among?: boolean;
 }
 
 export const paint = (name: ThemeName, room: string, more: Partial<Theme> = {}): Theme => ({ ...THEMES[name], ...more, room, page: room });
@@ -68,14 +70,14 @@ export const paint = (name: ThemeName, room: string, more: Partial<Theme> = {}):
 /** Lines lie below what they join. */
 const order = (shape: Shape) => (shape.type === "line" ? (shape.colour === "result" ? 1 : 0) : 2);
 
-export function figure(visual: Visual, which: number, size: SizeName, { theme, light = 0, margin = 14, box: fixed }: Paint): Figure {
+export function figure(visual: Visual, which: number, size: SizeName, { theme, light = 0, margin = 14, box: fixed, among = false }: Paint): Figure {
   const own = visual.shown[which] ?? visual.shown[0];
   if (!own) throw new Error("This visual has no approach.");
-  const arranged = arrange(visual.plan, [own], size);
+  const arranged = arrange(visual.plan, among ? visual.shown : [own], size);
   if (!arranged.ok) throw new Error(arranged.problems.join(" "));
-  const film = filmOf(arranged);
+  const film = { ...filmOf(arranged), steps: own.record.steps.length };
   const panelAt = (moment: number): Panel => {
-    const [panel] = film.at(moment).panels;
+    const panel = film.at(moment).panels[among ? which : 0];
     if (!panel) throw new Error("There is no picture.");
     return panel;
   };
@@ -121,7 +123,7 @@ function glow(shape: Shape, theme: Theme, stroke: number, strength: number): El[
   const ink = theme.parts[shape.colour];
   if (shape.type === "line") return [3, 6, 10].map((wide) => el("path", { d: `M${shape.x1} ${shape.y1} L${shape.x2} ${shape.y2}`, stroke: ink, "stroke-width": stroke * wide, "stroke-linecap": "round", opacity: strength / wide, fill: "none" }));
   if (shape.type === "dot" || shape.type === "pointer") return [el("circle", { cx: shape.x, cy: shape.y, r: shape.r * 6, fill: `url(#light-${shape.colour})`, opacity: strength })];
-  return [el("rect", { x: shape.x - 5, y: shape.y - 5, width: shape.width + 10, height: shape.height + 10, rx: 7, fill: ink, opacity: strength / 6 })];
+  return [el("rect", { x: shape.x - 5, y: shape.y - 5, width: shape.width + 10, height: shape.height + 10, rx: 5, fill: ink, opacity: (strength / 9) * (shape.fade ?? 1) * (shape.along ?? 1) })];
 }
 
 function around(panels: Panel[], margin: number): View {

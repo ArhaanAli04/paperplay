@@ -39,7 +39,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   })),
   // Every screen in the look "Night", on the Design day. The numbers are its place in the list and the second.
-  ...([["login", 0, 3.1], ["first", 1, 5], ["home", 2, 9], ["typing", 3, 2], ["finder", 4, 4.6], ["decider", 4, 10.6], ["check", 5, 2], ["builders", 6, 4.8], ["checker", 6, 10.3], ["artist", 6, 15.6], ["reviewer", 6, 20.4], ["two", 7, 5], ["two-found", 7, 12], ["three", 8, 6], ["four", 9, 6], ["one", 10, 3], ["example", 11, 2], ["cannot", 12, 4]] as const).map(([name, screen, at]) => ({
+  ...([["login", 0, 3.1], ["first", 1, 5], ["home", 2, 9], ["typing", 3, 2], ["finder", 4, 4.6], ["decider", 4, 10.6], ["check", 5, 2], ["builders", 6, 4.8], ["checker", 6, 10.3], ["artist", 6, 15.6], ["reviewer", 6, 20.4], ["reviewer-laptop", 6, 22], ["birds", 1, 12.5], ["sorting", 1, 19.5], ["two", 7, 5], ["two-found", 7, 12], ["three", 8, 6], ["four", 9, 6], ["one", 10, 3], ["example", 11, 2], ["cannot", 12, 4]] as const).map(([name, screen, at]) => ({
     name: `night-${name}`,
     open: async (page: Page) => {
       page.on("pageerror", (error) => {
@@ -48,7 +48,19 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.goto(`http://127.0.0.1:4174/night.html?screen=${screen}&at=${at}`);
       await page.locator("#app main").waitFor();
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(400);
+    },
+  })),
+  // The same in a low window, such as a page inside another app
+  ...([["home", 2, 9], ["finder", 4, 4.6], ["check", 5, 2], ["two", 7, 5], ["four", 9, 6], ["papers", 8, 6]] as const).map(([name, screen, at]) => ({
+    name: `night-low-${name}`,
+    open: async (page: Page) => {
+      await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 664 } : { width: 1280, height: 620 });
+      await page.goto(`http://127.0.0.1:4174/night.html?screen=${screen}&at=${at}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (name === "papers") await page.getByRole("button", { name: "Papers" }).click();
+      await page.waitForTimeout(400);
     },
   })),
   {

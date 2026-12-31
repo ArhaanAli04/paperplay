@@ -71,7 +71,7 @@ const dock = (ghost = "Type a concept") => `<form class="dock"><button type="but
 const DREAMS: [string, string][] = [["how maps find a way", "route"], ["why birds fly as one", "birds"], ["how a list gets sorted", "sorting"], ["who leads the group", "leader"]];
 
 export const first: Build = (app) => {
-  app.tone("found", 50, 34);
+  app.tone("found", app.wide ? 70 : 50, app.wide ? 46 : 34);
   app.root.append(html(`<main class="first"><div class="stage"></div><div class="ask"><p>Type any idea. Watch how it works.</p><h1 aria-label="For example"><span></span><i class="caret"></i></h1></div>${dock()}</main>`));
   const stage = new Stage(app, part(app.root, ".stage"));
   const words = part(app.root, "h1 span");
@@ -211,7 +211,7 @@ export const typing: Build = (app) => {
 export const cannot: Build = (app) => {
   app.tone("off");
   app.root.append(html(`<main class="cannot"><header><button type="button" class="icon back" aria-label="Back">${BACK}</button><b>Imposter syndrome</b></header><div class="floor"></div>
-    <div class="foot"><h1>Nothing to run</h1><p>The papers describe a feeling, not steps.</p><button type="button" class="near"><span>Close to it</span><b>How a belief changes</b>${GO}</button></div></main>`));
+    <div class="foot"><h1>Can’t draw this</h1><p>The papers describe a feeling, not steps.</p><button type="button" class="near"><span>Close to it</span><b>How a belief changes</b>${GO}</button></div></main>`));
   const floor = part(app.root, ".floor");
   if (app.stands) app.form(loose(whole()), { during: 0 });
   let falls = false;

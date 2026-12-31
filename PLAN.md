@@ -736,6 +736,9 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 30 | No daily post material | An entry for posts after every build day | It isn’t needed |
 | Dec 31 | Every screen has to look really modern and classy, on phone and laptop, and give a wow feeling. It’s a rule in the timeline, for every day with a screen | Screens that work but look basic | Basic screens aren’t enough for the owner |
 | Dec 31 | A design day right after Day 14: three clearly different looks as pictures, and you choose one or mix them. Later screens match it | Going on with the plain look | Changing the look after ten more screens takes much longer |
+| Dec 31 | The look is Night: a dark stage on which the method is the only light. It’s orange while the method works, and blue once it has found something | Two other looks: a white page like a paper, and one side white, the other black | The owner liked Night best |
+| Dec 31 | The letters are Archivo: bold, wide and white for names, and huge, heavy and narrow for numbers | The thin letters that Night had at first | The owner liked them in one of the other looks and asked for them in Night |
+| Dec 31 | Every screen is designed in Night first, as a page to tap through. The app follows once the owner has said yes to those screens | Putting the look on the screens that exist | A new coat of paint on plain screens isn’t enough |
 
 **Also looked at and not chosen**
 

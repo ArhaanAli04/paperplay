@@ -24,27 +24,37 @@ export const loose = (room: Rect, stir: () => { much: number; x: number; y: numb
 
 /** The words of an element, made of dust. */
 export function letters(element: Element, ink: Ink = INK.white, glow = 0): Formation {
-  const places: { x: number; y: number }[] = [];
+  const words: { word: string; at: DOMRect }[] = [];
   const range = document.createRange();
   const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const style = getComputedStyle(element);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-    for (const found of (node.textContent ?? "").matchAll(/\S+/g)) {
+    for (const found of (node.textContent ?? "").matchAll(/[^\s\u200b]+/g)) {
       range.setStart(node, found.index);
       range.setEnd(node, found.index + found[0].length);
-      for (const { x, y } of inside(found[0], range.getBoundingClientRect(), style)) places.push({ x, y });
+      words.push({ word: found[0], at: range.getBoundingClientRect() });
     }
   }
+  const inks = words.map(({ word, at }) => ({ at, full: inked(word, at, style) }));
+  // As close together as there are grains for
+  let gap = 2.5;
+  let places: { x: number; y: number }[] = [];
+  do {
+    gap += 0.5;
+    places = [];
+    for (const { at, full } of inks) for (let y = gap / 2; y < at.height; y += gap) for (let x = gap / 2; x < at.width; x += gap) if (full(x, y)) places.push({ x: at.x + x, y: at.y + y });
+  } while (places.length > GRAINS);
   const mixed = places.map((place, i) => ({ place, by: chance(i + 1) })).toSorted((a, b) => a.by - b.by);
   return (i) => {
-    const { x, y } = mixed[i % Math.max(1, mixed.length)]?.place ?? { x: 0, y: 0 };
-    return { x, y, w: 3.4, h: 3.4, ink, a: mixed.length > 0 ? 1 : 0, glow: i % 14 === 0 ? glow : 0 };
+    const place = mixed[i % Math.max(1, mixed.length)]?.place ?? { x: 0, y: 0 };
+    return { ...place, w: gap * 0.62, h: gap * 0.62, ink, a: i < mixed.length ? 1 : 0, glow: i % 14 === 0 ? glow : 0 };
   };
 }
-function inside(word: string, { x, y, width, height }: DOMRect, style: CSSStyleDeclaration): { x: number; y: number }[] {
+/** Tells whether a word has ink at a place. */
+function inked(word: string, { width, height }: DOMRect, style: CSSStyleDeclaration): (x: number, y: number) => boolean {
   const canvas = document.createElement("canvas");
   const pen = canvas.getContext("2d", { willReadFrequently: true });
-  if (!pen || width < 1) return [];
+  if (!pen || width < 1) return () => false;
   canvas.width = Math.ceil(width);
   canvas.height = Math.ceil(height);
   pen.font = `${style.fontWeight} ${style.fontSize} "Archivo Variable"`;
@@ -53,10 +63,7 @@ function inside(word: string, { x, y, width, height }: DOMRect, style: CSSStyleD
   pen.scale(width / Math.max(1, pen.measureText(word).width), 1);
   pen.fillText(word, 0, height / 2 + 1);
   const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
-  const gap = Math.max(3, height / 13);
-  const found: { x: number; y: number }[] = [];
-  for (let down = gap / 2; down < height; down += gap) for (let right = gap / 2; right < width; right += gap) if ((data[(Math.floor(down) * canvas.width + Math.floor(right)) * 4 + 3] ?? 0) > 120) found.push({ x: x + right, y: y + down });
-  return found;
+  return (x, y) => (data[(Math.floor(y) * canvas.width + Math.floor(x)) * 4 + 3] ?? 0) > 120;
 }
 
 // ---------------------------------------------------------------- the papers
@@ -213,9 +220,9 @@ export function parts(shapes: Shape[], box: View, room: (time: number) => Rect, 
 export const fallen = (room: Rect): Formation => {
   const ground = room.y + room.height;
   return (i, time) => {
-    const wide = (chance(i) + chance(i + 40) + chance(i + 80)) / 3;
+    const wide = i % 4 === 0 ? chance(i) : (chance(i) + chance(i + 40)) / 2;
     const x = room.x + wide * room.width;
-    const high = Math.max(0, 1 - Math.abs(wide - 0.5) * 3.2) * room.height * 0.2;
+    const high = Math.exp(-(((wide - 0.46) * 4.6) ** 2)) * Math.min(66, room.height * 0.13) * (0.8 + 0.2 * Math.sin(wide * 31));
     const lands = ground - chance(i + 200) * high;
     const t = Math.max(0, time - chance(i + 60) * 0.9);
     const from = room.y + chance(i + 500) * room.height * 0.5;

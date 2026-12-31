@@ -17,7 +17,7 @@ export const watch: Build = (app, go): Screen => {
   const size = app.wide && count < 3 ? "laptop" : "phone";
   let view: View | undefined;
   const all = (): Figure[] => {
-    const made = visual.shown.map((_, i) => drawn(visual, i, { size, margin: isRoute ? 20 : 12, ...(view ? { box: view } : {}) }));
+    const made = visual.shown.map((_, i) => drawn(visual, i, { size, margin: app.wide ? 20 : 10, among: !app.wide || count > 2, ...(view ? { box: view } : {}) }));
     if (isRoute) view ??= made[0]?.box;
     return made;
   };
@@ -43,11 +43,12 @@ export const watch: Build = (app, go): Screen => {
       const section = sections[i];
       if (!section) return;
       figure.show(moment);
-      const { amount, sentence } = figure.said(Math.floor(moment + 0.001));
+      const { amount, sentence } = figure.said(Math.ceil(moment - 0.2));
       const [number = "", ...words] = amount.split(" ");
       const strong = part(section, "strong");
       if (strong.textContent !== number) {
         strong.textContent = number;
+        strong.style.setProperty("--long", String(Math.max(2, number.replace(".", "").length)));
         if (main.classList.contains("yours") && !app.calm) strong.animate([{ transform: "scale(1.08)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
       }
       write(part(section, "p span"), words.join(" "));

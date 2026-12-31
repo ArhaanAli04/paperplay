@@ -41,7 +41,7 @@ export class App {
     return matchMedia("(min-width: 1000px)").matches;
   }
   get calm(): boolean {
-    return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return !this.stands && matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   get stands(): boolean {
     return this.still !== undefined;
@@ -77,7 +77,7 @@ export class App {
 
   /** Sends the dust into another form. People who asked for less motion see it change at once. */
   form(form: Formation, move: Move = {}): void {
-    this.dust.to(this.calm ? (i) => form(i, 60) : form, this.now, this.calm ? { ...move, during: 0 } : move);
+    this.dust.to(form, this.now, this.calm ? { ...move, during: 0 } : move);
   }
   sleep(): void {
     this.asleep = true;

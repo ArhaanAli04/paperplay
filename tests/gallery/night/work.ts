@@ -36,7 +36,7 @@ function laid(room: Rect, wide: boolean): Rect[] {
 export const working: Build = (app, go) => {
   const [start, ids] = go.to === "working" ? [go.from, go.ids] : [0, []];
   app.root.append(html(`<main class="working"><header><button type="button" class="icon back" aria-label="Stop">${CLOSE}</button><b>Shortest route</b></header><div class="stage"></div>
-    <section aria-live="polite"><h1></h1><p class="count"><strong></strong><span></span></p><em></em></section>
+    <section aria-live="polite"><h1></h1><p class="count"><strong>0</strong><span></span></p><em></em></section>
     <footer><ol class="six"></ol><p>You can close this. It goes on without you.</p></footer></main>`));
   const place = part(app.root, ".stage");
   const room = () => rect(place);
@@ -67,7 +67,19 @@ export const working: Build = (app, go) => {
   };
   const agents: Agent[] = [
     { name: "Finder", seconds: 7, unit: "papers read", count: upTo(READ, 0.7, 5.4), says: [[0, "Looks for every way to do it."], [1.7, `Found ${WAYS[0]?.name}, 1959.`], [2.9, "Found A*, 1968."], [4, "Found From both ends, 1971."], [6, "Found five ways to do it."]], begin: () => app.form(reading(pad(room(), 14), 7), { during: 1.1, spread: 0.5, swing: 0.6 }) },
-    { name: "Decider", seconds: 4.6, unit: "that differ most", count: (time) => (time < 1.6 ? 5 : 2), says: [[0, "Lays them side by side."], [1.6, "Both can run on the same town."]], begin: () => app.form(sheets(() => laid(room(), app.wide), (which, time) => (which < 2 ? 1 : 1 - smooth((time - 1.6) / 0.5))), { during: 1, spread: 0.3 }) },
+    { name: "Decider", seconds: 5, unit: "that differ most", count: (time) => (time < 1.6 ? 5 : 2), says: [[0, "Lays them side by side."], [1.6, "Both can run on the same town."]], begin: () => {
+        app.form(sheets(() => laid(room(), app.wide), (which, time) => (which < 2 ? 1 : 1 - smooth((time - 1.6) / 0.5))), { during: 1, spread: 0.3 });
+        app.dust.over = (pen, time) => {
+          pen.textAlign = "center";
+          pen.font = `700 ${app.wide ? 17 : 12.5}px "Archivo Variable"`;
+          laid(room(), app.wide).forEach(({ x, y, width, height }, i) => {
+            pen.globalAlpha = smooth((time - 0.9) / 0.4) * (i < 2 ? 1 : 1 - 0.55 * smooth((time - 1.6) / 0.5));
+            pen.fillStyle = `rgb(${INK.white.join(" ")})`;
+            pen.fillText(WAYS[i]?.name ?? "", x + width / 2, y + height + (app.wide ? 30 : 21));
+          });
+          pen.globalAlpha = 1;
+        };
+      } },
     { name: "Builders", seconds: 7, unit: "lines of code", count: upTo(lines, 0.7, 5.6), says: [[0, "Write each way as real code."], [3.4, "Every step gets recorded."]], begin: () => app.form(writing(pad(room(), app.wide ? 40 : 8), codes.map((code) => code.tokens), 7), { during: 0.9, spread: 0.5 }) },
     { name: "Checker", seconds: 6.4, unit: "tests passed", count: (time) => tested(time, 6.4), says: [[0, "Runs the code on small towns."], [2.9, `${second} took a longer way once. Back to its Builder.`], [4.1, "Fixed. Goes on."], [5.7, "Every test passes."]], begin: () => app.form(testing(pad(room(), 10), 6.4), { during: 0.9, spread: 0.5 }) },
     { name: "Artist", seconds: 4.4, unit: "parts placed", count: upTo(solid + (last.shapes(1).length - solid), 0.5, 3), says: [[0, "Every dot is a place."], [1.8, "Every line is a road."]], begin: () => app.form(parts(shapes, last.box, room, { ink: () => "waiting" }), { during: 0.8, spread: 2.6, order: (i) => (i < solid ? (i / solid) * 0.35 : 0.35 + ((i - solid) / 500) * 0.65), swing: 0.5 }) },
@@ -151,13 +163,14 @@ export const check: Build = (app, go) => {
   app.tone("low", app.wide ? 70 : 50, 30);
   app.root.append(html(`<main class="check"><header><button type="button" class="icon back" aria-label="Stop">${CLOSE}</button><b>Shortest route</b></header>
     <ul>${WAYS.map(({ id, name, line, paper }) => `<li><button type="button" class="pick" data-id="${id}" aria-pressed="${picked.has(id)}"><i class="sheet"></i><span class="text"><b>${name}</b><span>${line}</span><small>${paper.authors}, ${paper.year}</small></span><u>${ADD}${PICKED}</u></button></li>`).join("")}</ul>
-    <div class="foot"><p>All of them get the same town, with 14 places.</p><button type="button" class="solid"></button></div></main>`));
+    <div class="foot"><p class="big"><strong></strong><span>of ${WAYS.length} ways</span></p><p>All of them get the same town, with 14 places.</p><button type="button" class="solid"></button></div></main>`));
   const buttons = [...app.root.querySelectorAll<HTMLButtonElement>(".pick")];
   const places = buttons.map((button) => part(button, ".sheet"));
   const main = partOf(app.root, ".solid", HTMLButtonElement);
   const lit: number[] = WAYS.map(({ id }) => (picked.has(id) ? 1 : 0));
   const tell = () => {
     main.disabled = picked.size === 0;
+    write(part(app.root, ".big strong"), String(picked.size));
     main.innerHTML = `<span>${picked.size === 0 ? "Pick one" : picked.size === 1 ? "Show this one" : `Compare ${["", "", "two", "three", "four"][picked.size]}`}</span>${GO}`;
     for (const button of buttons) {
       const on = picked.has(button.dataset["id"] ?? "");

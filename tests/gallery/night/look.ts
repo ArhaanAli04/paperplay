@@ -5,8 +5,8 @@ import type { SizeName } from "../../../player/layout/sizes.ts";
 
 const theme = paint("dark", "#0b0d0e", { ink: "#f3f5f1", soft: "#98a19d", parts: { waiting: "#69746f", active: "#ff8f52", seen: "#c79a45", result: "#9db8ff", rejected: "#69746f" } });
 
-export const drawn = (visual: Visual, which: number, { margin = 22, size = "phone", box }: { margin?: number; size?: SizeName; box?: View } = {}): Figure =>
-  figure(visual, which, size, { theme, light: 0.9, margin, ...(box ? { box } : {}) });
+export const drawn = (visual: Visual, which: number, { margin = 22, size = "phone", box, among = false }: { margin?: number; size?: SizeName; box?: View; among?: boolean } = {}): Figure =>
+  figure(visual, which, size, { theme, light: 0.9, margin, among, ...(box ? { box } : {}) });
 
 export interface Saved {
   id: string;
