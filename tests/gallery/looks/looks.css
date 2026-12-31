@@ -215,7 +215,7 @@ em { font-style: normal; }
 .halves .black { background: #000; color: #fff; }
 .halves h1, .halves h2, .halves label { font-weight: 800; font-stretch: 125%; letter-spacing: -0.045em; line-height: 0.92; }
 .halves.home { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
-.halves form { grid-column: 1 / 3; position: relative; display: grid; grid-template-columns: 1fr 48px 52px; align-items: end; min-height: 262px; padding: 16px 16px 14px 18px; background: #fff; }
+.halves form { grid-column: 1 / 3; position: relative; display: grid; grid-template-columns: 1fr 48px 52px; align-items: end; min-height: 292px; padding: 58px 16px 14px 18px; background: #fff; }
 .halves form b { position: absolute; left: 18px; top: 16px; font-size: 17px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.03em; }
 .halves label { grid-column: 1 / 4; font-size: 65px; }
 .halves form button { height: 52px; }
@@ -232,8 +232,8 @@ em { font-style: normal; }
 
 .halves.watch { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: 100dvh; overflow: hidden; }
 .halves.watch section { position: relative; min-height: 0; overflow: hidden; }
-.halves.watch section > div { position: absolute; inset: 52px 4px 66px 26%; }
-.halves.watch section.black > div { inset: 44px 4px 58px 26%; }
+.halves.watch section > div { position: absolute; inset: 50px 4px 84px 26%; }
+.halves.watch section.black > div { inset: 44px 4px 68px 26%; }
 .halves.watch section svg { width: 100%; height: 100%; }
 .halves.watch h1 { position: absolute; left: 62px; top: 17px; background: none; color: #000; font-size: 23px; line-height: 1.1; letter-spacing: -0.035em; }
 .halves .back { position: absolute; left: 12px; top: 8px; width: 44px; height: 44px; }
@@ -243,16 +243,16 @@ em { font-style: normal; }
 .halves.watch strong { position: absolute; left: 13px; font-weight: 800; font-stretch: 62%; font-size: 168px; line-height: 0.72; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .halves.watch .white strong { bottom: 44px; }
 .halves.watch .black strong { bottom: 26px; }
-.halves.watch section p { position: absolute; left: 112px; bottom: 26px; font-size: 18px; font-weight: 600; }
-.halves.watch section span { display: none; }
-.halves.watch .white p { bottom: 42px; }
+.halves.watch section p { position: absolute; left: 104px; bottom: 24px; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.halves.watch section span { display: block; margin-bottom: 1px; font-size: 14px; font-weight: 500; opacity: 0.68; }
+.halves.watch .white p { bottom: 41px; }
 .halves .time { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: linear-gradient(#0000 50%, #000 50%); }
 .halves .time i { position: absolute; inset: 0 auto 0 0; width: calc(var(--done, 0) * 100%); background: #e8420a; }
 .halves .time button { position: absolute; left: calc(var(--done, 0) * (100% - 64px)); top: -29px; width: 64px; height: 64px; border-radius: 50%; background: #e8420a; color: #fff; }
 
 @media (min-width: 1000px) {
   .halves.home { grid-template: 50dvh 50dvh / repeat(4, 1fr); }
-  .halves form { min-height: 0; padding: 24px 24px 22px 28px; grid-template-columns: 1fr 60px 64px; }
+  .halves form { min-height: 0; padding: 60px 24px 22px 28px; grid-template-columns: 1fr 60px 64px; }
   .halves form b { left: 28px; top: 24px; font-size: 21px; }
   .halves label { grid-column: 1; font-size: 100px; line-height: 0.84; }
   .halves form button { height: 64px; }
@@ -275,8 +275,9 @@ em { font-style: normal; }
   .halves.watch .black strong { left: auto; right: 30px; bottom: 34px; }
   .halves.watch .white h2 { left: 28px; bottom: auto; top: 112px; font-size: 30px; }
   .halves.watch .black h2 { left: auto; right: 28px; bottom: auto; top: 112px; font-size: 30px; }
-  .halves.watch section p, .halves.watch .white p { bottom: 28px; left: auto; right: 76px; font-size: 24px; }
-  .halves.watch .black p { right: auto; left: 76px; }
+  .halves.watch section p, .halves.watch .white p { bottom: 28px; left: auto; right: 76px; font-size: 24px; text-align: right; }
+  .halves.watch section span { font-size: 18px; }
+  .halves.watch .black p { right: auto; left: 76px; text-align: left; }
   .halves .time { left: 50%; right: auto; top: 108px; bottom: 0; width: 6px; height: auto; margin: 0 0 0 -3px; background: none; }
   .halves .time i { inset: 0 0 auto; width: auto; height: calc(var(--done, 0) * 100%); }
   .halves .time button { left: -33px; top: calc(var(--done, 0) * (100% - 72px)); width: 72px; height: 72px; }

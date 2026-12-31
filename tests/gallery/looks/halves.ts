@@ -30,9 +30,9 @@ export function home(root: HTMLElement, wide: boolean): (() => void) | undefined
   return calm() ? undefined : play(pair, 5, () => undefined, { loop: true, slow: 1.4 });
 }
 
-export function watch(root: HTMLElement, wide: boolean, moment: number, live: boolean): (() => void) | undefined {
+export function watch(root: HTMLElement, moment: number, live: boolean): (() => void) | undefined {
   const visual = VISUALS.route;
-  const both = [0, 1].map((i) => figure(visual, i, wide ? "laptop" : "phone", { theme: side(i), margin: 12 }));
+  const both = [0, 1].map((i) => figure(visual, i, "phone", { theme: side(i), margin: 12 }));
   root.append(html(`
     <main class="halves watch">
       ${both.map((_, i) => `<section class="${i ? "black" : "white"}"><h2></h2><div></div><strong></strong><p><span></span><em></em></p></section>`).join("")}

@@ -26,7 +26,7 @@ function show(root: HTMLElement, look: Look, watches: boolean, moment: number, l
   const [wide, dark] = [matchMedia("(min-width: 1000px)").matches, isDark()];
   top.classList.toggle("day", look === "night" && !dark);
   if (look === "night") stop = watches ? night.watch(root, !dark, moment, live) : night.home(root, !dark);
-  else if (look === "halves") stop = watches ? halves.watch(root, wide, moment, live) : halves.home(root, wide);
+  else if (look === "halves") stop = watches ? halves.watch(root, moment, live) : halves.home(root, wide);
   else stop = watches ? figures.watch(root, wide, dark, moment, live) : figures.home(root, dark);
 }
 
