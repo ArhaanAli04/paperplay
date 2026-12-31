@@ -41,6 +41,18 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   },
   {
+    // Between a phone and a laptop, nothing of the start page is left at the sides
+    name: "watch-between",
+    open: async (page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.setViewportSize({ width: 820, height: 900 });
+      await page.goto("/");
+      await page.locator(".card svg").first().waitFor();
+      await page.locator(".card").first().click();
+      await page.waitForTimeout(1500);
+    },
+  },
+  {
     name: "missing",
     open: async (page) => {
       await page.goto("/watch/nothing");

@@ -10,6 +10,8 @@
   min-height: 100dvh;
   overflow-x: clip;
   background: var(--night);
+  /* A page that's narrower than its window has the same ground at its sides, over the copy of the start page */
+  box-shadow: 0 0 0 100vmax var(--night);
   transform-origin: 50% 40%;
 }
 
