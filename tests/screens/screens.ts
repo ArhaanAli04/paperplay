@@ -19,6 +19,31 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   },
   {
+    // In the middle of one visual turning into the next
+    name: "home-dust",
+    open: async (page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/");
+      await page.locator(".stage svg").waitFor();
+      await page.waitForTimeout(1500);
+      await page.locator("li a").nth(2).focus();
+      await page.waitForTimeout(650);
+    },
+  },
+  {
+    name: "watch-found",
+    open: async (page) => {
+      await page.goto("/watch/next-word");
+      await page.locator(".pic > *").first().waitFor();
+      const slider = page.getByRole("slider", { name: "Step" });
+      await slider.fill((await slider.getAttribute("max")) ?? "1");
+      await slider.blur();
+      await page.evaluate(() => document.fonts.ready);
+      // The light turns from orange to blue
+      await page.waitForTimeout(1000);
+    },
+  },
+  {
     name: "needs-login",
     open: async (page) => {
       await page.goto("/mine");
