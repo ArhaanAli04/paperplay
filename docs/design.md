@@ -21,7 +21,7 @@ The look is called Night. The owner chose it on Dec 31, 2026, and said yes to ev
 | Other words | Archivo, usual width, 13 to 20 pixels |
 | Words inside a picture | Inter, because the server and the layouts know how wide each letter is |
 | Main button | One on a page: white, black letters, corners of 16 pixels. "Play" is the only round one |
-| Other buttons | A sign without a frame, in a field of at least 44 by 44 pixels, with a name for people who can't see it |
+| Other buttons | A sign without a frame, in a field of at least 44 by 44 pixels, with a name for people who can't see it. If it needs words, they stand in a thin frame, class `ring` |
 | Frames, shadows, cards | None. Space and size do that work. Only the sheet with the papers has a ground of its own, `#171b1c` |
 | Text | As little as possible. If a picture or a number can say it, no sentence does. No text explains the screen itself |
 | Place | On the phone, whatever you press is at the bottom, near your thumb. On the laptop, the picture gets the room, and the words stand at its side or under it |
@@ -48,7 +48,7 @@ The look is called Night. The owner chose it on Dec 31, 2026, and said yes to ev
 | --- | --- |
 | Colours, letters, buttons | `app/src/look/look.css` |
 | Signs | `app/src/look/Icon.tsx` |
-| The dust, and how it becomes a picture | `app/src/look/dust.ts`, `app/src/look/formations.ts` |
+| The dust, and how it becomes a picture | `app/src/look/dust.ts`, `app/src/look/formations.ts`, and `app/src/visual/carry.ts` for the way into the code and back |
 | A picture that flies to its place | `app/src/look/fly.ts` |
 | The colours of a picture, and its light | `player/draw/theme.ts`, `player/draw/light.ts` |
 | Start, and messages | `app/src/home/stage.ts`, `app/src/public/ListPage.tsx`, `app/src/pages.css` |
