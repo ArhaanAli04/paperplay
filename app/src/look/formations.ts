@@ -59,9 +59,10 @@ const [WIDEST, MOST] = [48, 26];
 /** Real code, seen from so far away that only its shape is left. A light runs down the lines until it's "done". */
 export function code(text: string, room: Box, done: boolean): Formation {
   const all = text.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("//"));
-  const lines = all.slice(0, Math.min(MOST, Math.max(8, Math.floor(room.height / 9))));
+  const lines = all.slice(0, Math.min(MOST, Math.max(8, Math.floor(room.height / 10))));
   const words = lines.flatMap((line, at) => [...line.matchAll(/[\w.]+|[^\w\s]+/g)].flatMap((found) => (found.index < WIDEST ? [{ at, from: found.index, to: Math.min(WIDEST, found.index + found[0].length), known: WORDS.test(found[0]) }] : [])));
-  const high = Math.min(17, room.height / lines.length);
+  // With some air above and below, so that the code of two approaches never looks like one
+  const high = Math.min(17, (room.height * 0.86) / lines.length);
   const letter = Math.min(room.width / WIDEST, high * 0.55);
   const left = room.x + (room.width - letter * Math.max(...words.map(({ to }) => to))) / 2;
   const top = room.y + (room.height - high * lines.length) / 2;
