@@ -39,7 +39,7 @@ jobs:
         run: |
           if [ -z "$HOOK" ]; then echo "::notice::RENDER_DEPLOY_HOOK_URL isn't there yet, so nothing was sent to Render"; exit 0; fi
           # Compared with develop before this merge
-          if [ "$BY_HAND" != true ] && git diff --quiet HEAD^ HEAD -- agents player render.yaml .dockerignore tests/known-concepts/birds; then
+          if [ "$BY_HAND" != true ] && git diff --quiet HEAD^ HEAD -- agents player render.yaml .dockerignore; then
             echo "the server didn't change"; exit 0
           fi
           status=$(curl -sS -m 60 -o /dev/null -w '%{http_code}' -X POST "$HOOK" 2> /dev/null) || true
