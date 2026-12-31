@@ -161,6 +161,11 @@ header .papers { grid-area: 1 / 3; justify-self: end; }
   .n3 .say em { display: none; }
 }
 
+@media (max-width: 385px) {
+  .run svg { display: none; }
+  .run { padding: 0 17px; }
+}
+
 /* ---------------------------------------------------------------- the papers, as a sheet that floats a little inside the edge */
 .half { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; }
 .half::backdrop { background: none; }
