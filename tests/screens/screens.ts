@@ -241,7 +241,7 @@ export const looks: typeof screens = [
     await page.reload();
     await page.getByRole("button", { name: "Type a concept" }).click();
     await page.clock.runFor(37_500);
-    await page.getByRole("button", { name: "Again" }).or(page.getByRole("button", { name: "Pause" })).waitFor();
+    await page.locator(".watch .play").waitFor();
     await page.clock.runFor(4000);
     await page.getByRole("button", { name: "Now", exact: true }).click();
     await page.clock.runFor(1200);
