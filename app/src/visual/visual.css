@@ -438,6 +438,7 @@
   backdrop-filter: blur(34px) saturate(180%);
   box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 20px 60px rgb(0 0 0 / 0.5);
   touch-action: pan-x pinch-zoom;
+  outline: 0;
 }
 
 /* The bar that says that it can be pulled */

@@ -1,4 +1,4 @@
-/** Pictures that turn into the code behind them, and back. It's the dust that carries them, as on the start page. */
+/** Pictures that turn into the code behind them, and back. It's the dust that carries them. */
 import type { Box, Shape } from "../../../player/layout/shapes.ts";
 import { Dust, type Formation, GRAINS, type Move, smooth } from "../look/dust.ts";
 import { placeOf } from "../look/fly.ts";

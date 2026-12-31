@@ -23,6 +23,8 @@ export function Papers({ papers, opened }: { papers: Source[]; opened: () => () 
   const open = () => {
     if (!sheet.current || dialog.current?.open) return;
     dialog.current?.showModal();
+    // Not its first button, which would get a ring that nobody asked for
+    sheet.current.focus();
     after.current = opened();
     if (lessMotion()) return;
     sheet.current.animate([away(), { transform: "none", opacity: 1 }], { duration: COMES, easing: SOFT });
@@ -80,7 +82,7 @@ export function Papers({ papers, opened }: { papers: Source[]; opened: () => () 
       </button>
       <dialog ref={dialog} className="papers-dialog" aria-label="Papers">
         <div ref={veil} className="veil" />
-        <div ref={sheet} className="sheet">
+        <div ref={sheet} className="sheet" tabIndex={-1}>
           <header>
             <b>Papers</b>
             <button type="button" className="sign shut" aria-label="Close" onClick={close}>
