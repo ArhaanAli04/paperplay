@@ -4,7 +4,7 @@
 
 You type a concept, such as "shortest route", or upload a research paper. PaperPlay finds the papers, picks up to four approaches, and plays them side by side on the same example. So you can watch the difference instead of reading about it.
 
-> **Status:** in the making. There's no app to try yet. [docs/progress.md](docs/progress.md) shows how far it is.
+> **Status:** in the making. The player and the first screens work, and the agents come next. [docs/progress.md](docs/progress.md) shows how far it is.
 
 ## How it will work
 
