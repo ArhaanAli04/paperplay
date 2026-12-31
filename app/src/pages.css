@@ -24,6 +24,7 @@
 
 :is(.home, .page) > header:has(h1:first-child) {
   grid-template-columns: 0 1fr;
+  column-gap: 0;
   padding-left: var(--edge);
 }
 
