@@ -52,6 +52,35 @@ jobs:
             echo "::warning::This try found something that doesn't work yet. The log says what."
           fi
 
+  code:
+    # The tests without a browser, on the versions that the server and GitHub use. A cloud session may have older ones
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          enable-cache: true
+          cache-dependency-glob: agents/uv.lock
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Try the code
+        run: |
+          if npx vitest run && cd agents && uv sync --locked && uv run --no-sync pytest; then
+            echo "TRY: everything passed"
+          else
+            echo "TRY: something failed"
+            echo "::warning::This try found something that doesn't work yet. The log says what."
+          fi
+
   container:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

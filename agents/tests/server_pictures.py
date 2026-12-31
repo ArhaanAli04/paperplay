@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from paperplay_agents.pictures import ROOT, Wanted, pictures
+from paperplay_agents.nodes import ROOT
+from paperplay_agents.pictures import Wanted, pictures
 
 FOLDER = ROOT / "tests" / "server"
 # As sharp as the two devices of the browser tests

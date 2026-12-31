@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
-    "quickjs-emscripten": "^0.32.0"
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

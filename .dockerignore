@@ -4,6 +4,10 @@
 !agents/uv.lock
 !agents/paperplay_agents/**
 !player/**
+!sandbox/**
+!package.json
+!package-lock.json
+!*/package.json
 **/__pycache__
 **/*.test.ts
 player/font/*.woff2
