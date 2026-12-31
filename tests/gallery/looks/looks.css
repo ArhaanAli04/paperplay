@@ -206,6 +206,51 @@ em { font-style: normal; }
   .night footer { padding: 16px 48px 34px; gap: 28px; }
 }
 
+/* ------------------------------------------------ Night, with the letters of Two sides */
+.wide .night { font-family: "Archivo Variable", system-ui, sans-serif; }
+.wide .night svg text { font-family: "Archivo Variable", system-ui, sans-serif; }
+.wide .night :is(h1, label, header b, nav b, section b) { font-stretch: 125%; }
+.wide .night :is(header b, nav b, section b) { font-weight: 700; letter-spacing: -0.025em; }
+.wide .night h1 { font-weight: 750; letter-spacing: -0.045em; line-height: 0.92; }
+.wide .night.home h1 { font-size: 45px; }
+.wide .night label { font-size: 23px; font-weight: 600; letter-spacing: -0.035em; }
+.wide .night nav b { font-size: 14px; }
+.wide .night.watch h1 { font-size: 22px; }
+.wide .night.watch strong { font-size: 128px; font-weight: 750; font-stretch: 62%; line-height: 0.76; letter-spacing: -0.035em; margin: 6px 0 8px -3px; }
+.wide .night.watch section em { font-weight: 600; }
+
+/* ------------------------------------------------ Night, with the letters of Figure. Thin strokes get lost on black, so it's a little heavier than there */
+.book .night { font-family: "Source Serif 4 Variable", Georgia, serif; font-size: 17px; }
+.book .night svg text { font-family: Inter, system-ui, sans-serif; }
+.book .night :is(header b, nav b, section b) { font-weight: 560; letter-spacing: -0.012em; }
+.book .night header b { font-size: 20px; }
+.book .night h1 { font-weight: 400; letter-spacing: -0.035em; line-height: 0.94; }
+.book .night.home h1 { font-size: 56px; }
+.book .night label { font-size: 29px; font-weight: 380; letter-spacing: -0.025em; }
+.book .night nav b { font-size: 17px; }
+.book .night.watch h1 { font-size: 32px; }
+.book .night.watch section b { font-size: 20px; }
+.book .night.watch strong { font-size: 100px; font-weight: 340; line-height: 0.84; font-variant-numeric: lining-nums tabular-nums; }
+.book .night.watch section span { font-size: 16px; }
+.book .night.watch section em { font-size: 18px; }
+
+@media (min-width: 1000px) {
+  .wide .night.home h1 { font-size: 80px; line-height: 0.9; }
+  .wide .night label { font-size: 31px; }
+  .wide .night nav b { font-size: 15px; }
+  .wide .night.watch h1 { font-size: 34px; }
+  .wide .night.watch strong { font-size: 264px; margin: 10px 0 14px -8px; }
+  .wide .night.watch section b { font-size: 21px; }
+  .book .night.home h1 { font-size: 116px; line-height: 0.84; }
+  .book .night label { font-size: 40px; }
+  .book .night nav b { font-size: 18px; }
+  .book .night.watch h1 { font-size: 46px; }
+  .book .night.watch strong { font-size: 204px; }
+  .book .night.watch section b { font-size: 25px; }
+  .book .night.watch section span { font-size: 19px; }
+  .book .night.watch section em { font-size: 22px; }
+}
+
 /* ================================================ 3. Two sides */
 .halves {
   color: #000;

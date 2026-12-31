@@ -17,6 +17,10 @@ const isLook = (name: string | null | undefined): name is Look => name === "figu
 const asked = wanted.get("look");
 const isDark = () => (top.dataset["theme"] ? top.dataset["theme"] === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
 
+/** Night with the letters of one of the other two looks:  &letters=wide or &letters=book */
+const letters = wanted.get("letters");
+if (letters === "wide" || letters === "book") top.classList.add(letters);
+
 let stop: (() => void) | undefined;
 
 function show(root: HTMLElement, look: Look, watches: boolean, moment: number, live: boolean): void {

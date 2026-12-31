@@ -47,6 +47,14 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await browser.evaluate(() => document.fonts.ready);
     },
   }))),
+  ...["wide", "book"].flatMap((letters) => [["home", 1], ["watch", 5], ["watch", 10]].map(([page, at]) => ({
+    name: `look-night-${letters}-${page}-${at}`,
+    open: async (browser: Page) => {
+      await browser.goto(`http://127.0.0.1:4174/looks.html?look=night&letters=${letters}&page=${page}&at=${at}`);
+      await browser.locator("main svg [data-part]").first().waitFor();
+      await browser.evaluate(() => document.fonts.ready);
+    },
+  }))),
   ...["Figure", "Night", "Two sides"].map((look) => ({
     name: `look-try-${look.toLowerCase().replace(" ", "-")}`,
     open: async (page: Page) => {
