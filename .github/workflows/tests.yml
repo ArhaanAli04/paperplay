@@ -53,11 +53,13 @@ jobs:
           version: 0.11.32
           enable-cache: true
           cache-dependency-glob: agents/uv.lock
-      # The server's pictures come from the player, which runs in Node and needs no packages
+      # The server's pictures come from the player, which needs no packages. The sandbox needs its engine
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - run: npm ci --workspace sandbox --include-workspace-root=false --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: .
       - run: uv sync --locked
       - run: uv run --no-sync ruff check ..
       - run: uv run --no-sync ruff format --check ..

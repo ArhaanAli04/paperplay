@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the agent server's container with exactly what Render's free plan gives it, 512 MB of memory and a tenth of a
-# processor. The server has to start, and then a large PDF and six pictures have to fit.
+# processor. The server has to start, a large PDF and six pictures have to fit, and the sandbox has to stop bad code.
 # Use, after `docker build -t paperplay-agents -f agents/Dockerfile .`:  bash scripts/container.sh [a PDF of your own]
 set -euo pipefail
 pdf="${1:-}"
@@ -32,3 +32,5 @@ fi
 docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/memory.py:/test/memory.py:ro" \
   -v "$PWD/tests/known-concepts/birds:/test/birds:ro" -v "$pdf:/test/large.pdf:ro" \
   paperplay-agents python /test/memory.py /test/large.pdf /test/birds
+docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -e MADE_UP_KEY=made-up -v "$PWD/scripts/sandbox.py:/test/sandbox.py:ro" \
+  -v "$PWD/tests/known-concepts:/test/known-concepts:ro" paperplay-agents python /test/sandbox.py /test/known-concepts

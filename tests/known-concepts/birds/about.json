@@ -2,6 +2,7 @@
   "id": "birds",
   "title": "How birds flock",
   "mode": "compare",
+  "seed": 30,
   "rightAnswer": "Compare, and name no winner. Every bird follows its paper's rules in every move.",
   "units": {
     "aligned": "percent",
