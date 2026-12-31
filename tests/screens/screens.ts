@@ -47,6 +47,19 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await browser.evaluate(() => document.fonts.ready);
     },
   }))),
+  ...["Figure", "Night", "Two sides"].map((look) => ({
+    name: `look-try-${look.toLowerCase().replace(" ", "-")}`,
+    open: async (page: Page) => {
+      page.on("pageerror", (error) => {
+        throw error;
+      });
+      await page.goto("http://127.0.0.1:4174/looks.html");
+      await page.getByRole("button", { name: look, exact: true }).click();
+      await page.locator(".first, .now, .split").first().click();
+      await page.getByRole("button", { name: /Pause|Play/ }).waitFor();
+      await page.waitForTimeout(400);
+    },
+  })),
   {
     name: "gallery",
     whole: true,

@@ -10,6 +10,7 @@ import type { SizeName } from "../../../player/layout/sizes.ts";
 import { type Film, filmOf } from "../../../player/play/film.ts";
 import { MADE } from "../../draw/made.ts";
 import { known } from "../concepts.ts";
+import { PAUSE, PLAY } from "./icons.ts";
 
 interface Shown {
   name: string;
@@ -134,6 +135,7 @@ export function play(figures: Figure[], from: number, each: (moment: number, ste
   if (!first) return () => undefined;
   let began = performance.now() - (from - 1) * first.film.step * slow;
   let frame = 0;
+  let paused: number | undefined;
   const tick = (time: number) => {
     let moment = 1 + Math.max(0, time - began) / (first.film.step * slow);
     if (loop && moment > steps + 3) {
@@ -146,7 +148,25 @@ export function play(figures: Figure[], from: number, each: (moment: number, ste
     if (loop || moment < steps) frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(frame);
+  const pressed = (event: MouseEvent) => {
+    const button = event.target instanceof Element ? event.target.closest("[aria-label=Pause], [aria-label=Play]") : null;
+    if (!button) return;
+    if (paused === undefined) {
+      paused = performance.now();
+      cancelAnimationFrame(frame);
+    } else {
+      began += performance.now() - paused;
+      paused = undefined;
+      frame = requestAnimationFrame(tick);
+    }
+    button.innerHTML = paused === undefined ? PAUSE : PLAY;
+    button.setAttribute("aria-label", paused === undefined ? "Pause" : "Play");
+  };
+  document.addEventListener("click", pressed);
+  return () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener("click", pressed);
+  };
 }
 
 /** Pictures stand still, and so does everything for people who asked for less motion. */
