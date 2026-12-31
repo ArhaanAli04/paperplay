@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useRef } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from "react";
 import type { Approach, Visual, Paper } from "../../../player/formats/types.ts";
 import { arrange } from "../../../player/layout/arrange.ts";
 import type { Box } from "../../../player/layout/shapes.ts";
@@ -25,7 +25,8 @@ function fitting({ plan, approaches }: Shows, wide: boolean) {
   return { size: "phone" as const, arranged: undefined };
 }
 
-export function VisualScreen({ visual }: { visual: Shows }) {
+/** "back" is the way to the page before. The phone has it beside the title, because an app there has no back button. */
+export function VisualScreen({ visual, back }: { visual: Shows; back?: ReactNode }) {
   const wide = useMedia(WIDE);
   const dark = useMedia("(prefers-color-scheme: dark)");
   const still = useMedia("(prefers-reduced-motion: reduce)");
@@ -62,7 +63,10 @@ export function VisualScreen({ visual }: { visual: Shows }) {
   if (!arranged || !picture) {
     return (
       <main className="visual phone">
-        <h1>{visual.concept}</h1>
+        <header>
+          {back}
+          <h1>{visual.concept}</h1>
+        </header>
         <p>This visual has too many parts for this screen.</p>
       </main>
     );
@@ -71,6 +75,7 @@ export function VisualScreen({ visual }: { visual: Shows }) {
   return (
     <main className={`visual ${size}`} style={vars({ "--ratio": picture.width / picture.height, "--row": picture.side ? picture.side.x / picture.width : 1 })}>
       <header>
+        {back}
         <h1>{visual.concept}</h1>
         {!laptop && papers.length > 0 && <PaperSheet papers={papers} />}
       </header>

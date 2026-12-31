@@ -1,27 +1,100 @@
 name: deploy
 
-# Tells Render to build the agent server again. It runs after every test on develop is green, and only if something
-# changed that the server is made of. Without the secret, it says so and does nothing.
-# The deploy address is a key by itself, so it never shows up in the log.
+# Sends what's new online, once every test on the branch is green.
+# - app: the app and the service beside it go to Cloudflare. develop goes to the preview address, main to the real one.
+#   Then the screens are tested there.
+# - agents: Render builds the agent server again, only from develop, and only if something changed that it's made of.
+#   The deploy address is a key by itself, so it never shows up in the log.
+# Without its secrets, a job says so and does nothing.
 
 on:
   workflow_run:
     workflows: [tests]
     types: [completed]
-    branches: [develop]
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions: {}
 
+# Each branch by itself, and never two at once
 concurrency:
-  group: deploy
+  group: deploy-${{ github.event.workflow_run.head_branch || github.ref_name }}
 
 jobs:
+  app:
+    # A push to one of the two branches, never a pull request from somewhere else
+    if: >-
+      github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+      || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      address: ${{ steps.send.outputs.address }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Send it to Cloudflare
+        id: send
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+        run: bash scripts/send-app.sh "$BRANCH"
+
+  look:
+    # The same tests as before the merge, now on what's online. Without any key
+    needs: app
+    if: needs.app.outputs.address != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-packages
+          key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: bash scripts/install-browsers.sh
+      - name: Wait until the new version is there
+        env:
+          ADDRESS: ${{ needs.app.outputs.address }}
+        run: |
+          npm run build
+          for _ in $(seq 1 30); do
+            if curl -fsS -m 10 "$ADDRESS/sw.js" 2> /dev/null | cmp -s - app/dist/sw.js; then echo "it's there"; exit 0; fi
+            sleep 5
+          done
+          echo "the new version didn't show up"; exit 1
+      - run: npx playwright test app.spec home.spec --project=phone --project=laptop
+        env:
+          ADDRESS: ${{ needs.app.outputs.address }}
+
   agents:
-    # A push to develop, never a pull request from somewhere else
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
       || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

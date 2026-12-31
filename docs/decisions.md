@@ -52,3 +52,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-30 | 13 | How does the server make pictures? | A short Node process runs the player, and resvg for Python makes the image. Node ends after each question | `agents/paperplay_agents/pictures.py` |
 | 2026-12-30 | 13 | What does the container hold? | Only what `.dockerignore` names. The layout models that PyMuPDF brings along stay out | `agents/Dockerfile` |
 | 2026-12-30 | 13 | When does Render build? | When `deploy.yml` asks for it, after green tests on `develop`, and only if the server changed | `.github/workflows/deploy.yml` |
+| 2026-12-31 | 14 | How does the app open without the internet? | With a service worker of our own, 70 lines. It keeps the app, and `saved.ts` keeps each visual that was opened. The internet is asked first, for four seconds at most | `app/src/offline/sw.ts` and `app/src/public/saved.ts` |
+| 2026-12-31 | 14 | Which pages are public? | Only those that `pages.ts` names: the list, and a finished visual by its address. Everything else, calls included, is closed until the login | `app/src/pages.ts` and `worker/src/index.ts` |
+| 2026-12-31 | 14 | What may the page load? | Only what comes from its own address. Styles may stand in the page, because React and the pictures set some. Search engines don't list it | `app/public/_headers` |
+| 2026-12-31 | 14 | Two addresses in one project, or two projects? | Two, `paperplay` and `paperplay-preview`, from one settings file. So a try can never touch what the owner uses | `worker/wrangler.jsonc` |

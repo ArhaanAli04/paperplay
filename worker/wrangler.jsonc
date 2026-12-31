@@ -1,0 +1,16 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The app and this service are one project at Cloudflare. main goes to "paperplay", develop to "paperplay-preview"
+  "name": "paperplay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  // No extra address for each upload: develop has one of its own
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "../app/dist",
+    "binding": "ASSETS"
+  },
+  "env": { "preview": { "assets": { "directory": "../app/dist", "binding": "ASSETS" } } }
+}

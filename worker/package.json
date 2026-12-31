@@ -1,5 +1,8 @@
 {
   "name": "@paperplay/worker",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
 }

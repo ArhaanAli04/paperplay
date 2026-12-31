@@ -116,6 +116,7 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 
 - Build only what the day lists. A new idea goes into `docs/later.md`.
 - Anything a person can see ships with its screen on the same day, in both layouts, in light and dark.
+- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, in light and dark, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen matches the look that you chose there.
 - Write tests along with the code. Tests use saved AI answers in `tests/saved-answers/`, so they’re free and always give the same result.
 - Packages named in the plan or in this timeline are fine to add. Any other package is written in the day’s brief with a reason, goes into `docs/decisions.md`, and has to be widely used.
 - If the same problem has beaten three different fixes, give it to a subagent that hasn’t seen them. If that fails too, merge what works, give the stuck part a day of its own, such as 12b, mark it Waiting for you with what was tried, and go on with days that don’t need it.
@@ -427,6 +428,18 @@ Focus: the one piece of drawing code that turns any step record into a clear mov
 - **Release:** `develop` into `main`, tag v0.2.0.
 - **Verify:** the Playwright tests pass against the preview address, and the shortest-route visual plays on your real phone and your real laptop, each in its own layout.
 
+### Design day — One look for every screen
+
+It comes right after Day 14 and has no number, so all other days keep theirs.
+
+- **Needs you:** choose one of three looks, or mix parts of them.
+- **Meanwhile:** Days 15 to 21 can go ahead, because they build no screen.
+- **Branch:** `feature/day14b-design`
+- **First half, before you choose:** three clearly different looks, as pictures at phone and laptop size, in light and dark where it matters. They show real content: Home with the box for a concept and saved visuals, and the shortest route playing. Each look has an idea of its own that fits PaperPlay, with its own letters, colours, spacing and movement.
+- **Second half, after you’ve chosen:** the chosen look goes into the app, on every screen that’s there by then. `docs/design.md` says how it works, so that later screens match it.
+- **What stays:** very little text, the visual as the main thing, a colour and form for each meaning, easy reading in light and dark, “reduce motion”, free fonts only, and quick on a normal phone.
+- **Verify:** you’ve chosen from real pictures, the app looks like what you chose on both your devices, and all tests pass.
+
 ## Phase 4: Sandbox and Checker (Days 15–20)
 
 Focus: AI-written code can’t do harm, and wrong code gets caught.
@@ -538,7 +551,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
   - Everything except the sign-in screen is now behind the login, including the test page from Day 14.
   - The test copy, because no test can sign in as you: GitHub Actions starts the app, the agent server in its container with Render’s limits, and Postgres, and throws them away afterwards. Day 30 adds the saving service. It has its own sign-in key, which exists only there.
 - **Tests:** no token, an old token, a changed token, a real token with another email, and the test copy’s key on the live server. All five are refused by the server itself, whatever the screen shows.
-- **Verify:** in the test copy, your email is let in and another one isn’t. On Day 31, you do the same with your real Google account and a second one.
+- **Verify:** in the test copy, your email is let in and another one isn’t. On Day 31, you do the same with your real Google account and a second one. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 23 — The run: from start to finish with stand-in agents
 
@@ -550,7 +563,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
   - Progress is saved after every step. A stopped run always has a plain reason.
   - The Working screen: the six agents as a short list, which one is busy, and a Cancel button. The app asks for progress every few seconds, which also keeps Render awake. While it wakes up, the screen says “Waking up, about a minute”.
 - **Tests:** stop the server in the middle of each stage. The run carries on from the last finished step, and no step’s result is lost or doubled.
-- **Verify:** on the live app, start a run, close the app, wait 20 minutes until Render sleeps, and open it again. The run finishes.
+- **Verify:** on the live app, start a run, close the app, wait 20 minutes until Render sleeps, and open it again. The run finishes. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 24 — The Builders
 
@@ -563,7 +576,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
   - When an approach fails three times, it’s dropped and you’re told. If one approach is left, the run switches to explaining it. If none is left, the run stops with a reason.
   - The Working screen shows each approach’s try, such as “A\*: second try”.
 - **Tests:** saved answers for every path: right first time, right on the third try, one dropped, all dropped.
-- **Verify:** with saved answers, four approaches run at the same time and stay under Render’s memory limit.
+- **Verify:** with saved answers, four approaches run at the same time and stay under Render’s memory limit. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 25 — Tracking, and Builders on real models
 
@@ -585,7 +598,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
   - Each visual shows if Haiku was used and what it cost.
   - When the free requests are used up and paid use is off, the run waits and says when they come back.
 - **Tests:** each rule, and the switch. With paid use off, not one paid request can go out.
-- **Verify:** turn the switch off and try to force a paid request. It’s refused.
+- **Verify:** turn the switch off and try to force a paid request. It’s refused. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 27 — The Artist
 
@@ -635,7 +648,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
   - A new save can take a minute to show everywhere, so the app shows it straight from the agent server the first time.
   - Home shows your saved visuals: a list on the phone, a grid with small previews on the laptop. Deleting asks first.
 - **Tests:** no token, someone else’s token, a wrong save key, a visual over 1 MB, and opening one while Render is off.
-- **Verify:** with Render asleep, a saved visual opens on your phone straight away.
+- **Verify:** with Render asleep, a saved visual opens on your phone straight away. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 31 — Three concepts, all by AI — release v0.4.0
 
@@ -691,7 +704,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - Home gets its box: type a concept and tap Go. For today the result is a plain list of candidates.
 - **Tests:** saved answers for a rich concept, a rare one, nonsense, and the name of one method.
 - **Live requests:** about 15.
-- **Verify:** five concepts typed on the live app give candidates whose links open and whose papers really describe them.
+- **Verify:** five concepts typed on the live app give candidates whose links open and whose papers really describe them. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 35 — The Decider, and “can’t draw this”
 
@@ -705,7 +718,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - The “Can’t draw this” screen in both layouts. It gives one line on why, nothing to run or too heavy to run, and a button for a close concept.
 - **Tests:** saved answers for all nine known concepts.
 - **Live requests:** about 30 to 40.
-- **Verify:** all nine known concepts get the right mode: compare, explain or can’t draw.
+- **Verify:** all nine known concepts get the right mode: compare, explain or can’t draw. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 36 — Your check, and the whole run joined up
 
@@ -719,7 +732,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - All six real agents are now in the run. The stand-ins stay only in the tests.
 - **Tests:** go ahead, remove one, swap one, remove all but one, answer after a restart, and answer twice.
 - **Live requests:** about 15 to 20.
-- **Verify:** type “shortest route” on the live app, go ahead, and get a finished visual.
+- **Verify:** type “shortest route” on the live app, go ahead, and get a finished visual. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 37 — The Compare button
 
@@ -731,7 +744,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - You still get your check. If no rival passes the three tests, the app says so and keeps the single visual.
 - **Tests:** rivals found, none that fit, and a saved list that’s empty.
 - **Live requests:** about 20.
-- **Verify:** “Merkle tree” is explained by itself. Tapping Compare brings a rival such as Verkle trees to your check.
+- **Verify:** “Merkle tree” is explained by itself. Tapping Compare brings a rival such as Verkle trees to your check. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 38 — Any concept, for real — release v0.5.0
 
@@ -762,7 +775,7 @@ Focus: everything that’s left in the plan, then a week of real use.
   - A scanned paper with no text gets an honest message.
 - **Tests:** a normal paper, one that’s too big, one that isn’t a PDF, a locked one, a scanned one, and one with planted orders. After each run, no file and no text is left.
 - **Live requests:** about 15 to 20.
-- **Verify:** a paper you’d really read goes from upload to a finished visual.
+- **Verify:** a paper you’d really read goes from upload to a finished visual. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 40 — Your own example: lists, words and numbers
 
@@ -775,7 +788,7 @@ Focus: everything that’s left in the plan, then a week of real use.
   - The plain checks run again: the code finished, the result is valid, everything fits. If one fails, the app says that this example doesn’t work and keeps the last good one.
   - A button brings the original example back. Your example isn’t saved over it.
 - **Tests:** the smallest and largest allowed example, an empty one, and one that breaks a rule.
-- **Verify:** change the cache clearing requests on your phone with the internet off, and the new visual plays.
+- **Verify:** change the cache clearing requests on your phone with the internet off, and the new visual plays. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 41 — Your own example: maps, and settings that change the winner
 
@@ -786,7 +799,7 @@ Focus: everything that’s left in the plan, then a week of real use.
   - The one line when a setting changes the winner, such as “With a longer green light, the other one wins”, and a slider for it. The slider offers only values that the Checker has tried.
   - If the winner never changes, there’s no line and no slider.
 - **Tests:** a map with no way through, a map at its size limit, and every slider value in both layouts.
-- **Verify:** move the end point on the shortest-route map on both your devices. For traffic lights, move the slider and watch the winner change.
+- **Verify:** move the end point on the shortest-route map on both your devices. For traffic lights, move the slider and watch the winner change. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 42 — Every way it can go wrong
 
@@ -796,7 +809,7 @@ Focus: everything that’s left in the plan, then a week of real use.
   - Check each of these by causing it: no internet, Render asleep, Render down, Neon asleep, free requests used up, 40 requests reached, monthly limit reached, signed out in the middle of a run, no paper found, can’t be drawn, one approach dropped, all dropped, drawing failed, and a save that failed.
   - A visual that didn’t pass review can never be opened as if it had.
 - **Tests:** one for each case above.
-- **Verify:** a table in the day’s brief lists every case with a picture of what you’d see.
+- **Verify:** a table in the day’s brief lists every case with a picture of what you’d see. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 43 — All nine known concepts, with real AI
 
@@ -820,7 +833,7 @@ Focus: everything that’s left in the plan, then a week of real use.
   - Check every package for known holes, and update those that have one.
   - Comfort: large enough buttons, screen reader names, keyboard use, contrast, and a first screen that opens in under two seconds on a normal phone connection.
 - **Tests:** all of the above run on every change from now on.
-- **Verify:** a table with each safety line of the plan and the test that proves it.
+- **Verify:** a table with each safety line of the plan and the test that proves it. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 45 — Ready for later, and written down — release v0.9.0
 
