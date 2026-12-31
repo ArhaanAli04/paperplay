@@ -19,7 +19,18 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 
 ## 2. Start
 
-**Until Day 18, tests use `trial/`.** Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
+**A few requests through the agents' own function** run with `scripts/live.py`. Change `.github/ask/live.json` on the day's branch and push it alone, after the checks of the commit before are green:
+
+```json
+{
+  "run": "day18-1",
+  "requests": 5
+}
+```
+
+`requests` is the most that it may send. `run` only makes the file different, so that it starts again. What came back is in the log of the job `live`, and nothing is committed. It only gets the key for free models.
+
+**A whole trial with the known concepts** uses `trial/`. Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
 
 ```json
 {

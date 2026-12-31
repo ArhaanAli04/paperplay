@@ -1,0 +1,41 @@
+name: live
+
+# A few real requests to a free AI model, through the same function as every agent. Change .github/ask/live.json on the
+# day's branch and push, or start this by hand. .claude/commands/live-test.md has the steps.
+#
+# It only has the key for the free models, so it can't cost anything.
+
+on:
+  push:
+    branches: ["feature/**"]
+    paths: [.github/ask/live.json]
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, because they share the day's free requests with the trial
+concurrency:
+  group: trial
+
+jobs:
+  live:
+    if: startsWith(github.ref_name, 'feature/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          enable-cache: false
+      - run: uv sync --locked
+        working-directory: agents
+      - name: Ask
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: uv run --locked --no-sync python ../scripts/live.py "$(jq -r .requests ../.github/ask/live.json)"
+        working-directory: agents
