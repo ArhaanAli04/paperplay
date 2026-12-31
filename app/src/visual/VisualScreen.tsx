@@ -151,7 +151,7 @@ export function VisualScreen({ visual: given, back }: { visual: Shows; back?: Re
       <p className="question">{problem}</p>
       <div ref={place} className="panels">
         {approaches.map(({ id, name, record }, i) => (
-          <Panel key={id} name={name} plan={plan} record={record} step={now.step} runs={runs} rerun={rerun} took={rerun?.took[i]} />
+          <Panel key={id} name={name} plan={plan} record={record} step={now.step} runs={runs} rerun={rerun} recorded={rerun?.recorded[i]} />
         ))}
       </div>
       {runs && <canvas ref={canvas} className="dust" aria-hidden="true" />}
@@ -184,8 +184,8 @@ const withRecords = (visual: Shows, records: StepRecord[]): Shows => ({
   approaches: visual.approaches.map((one, i) => ({ ...one, record: { ...one.record, ...records[i] } })),
 });
 
-const milliseconds = (took: number) => String(Math.max(1, Math.round(took)));
-const heard = (rerun: Rerun, approaches: { name: string }[]) => [rerun.sentence, ...rerun.took.map((time, i) => `${approaches[i]?.name}: ${milliseconds(time)} ms.`)].join(" ");
+const recordedSteps = (many: number) => `${many} ${many === 1 ? "step" : "steps"} recorded`;
+const heard = (rerun: Rerun, approaches: { name: string }[]) => [rerun.sentence, ...rerun.recorded.map((many, i) => `${approaches[i]?.name}: ${recordedSteps(many)}.`)].join(" ");
 
 interface Shown {
   name: string;
@@ -195,11 +195,11 @@ interface Shown {
   /** Its code can run here, so there has to be room for what is said about that. */
   runs: boolean;
   rerun: Rerun | undefined;
-  took: number | undefined;
+  recorded: number | undefined;
 }
 
 /** One approach: its name, one huge number, what it counts, and what happens right now. */
-function Panel({ name, plan, record, step, runs, rerun, took }: Shown) {
+function Panel({ name, plan, record, step, runs, rerun, recorded }: Shown) {
   // Room for the longest number and the longest sentence, so that nothing moves while it plays
   const { digits, most, widest } = useMemo(() => {
     const amounts = record.steps.map(({ count }) => splitAt(amount(plan, record, count)));
@@ -207,7 +207,7 @@ function Panel({ name, plan, record, step, runs, rerun, took }: Shown) {
     return { widest: long, digits: Math.max(2, (long[0] ?? "").replace(".", "").length), most: Math.max(...record.steps.map((_, n) => sentence(plan, record, n).length), ...(runs ? Object.values(SENTENCES).map(({ length }) => length) : [])) };
   }, [plan, record, runs]);
   const at = Math.min(step, record.steps.length);
-  const counts = rerun && rerun.state !== "failed" ? `${took === undefined ? 0 : milliseconds(took)} milliseconds` : amount(plan, record, record.steps[at - 1]?.count ?? 0);
+  const counts = rerun && rerun.state !== "failed" ? recordedSteps(recorded ?? 0) : amount(plan, record, record.steps[at - 1]?.count ?? 0);
   const [number, unit] = splitAt(counts);
   const done = rerun ? rerun.state === "ran" : step >= record.steps.length;
   return (

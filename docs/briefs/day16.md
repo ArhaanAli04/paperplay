@@ -44,8 +44,13 @@ The app plays saved records. The code of each approach is in every visual, but n
 
 ### What does a person see?
 - **A, a line such as “done in 38 ms”.** It says it, and nobody feels it.
-- **B, the picture turns into its code.** The design of Night has this form already: the parts fall apart into dust, and the dust becomes the lines of the real code. A light runs through them, the milliseconds stand where the count was, and the lines become the picture again.
+- **B, the picture turns into its code.** The design of Night has this form already: the parts fall apart into dust, and the dust becomes the lines of the real code. A light runs through them, the number of recorded steps stands where the count was, and the lines become the picture again.
 - **Taken:** B, in the way that everyone else speaks in this app: a name, one huge number, one small line, one sentence.
+
+### Which number is shown?
+- **A, the milliseconds of each approach.** Tried first, and wrong: Dijkstra took 28 and A\* 3, because the first one also starts the engine. In an app that compares, that's a false result.
+- **B, the steps that each one recorded,** and one time for all of them together.
+- **Taken:** B.
 
 ### Where does the button stand?
 - **Taken:** at the right of the controls on the phone, near the thumb, and behind the step buttons on the laptop. It has a thin frame, as in the design. On Day 40, “Try yours” needs this place too.
@@ -77,7 +82,7 @@ The server, a phone-sized Safari engine and a laptop Chrome give the same record
 
 | Change | Screen | What a person sees |
 | --- | --- | --- |
-| “Run it again” | Visual | The pictures become their code, run, show the milliseconds, and play from the start |
+| “Run it again” | Visual | The pictures become their code, run, show how many steps they recorded, and play from the start |
 | “Stop” | Visual | Only if it takes longer than a moment |
 | Any other button meanwhile | Visual | The picture is back at once |
 | Less motion | Visual | The numbers and words change, and nothing flies |
