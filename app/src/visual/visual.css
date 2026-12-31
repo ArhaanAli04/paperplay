@@ -22,6 +22,8 @@
 }
 
 .visual h1 {
+  flex: 1;
+  align-self: center;
   font-size: clamp(1.375rem, 6vw, 1.75rem);
   line-height: 1.2;
   letter-spacing: -0.015em;

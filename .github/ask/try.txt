@@ -1,1 +1,1 @@
-
+app.spec home.spec visual.spec
