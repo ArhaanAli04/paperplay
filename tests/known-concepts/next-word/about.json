@@ -2,6 +2,7 @@
   "id": "next-word",
   "title": "How a chatbot picks its next word",
   "mode": "compare",
+  "seed": 7,
   "rightAnswer": "Compare. Top-k keeps exactly k words. Nucleus keeps the smallest group of the likeliest words that reaches its target.",
   "approaches": [
     {

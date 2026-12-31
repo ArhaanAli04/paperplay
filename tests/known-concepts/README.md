@@ -4,7 +4,7 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 
 | File in each folder | Holds |
 | --- | --- |
-| `about.json` | The concept, what a right answer looks like, each approach with its paper, and where its code came from |
+| `about.json` | The concept, what a right answer looks like, each approach with its paper, where its code came from, and the number that all random numbers start from |
 | `<approach>.js` | A correct method. It takes an example and records its steps |
 | `<approach>.record.json` | What that code recorded for the example that people see |
 | `plan.json` | A drawing plan written by hand, one for both approaches |
@@ -21,6 +21,6 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 | `next-word` | 9 words. Top-k keeps 3 and nucleus keeps 6. Both happen to pick the same word |
 | `birds` | 24 birds, 40 moves. Everything moves in every step, so these are the largest records, up to 200 KB. The flock that follows three rules reaches 71 percent at most and ends at 54. The other one reaches 95. The percentage says how well they're lined up: at 100, all fly the same way. No approach is the winner |
 
-`tests/unit/known-concepts.test.ts` runs each method again and compares it with its record. If you change a check or the sandbox, that test says whether these still hold.
+`tests/unit/known-concepts.test.ts` runs each method again and compares it with its record, and so do the tests of `sandbox/` and `agents/`. If you change a check or the sandbox, that test says whether these still hold.
 
 Six more concepts from part 8 of `PLAN.md` join on the days that need them.

@@ -1,4 +1,4 @@
-"""Reads a large PDF and draws six pictures, as the agent server will, and says how much memory that took.
+"""Reads a large PDF, draws six pictures and stops greedy code, as the server will, and says how much memory that took.
 
 container.sh runs it inside the server's container, with Render's limits. It fails at 400 of the 512 MB.
 """
@@ -16,6 +16,7 @@ import pymupdf
 from paperplay_agents import main as server
 from paperplay_agents.formats import read_plan, read_record
 from paperplay_agents.pictures import Wanted, pictures
+from paperplay_agents.sandbox import Case, run
 
 LIMIT = 400
 
@@ -52,9 +53,12 @@ def main(pdf: Path, concept: Path) -> int:
         )
     )
     said("the pictures", kilobytes=[len(one) // 1024 for one in made])
+    greedy = "function method() { const all = []; while (true) all.push('x'.repeat(1e6) + all.length); }"
+    stopped = asyncio.run(run("greedy", greedy, [Case({}, {})] * 4))
+    said("code that wants all memory, four times", stopped=[one.why for one in stopped])
     most = used()["at most"]
     print(f"at most {most} MB of 512, and the limit for this test is {LIMIT}")
-    return int(most >= LIMIT or letters == 0 or len(made) != 6)
+    return int(most >= LIMIT or letters == 0 or len(made) != 6 or {one.why for one in stopped} != {"memory"})
 
 
 if __name__ == "__main__":
