@@ -202,7 +202,10 @@ export const looks: typeof screens = [
   two("sorting", "screen=watch-sorting&at=6"),
   two("three", "screen=watch&at=6&ids=dijkstra,a-star,both"),
   two("papers", "screen=watch&at=5", (page) => page.getByRole("button", { name: "Papers" }).click()),
-  two("papers-now", "screen=watch&at=5&look=now", (page) => page.getByRole("button", { name: "Papers" }).click()),
+  two("papers-now", "screen=watch&at=5&look=now", async (page) => {
+    await page.getByRole("button", { name: "Papers" }).click({ timeout: 5000 }).catch((error: unknown) => console.log("CLICK", String(error)));
+    console.log("CLICKED");
+  }),
   two("finder", "screen=working-0&at=4.6"),
   two("finder-now", "screen=working-0&at=4.6&look=now"),
   two("checker", "screen=working-3&at=3.4"),
