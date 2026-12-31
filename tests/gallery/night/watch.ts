@@ -43,7 +43,9 @@ export const watch: Build = (app, go): Screen => {
       const section = sections[i];
       if (!section) return;
       figure.show(moment);
-      const { amount, sentence } = figure.said(Math.ceil(moment - 0.2));
+      // The words change as soon as the parts begin to move
+      const now = Math.ceil(moment - 0.2);
+      const { amount, sentence } = figure.said(now);
       const [number = "", ...words] = amount.split(" ");
       const strong = part(section, "strong");
       if (strong.textContent !== number) {
@@ -53,7 +55,7 @@ export const watch: Build = (app, go): Screen => {
       }
       write(part(section, "p span"), words.join(" "));
       write(part(section, "em"), sentence);
-      section.classList.toggle("done", moment >= figure.film.steps);
+      section.classList.toggle("done", now >= figure.film.steps);
     });
     slider.max = String(most());
     slider.value = String(moment);
