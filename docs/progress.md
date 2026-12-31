@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 15 is done. Day 16 is next
-- **Finished:** Days 1 to 15 and the Design day. Release v0.2.0 is on `main` and online at the permanent address
+- **Day:** Day 16 is done. Day 17 is next
+- **Finished:** Days 1 to 16 and the Design day. Release v0.2.0 is on `main` and online at the permanent address
 - **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `docs/design/`, and `docs/design.md` says which day needs which
-- **Next step:** Day 16, when the owner says so
+- **Next step:** Day 17, when the owner says so
 - **Waiting for the owner:** nothing that holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -38,7 +38,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 14 The app goes live, release v0.2.0 | Done | `feature/day14-app-live` | The app and the service beside it on Cloudflare, sent by `deploy.yml`: `develop` to a preview address, `main` to the real one. A public list with the three visuals, installing, and opening without the internet. A rule for how screens look | 24 screen tests pass at the preview address. The app is 102 KB of code and 94 KB of fonts to load, and birds is the largest visual with 108 KB | | Released as v0.2.0 on Dec 31, and all three visuals play at the permanent address. A page is private unless `app/src/pages.ts` says otherwise, and so is a call to `/api/`. `npm run service` runs the built app as Cloudflare does |
 | Design day: one look for every screen | Done | `feature/day14b-design` | `docs/design.md`, the rule for every screen. In the app: the start, the visual, the messages and the icon, in `app/src/look/`, `home/` and `visual/`. Designed, for their own days: everything else, in `tests/gallery/night/` | Every step of ten visuals with one to four approaches, at both sizes: no words touch, and nothing moves but the parts. 300 birds cost 0.9 times what plain drawing costs | Adding the app to the Home Screen again, for the new icon | Read `docs/design.md` before any screen |
 | 15 The sandbox on the server | Done | `feature/day15-sandbox-server` | `sandbox/` with the box and the process around it, `sandbox.py` as the only way in, and the same sandbox for the trial. The container has it, and tests it at a tenth of a processor | 31 kinds of bad code stopped with a plain reason. The six known methods give their saved records, on this computer and in the container. At worst 320 of 512 MB, and an endless loop ends after 22 real seconds there | | `run(approach, code, cases)` gives a checked record or a reason for each case. `Box` in `box.ts` takes an engine and a clock, so a browser gives it its own. A worker has no processor time, so Day 16 needs another clock and has to say what a slow phone does |
-| 16 The same sandbox on the phone and laptop | Not started | `feature/day16-sandbox-browser` | | |  | On a laptop, the light behind the left picture ends in a faint straight edge in the middle of the screen, seen with the birds. Mend it here, because this day changes that screen anyway |
+| 16 The same sandbox on the phone and laptop | Done | `feature/day16-sandbox-browser` | `sandbox/browser/` with a worker that can load and send nothing, “Run it again” on every visual that has its code, and `seed` in the step record. The light on a laptop ends softly | The same records as the server, character for character, in both browser engines. 31 kinds of bad code stopped there too, while the page answers. A method takes 7 to 250 ms. The app grew by 6 KB, and the engine of 236 KB comes only at the first press | | `runHere(jobs, stop)` gives a checked record or a reason for each job. A saved record needs its `seed`, or it can't be run again |
 | 17 The Checker’s tools | Not started | `feature/day17-check-tools` | | |  | |
 | 18 The one place that talks to AI models | Not started | `feature/day18-model-client` | | |  | |
 | 19 The Checker agent | Not started | `feature/day19-checker` | | |  | |
@@ -62,7 +62,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 37 The Compare button | Not started | `feature/day37-compare` | | |  | |
 | 38 Any concept, for real, release v0.5.0 | Not started | `feature/day38-phase6-live` | | | Two or three concepts to try, the release | |
 | 39 Uploading a paper | Not started | `feature/day39-pdf-upload` | | |  | |
-| 40 Your own example: lists, words and numbers | Not started | `feature/day40-own-example-1` | | |  | |
+| 40 Your own example: lists, words and numbers | Not started | `feature/day40-own-example-1` | | |  | “Run it again” stands where the design has “Try yours”. Decide where both go, or whether one takes over the other |
 | 41 Your own example: maps, and settings that change the winner | Not started | `feature/day41-own-example-2` | | |  | |
 | 42 Every way it can go wrong | Not started | `feature/day42-states` | | |  | |
 | 43 All nine known concepts, with real AI | Not started | `feature/day43-nine-concepts` | | |  | |

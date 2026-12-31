@@ -92,6 +92,42 @@ for (const [width, height] of [[360, 600], [844, 390], [1024, 600]] as const) {
   });
 }
 
+test("while the code runs, nothing lies on anything, and the pictures stay where they are", async ({ page }) => {
+  const rooms = () => page.locator(".pic").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round).join(" ")));
+  for (const [concept, count] of [["route", 1], ["route", 2], ["next-word", 2], ["birds", 3], ["birds", 4]] as const) {
+    await open(page, concept, count, "no-preference");
+    await press(page, "Pause").click();
+    const before = await rooms();
+    await press(page, "Run it again").click();
+    for (const words of ["Runs on this device.", "Ran on this device."]) {
+      await expect(page.locator(".say").first()).toContainText(words, { timeout: 15_000 });
+      expect(await wrongs(page), `${count} of ${concept}: ${words}`).toEqual([]);
+      expect(await rooms(), `${count} of ${concept}: ${words}`).toEqual(before);
+      await expect(press(page, "Run it again")).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
+test("a run that takes long can be stopped, and one that fails says so", async ({ page }) => {
+  await open(page, "route");
+  let letGo: (() => void) | undefined;
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  await page.route("**/*.wasm", async (route) => {
+    await held;
+    await route.abort();
+  }, { times: 1 });
+  await press(page, "Run it again").click();
+  await press(page, "Stop").click();
+  await expect(page.locator(".say").first()).toContainText("1place checked");
+  await expect(press(page, "Run it again")).toBeVisible();
+  await press(page, "Run it again").click();
+  letGo?.();
+  await expect(page.locator(".say").first()).toContainText("No internet to run it.");
+  await expect(page.locator(".say").first()).toContainText("places checked");
+});
+
 test("a visual starts by itself, unless somebody wants less motion", async ({ page }) => {
   await open(page, "sorting", undefined, "no-preference");
   await expect(press(page, "Pause")).toBeVisible();

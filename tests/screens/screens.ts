@@ -43,6 +43,20 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(1000);
     },
   },
+  // The pictures turn into the code behind them, and then it has run
+  ...([["route", "Runs"], ["birds", "Runs"], ["route", "Ran"], ["next-word", "Ran"], ["birds", "Ran"]] as const).map(([concept, words]) => ({
+    name: `watch-${concept}-${words.toLowerCase()}`,
+    open: async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(`/watch/${concept}`);
+      await page.locator(".pic > *").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: "Run it again" }).click();
+      await page.getByText(`${words} on this device.`).first().waitFor();
+      await page.waitForTimeout(words === "Ran" ? 600 : 850);
+    },
+  })),
   {
     name: "needs-login",
     open: async (page) => {

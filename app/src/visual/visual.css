@@ -4,6 +4,7 @@
  */
 
 .visual {
+  position: relative;
   display: grid;
   grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   min-height: 100dvh;
@@ -45,6 +46,15 @@
   min-height: 188px;
 }
 
+/* The dust that carries the pictures into their code and back. It lies over all of them */
+.visual > .dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* The light in the room of an approach: it works, and then it's found */
 .light {
   --x: 64%;
@@ -52,14 +62,21 @@
   position: absolute;
   z-index: -1;
   inset: -12% -4%;
-  background: radial-gradient(56% 56% at var(--x) var(--y), rgb(255 143 82 / 0.32), transparent 74%);
+  background: radial-gradient(var(--wide, 56%) 56% at var(--x) var(--y), rgb(255 143 82 / 0.32), transparent 74%);
   pointer-events: none;
   transition: opacity 0.8s;
 }
 
 .light.found {
-  background: radial-gradient(56% 56% at var(--x) var(--y), rgb(127 159 245 / 0.32), transparent 74%);
+  background: radial-gradient(var(--wide, 56%) 56% at var(--x) var(--y), rgb(127 159 245 / 0.32), transparent 74%);
   opacity: 0;
+}
+
+/* Beside the words, its middle is further to the right, so there has to be more room for it to end in */
+.side .light {
+  --x: 59.6%;
+  --wide: 52.1%;
+  right: -12%;
 }
 
 .done .light {
@@ -360,6 +377,12 @@
 
 .play .icon.full path {
   transform-origin: center;
+}
+
+.keys .ring {
+  justify-self: end;
+  max-width: 84px;
+  min-height: 52px;
 }
 
 .speed {
@@ -674,11 +697,18 @@
 
   .keys {
     grid-area: 1 / 1;
-    grid-template-columns: 76px 60px 52px 52px;
+    grid-template-columns: 76px 60px 52px 52px auto;
   }
 
   .play {
     order: -1;
+  }
+
+  .keys .ring {
+    max-width: none;
+    margin-left: 16px;
+    padding: 0 18px;
+    white-space: nowrap;
   }
 
   .speed {

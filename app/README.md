@@ -14,6 +14,6 @@ It never draws a visual itself. Drawing belongs to `player/`, and AI-written cod
 | `src/offline/` | The service worker, which opens the app without the internet |
 | `public/` | The icons, what a phone needs for its Home Screen, and the safety rules that Cloudflare sends along |
 | `first-visuals.ts` | Makes the three visuals of the trial at every build. It goes away on Day 30 |
-| `src/visual/` | The screen that plays a finished visual, with its controls and papers. It gets a finished visual, and loads nothing itself |
+| `src/visual/` | The screen that plays a finished visual, with its controls and papers. It gets a finished visual, and loads nothing itself. `useRerun.ts` runs its code again on this device, and `carry.ts` turns the pictures into their code and back |
 
 Starts on Day 2. The six screens are in part 2 of `PLAN.md`.

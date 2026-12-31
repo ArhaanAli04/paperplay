@@ -553,7 +553,7 @@ You agreed to these three goals as part of this plan. How each one is done is pr
 - Each run stops at 2 seconds or 64 MB of memory, whichever comes first.
 - The process that holds the sandbox has no keys in its settings, so breaking out would still find nothing.
 - The record that comes back is treated as untrusted. Plain code checks its shape and size before anything uses it.
-- On your phone and laptop, the same code runs in the same engine, in a background worker that the page can stop.
+- On your phone and laptop, the same code runs in the same engine, in a background worker that the page can stop. It may take longer there, 10 seconds, because a browser can’t measure how long the processor worked.
 - The player shows text as text. It never treats words from the AI or a paper as web code.
 
 ### Papers can’t give the agents orders

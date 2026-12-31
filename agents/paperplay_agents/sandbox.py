@@ -123,6 +123,7 @@ def _checked(approach: str, case: Case, line: bytes) -> Ran:
         "approach": approach,
         "example": case.example,
         "settings": case.settings,
+        "seed": case.seed,
         "steps": steps,
         "result": result,
     }

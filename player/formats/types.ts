@@ -8,6 +8,8 @@ export interface StepRecord {
   example: Facts;
   /** The values that the method ran with. Empty if it has none. */
   settings: Facts;
+  /** The number that all random numbers of this run started from. With it, the same code gives the same record again. Left out, it's 1. */
+  seed?: number;
   /** What a number means when it isn't a plain amount. The name is a fact, or "count". */
   units?: { [name: string]: "percent" };
   steps: Step[];

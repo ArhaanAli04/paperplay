@@ -67,3 +67,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 15 | Who puts the record together? | We do. The code gives only its steps and its result, so it can't change what it was asked | `_checked` in `agents/paperplay_agents/sandbox.py` |
 | 2026-12-31 | 15 | Does the trial keep its own sandbox? | No, it uses this one | `trial/sandbox.ts` |
 | 2026-12-31 | 15 | Whose name do commits on `develop` have? | The owner's, and never Claude's (the owner's rule). A day is merged squashed, with an empty text, and the commit is looked at afterwards. Commits from before that stay | `.claude/commands/ship.md` |
+| 2026-12-31 | 16 | How long may code run in a browser? | 10 real seconds for each example, five times the server's work, because a browser can't measure work and a phone is slower. Whatever runs here has passed on the server | `PATIENCE` in `sandbox/browser/worker.ts` |
+| 2026-12-31 | 16 | What keeps code in the browser from the internet? | The engine knows none, and the browser itself refuses it: the worker's file is sent with a rule that lets it load nothing | `app/public/_headers` |
+| 2026-12-31 | 16 | How can a saved visual be run again? | Its step records say which number the random numbers started from | `seed` in `player/formats/definitions.json` |
+| 2026-12-31 | 16 | What does “Run it again” look like? | The picture becomes its own code, and the code becomes the picture | `app/src/visual/useRerun.ts` and `carry.ts` |
+| 2026-12-31 | 16 | When does the engine load? | At the first press. After that it's kept, and works without the internet | `ENGINE` in `app/src/offline/sw.ts` |

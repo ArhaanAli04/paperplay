@@ -10,6 +10,8 @@
 !*/package.json
 **/__pycache__
 **/*.test.ts
+sandbox/browser
+sandbox/bad-code.json
 player/font/*.woff2
 player/font/make.py
 player/formats/make.ts

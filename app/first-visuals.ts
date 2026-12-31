@@ -99,6 +99,9 @@ export function firstVisualFiles(): Plugin {
   };
 }
 
+/** The sandbox with its engine. It's larger than the app itself, and most visits don't need it. */
+const ENGINE = /^assets\/(sandbox|emscripten-module)-/;
+
 /** Tells the service worker which files belong to this build, and gives the build a name of its own. */
 export function offlineFiles(): Plugin {
   return {
@@ -110,8 +113,11 @@ export function offlineFiles(): Plugin {
       const parts = Object.values(bundle).filter(({ fileName }) => fileName !== "sw.js" && !fileName.endsWith(".json")).toSorted((a, b) => (a.fileName < b.fileName ? -1 : 1));
       const hash = createHash("sha256");
       for (const part of parts) hash.update(part.fileName).update(part.type === "chunk" ? part.code : part.source);
-      const addresses = parts.map(({ fileName }) => (fileName === "index.html" ? "/" : `/${fileName}`));
-      worker.code = worker.code.replace("FILES_OF_BUILD", () => JSON.stringify(addresses)).replace("NAME_OF_BUILD", () => JSON.stringify(hash.digest("hex").slice(0, 12)));
+      const addresses = (wanted: boolean) => JSON.stringify(parts.filter(({ fileName }) => ENGINE.test(fileName) === wanted).map(({ fileName }) => (fileName === "index.html" ? "/" : `/${fileName}`)));
+      worker.code = worker.code
+        .replace("FILES_OF_BUILD", () => addresses(false))
+        .replace("ENGINE_OF_BUILD", () => addresses(true))
+        .replace("NAME_OF_BUILD", () => JSON.stringify(hash.digest("hex").slice(0, 12)));
     },
   };
 }

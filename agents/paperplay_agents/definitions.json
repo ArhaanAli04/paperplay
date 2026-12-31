@@ -12,6 +12,7 @@
         "approach": { "$ref": "#/$defs/Id" },
         "example": { "$ref": "#/$defs/Facts" },
         "settings": { "description": "The values that the method ran with. Empty if it has none.", "$ref": "#/$defs/Facts" },
+        "seed": { "description": "The number that all random numbers of this run started from. With it, the same code gives the same record again. Left out, it's 1.", "type": "integer", "minimum": 0 },
         "units": {
           "description": "What a number means when it isn't a plain amount. The name is a fact, or \"count\".",
           "type": "object",

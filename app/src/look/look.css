@@ -94,7 +94,7 @@ a {
 }
 
 /* Bold and wide for names, heavy and narrow for numbers */
-:is(h1, h2, b, .solid, .speed) {
+:is(h1, h2, b, .solid, .ring, .speed) {
   font-stretch: 125%;
   font-weight: 750;
   letter-spacing: -0.04em;
@@ -161,6 +161,26 @@ strong {
   transform: scale(0.97);
 }
 
+/* Something else that can be done here */
+.ring {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1.5px solid var(--hair);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  touch-action: manipulation;
+  transition: transform 0.12s;
+}
+
+.ring:active {
+  transform: scale(0.97);
+}
+
 main > header {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -215,6 +235,10 @@ header h1 {
 
   .sign:hover {
     color: var(--found);
+  }
+
+  .ring:hover {
+    border-color: var(--found);
   }
 }
 

@@ -11,6 +11,7 @@ Tests that belong to more than one folder, the known concepts with their right a
 | `layouts/` | Random examples for the seven layouts, and `sheet.ts`, which draws them to look at |
 | `saved-answers/` | Made-up AI answers |
 | `screens/` | Tests that open the app at both sizes. `*.speed.ts` runs alone and measures speed, always compared with something on the same machine |
+| `gallery/sandbox.html` | An empty page that gives the tests `runHere()` |
 | `server/` | Pictures that the agent server drew without a browser. The screen tests compare them with what the browsers show |
 | `unit/` | Tests that need more than one folder |
 
