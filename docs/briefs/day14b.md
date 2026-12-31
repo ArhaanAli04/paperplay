@@ -25,3 +25,16 @@ Very little text, a colour and a form for each meaning, “reduce motion”, fre
 ## Outcome
 
 First half done. The choice is open.
+
+## What was chosen, and the second round
+
+The owner chose Night, with bold white letters for names and huge heavy numbers, and wants the screens themselves designed, not only the look.
+
+- **One idea for every screen:** a few hundred grains of light. They are the letters you type, then the papers, the lines of code, the tests, and at last the parts of the visual. `tests/gallery/night/dust.ts` moves them, and `formations.ts` has every form.
+- **One way to say things:** whoever acts has a name, one huge number, one small line and one sentence. That holds for the six agents and for the approaches.
+- **One light:** orange while something works, blue once it's found. Nothing else shines.
+- **Home:** a list of huge names. The one at the top plays above it. The bar to type stays at the thumb.
+- **Your check:** every way that was found stands in one list, and a tap puts it in or takes it out. So nobody needs "swap" and "remove".
+- **Your example:** isn't a screen of its own. The visual itself can be moved, and the numbers change while you drag.
+- **Real in the design:** every visual, the five methods for the shortest route, dragging the start and the goal. **Made up:** the login, the papers, and what the agents say and count.
+- **To decide with the owner:** the look stays dark when the phone is in light mode.
