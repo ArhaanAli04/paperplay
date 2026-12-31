@@ -5,12 +5,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { draw } from "../player/draw/draw.ts";
+import { drawPanel } from "../player/draw/draw.ts";
 import { write } from "../player/draw/element.ts";
-import type { ThemeName } from "../player/draw/theme.ts";
 import { type Checked, readPlan, readRecord, readVisual } from "../player/formats/check.ts";
 import type { Paper, Visual } from "../player/formats/types.ts";
 import { arrange } from "../player/layout/arrange.ts";
+import { cutOf } from "../player/layout/cut.ts";
 import type { Listed } from "./src/public/saved.ts";
 
 const LINES: Record<string, Record<string, string>> = {
@@ -54,17 +54,12 @@ export function firstVisuals(): Visual[] {
   });
 }
 
-/** The last step without its words, as a small picture for the list. */
-function still({ id, plan, approaches }: Visual, theme: ThemeName): { width: number; height: number; svg: string } {
-  const arranged = arrange(plan, approaches, "phone");
+/** The last step of the last approach, for the start page when a visual can't be loaded. */
+function still({ id, plan, approaches }: Visual): string {
+  const arranged = arrange(plan, approaches.slice(-1), "phone");
   if (!arranged.ok) throw new Error(`${id}: ${arranged.problems.join(" ")}`);
-  const picture = arranged.at(arranged.steps);
-  const top = Math.min(...picture.panels.map(({ y }) => y));
-  const left = Math.min(...picture.panels.map(({ x }) => x));
-  const height = Math.max(...picture.panels.map((panel) => panel.y + panel.height)) - top;
-  const width = Math.max(...picture.panels.map((panel) => panel.x + panel.width)) - left;
-  const drawn = draw({ ...picture, lines: [], names: [], numbers: [], sentences: [] }, theme);
-  return { width, height, svg: write({ ...drawn, attrs: { ...drawn.attrs, width, height, viewBox: `${left} ${top} ${width} ${height}` } }) };
+  const drawn = drawPanel(arranged.at(arranged.steps), 0, cutOf(arranged), "dark");
+  return write({ ...drawn, attrs: { xmlns: "http://www.w3.org/2000/svg", ...drawn.attrs } });
 }
 
 /** Every file of the public page, by its address. */
@@ -73,11 +68,9 @@ export function files(): Map<string, string> {
   const list: Listed[] = [];
   for (const visual of firstVisuals()) {
     const { id, concept, approaches } = visual;
-    const { width, height, svg } = still(visual, "light");
     made.set(`public/visuals/${id}.json`, JSON.stringify(visual));
-    made.set(`public/visuals/${id}-light.svg`, svg);
-    made.set(`public/visuals/${id}-dark.svg`, still(visual, "dark").svg);
-    list.push({ id, concept, approaches: approaches.map(({ name }) => name), width, height });
+    made.set(`public/visuals/${id}.svg`, still(visual));
+    list.push({ id, concept, approaches: approaches.map(({ name }) => name) });
   }
   made.set("public/visuals.json", JSON.stringify(list));
   return made;

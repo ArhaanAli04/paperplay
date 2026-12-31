@@ -1,6 +1,6 @@
 /** The screens before the agents work: login, a first start, home, typing, and "nothing to draw". */
 import { type App, type Build, html, part, partOf, rect, write } from "./app.ts";
-import { INK, smooth } from "./dust.ts";
+import { INK, smooth } from "../../../app/src/look/dust.ts";
 import { fallen, letters, loose, parts, type Rect } from "./formations.ts";
 import { ADD, BACK, GO, PAPER, PLAY } from "./icons.ts";
 import { drawn, SAVED } from "./look.ts";

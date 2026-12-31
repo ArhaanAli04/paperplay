@@ -6,15 +6,15 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: "home",
     open: async (page) => {
       await page.goto("/");
-      await page.locator("li img").last().waitFor();
-      await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode())]));
+      await page.locator(".stage > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
     },
   },
   {
     name: "watch-route",
     open: async (page) => {
       await page.goto("/watch/route");
-      await page.locator(".picture > *").waitFor();
+      await page.locator(".pic > *").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
     },
   },
@@ -30,7 +30,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: `visual-${count}-${concept}`,
     open: async (page: Page) => {
       await page.goto(`http://127.0.0.1:4174/visual.html?concept=${concept}&count=${count}`);
-      await page.locator(".picture > *").waitFor();
+      await page.locator(".pic > *").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
       const slider = page.getByRole("slider", { name: "Step" });
       await slider.fill(String(Math.ceil(Number(await slider.getAttribute("max")) / 2)));
@@ -38,7 +38,40 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await slider.blur();
     },
   })),
-  // Every screen in the look "Night", on the Design day. The numbers are its place in the list and the second.
+  // The papers, and a low window, such as a page inside another app
+  ...(["papers", "low"] as const).map((name) => ({
+    name: `visual-${name}`,
+    open: async (page: Page) => {
+      if (name === "low") await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 640 } : { width: 1280, height: 600 });
+      await page.goto("http://127.0.0.1:4174/visual.html?concept=route");
+      await page.locator(".pic > *").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (name === "papers") await page.getByRole("button", { name: "Papers" }).click();
+      await page.waitForTimeout(400);
+    },
+  })),
+  {
+    name: "gallery",
+    whole: true,
+    open: async (page) => {
+      await page.goto("http://127.0.0.1:4174/");
+      await page.getByRole("heading", { name: "Gallery" }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      // Every concept in the middle of its steps
+      for (const slider of await page.getByRole("slider").all()) await slider.evaluate((input: HTMLInputElement) => {
+        input.value = String(Math.ceil(Number(input.max) / 2));
+        input.dispatchEvent(new Event("input"));
+      });
+    },
+  },
+];
+
+/**
+ * The design of the whole app, also of the screens whose code comes later. Their pictures are taken only when the ask in
+ * .github/ask/pictures.txt has the word "design" in it.
+ */
+export const design: typeof screens = [
+  // Every screen as it was designed. The numbers are its place in the list and the second.
   ...([["login", 0, 3.1], ["first", 1, 5], ["home", 2, 9], ["typing", 3, 2], ["finder", 4, 4.6], ["decider", 4, 10.6], ["check", 5, 2], ["builders", 6, 4.8], ["checker", 6, 10.3], ["artist", 6, 15.6], ["reviewer", 6, 20.4], ["reviewer-laptop", 6, 22], ["birds", 1, 12.5], ["sorting", 1, 19.5], ["two", 7, 5], ["two-found", 7, 12], ["three", 8, 6], ["four", 9, 6], ["one", 10, 3], ["example", 11, 2], ["cannot", 12, 4]] as const).map(([name, screen, at]) => ({
     name: `night-${name}`,
     open: async (page: Page) => {
@@ -98,18 +131,4 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(400);
     },
   })),
-  {
-    name: "gallery",
-    whole: true,
-    open: async (page) => {
-      await page.goto("http://127.0.0.1:4174/");
-      await page.getByRole("heading", { name: "Gallery" }).waitFor();
-      await page.evaluate(() => document.fonts.ready);
-      // Every concept in the middle of its steps
-      for (const slider of await page.getByRole("slider").all()) await slider.evaluate((input: HTMLInputElement) => {
-        input.value = String(Math.ceil(Number(input.max) / 2));
-        input.dispatchEvent(new Event("input"));
-      });
-    },
-  },
 ];

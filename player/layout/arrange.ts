@@ -312,10 +312,9 @@ function wordsOf(plan: DrawingPlan, shown: Shown[], size: Size, room: { columns:
     return (lines ?? []).map((line, i) => ({ text: line, x: tidy(x), y: tidy(top + i * letter * LEADING + letter * UP), width: tidy(widthOf(line, letter, weight)), size: letter, weight }));
   };
 
-  const example = shown[0]?.record.example ?? {};
-  const known = (line: string) => line.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(example, name)));
-  const first = write(known(plan.problem), 0, 0, size.width, letters.line, 400);
-  const second = write(known(plan.shapes), 0, high([first]), size.width, letters.line, 400);
+  const { problem, shapes } = linesAbout(plan, shown[0]?.record.example);
+  const first = write(problem, 0, 0, size.width, letters.line, 400);
+  const second = write(shapes, 0, high([first]), size.width, letters.line, 400);
   let top = high([first]) + high([second]) + gap;
   const start = top;
 
@@ -375,6 +374,12 @@ export function amount(plan: DrawingPlan, record: StepRecord, count: number): st
   const { one = "", many = "", percent = "" } = plan.number;
   if (record.units?.count === "percent") return `${written(count)}% ${percent}`;
   return `${written(count)} ${count === 1 ? one : many}`;
+}
+
+/** The two plain lines: what the question is, and what the parts stand for. */
+export function linesAbout(plan: DrawingPlan, example: Facts = {}): { problem: string; shapes: string } {
+  const known = (line: string) => line.replaceAll(/\{([^{}]+)\}/g, (_, name: string) => written(field(example, name)));
+  return { problem: known(plan.problem), shapes: known(plan.shapes) };
 }
 
 /** What happens in one step. A percentage gets its sign, so that nobody takes it for an amount. */

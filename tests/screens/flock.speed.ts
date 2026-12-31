@@ -13,9 +13,15 @@ const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor
 /** The time from one picture to the next while the birds fly. */
 const fly = (page: Page) =>
   page.evaluate(async (frames) => {
-    document.querySelector<HTMLButtonElement>('button[aria-label="Start again"]')?.click();
-    const play = document.querySelector<HTMLButtonElement>("button.play");
-    play?.click();
+    const [play, slider] = [document.querySelector<HTMLButtonElement>("button.play"), document.querySelector<HTMLInputElement>('input[type="range"]')];
+    // It may play by itself already. The slider stops it and takes it back to the start
+    for (const step of ["2", "1"]) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(slider, step);
+      slider?.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise(requestAnimationFrame);
+    }
+    if (play?.ariaLabel !== "Play") throw new Error("it isn't at its start");
+    play.click();
     const found: number[] = [];
     let before = await new Promise<number>(requestAnimationFrame);
     for (let i = 0; i < frames; i++) {
@@ -23,7 +29,7 @@ const fly = (page: Page) =>
       found.push(now - before);
       before = now;
     }
-    play?.click();
+    play.click();
     return found.toSorted((a, b) => a - b);
   }, FRAMES);
 
@@ -59,7 +65,7 @@ const say = (text: string) => process.stdout.write(`300 birds: ${text}\n`);
 async function workFor(page: Page, session: CDPSession, run: (page: Page) => Promise<unknown>): Promise<number> {
   const busy = async () => (await session.send("Performance.getMetrics")).metrics.find(({ name }) => name === "TaskDuration")?.value ?? 0;
   await page.goto(OURS);
-  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.locator(".pic canvas")).toHaveCount(2);
   await run(page);
   const before = await busy();
   await run(page);
@@ -104,7 +110,7 @@ test("300 birds fly at least as smoothly as a film on a phone that is four times
   for (let i = 0; i < 3; i++) machine.push(await workFor(page, session, plain));
   const rate = Math.max(1, (4 * USUAL) / median(machine));
   await page.goto(OURS);
-  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.locator(".pic canvas")).toHaveCount(2);
   await session.send("Emulation.setCPUThrottlingRate", { rate });
   const tries: number[][] = [];
   for (let i = 0; i < 5; i++) tries.push(await fly(page));

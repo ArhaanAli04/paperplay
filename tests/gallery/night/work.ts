@@ -2,7 +2,7 @@
 import aStarCode from "../../known-concepts/route/a-star.js?raw";
 import dijkstraCode from "../../known-concepts/route/dijkstra.js?raw";
 import { type App, type Build, html, part, partOf, rect, write } from "./app.ts";
-import { INK, smooth } from "./dust.ts";
+import { INK, smooth } from "../../../app/src/look/dust.ts";
 import { failing, parts, READ, reading, type Rect, sheets, tested, testing, tokens, writing } from "./formations.ts";
 import { ADD, CLOSE, GO, PICKED } from "./icons.ts";
 import { drawn } from "./look.ts";

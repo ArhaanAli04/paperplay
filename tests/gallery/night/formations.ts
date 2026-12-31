@@ -1,14 +1,9 @@
-/** Every form that the dust takes on its way through the app. */
-import type { Meaning, Shape } from "../../../player/layout/shapes.ts";
-import { chance, type Formation, type Grain, GRAINS, INK, type Ink, smooth } from "./dust.ts";
-import type { View } from "./scene.ts";
+/** The forms that the dust takes on the screens that come later. The one of a picture is in the app already. */
+import type { Box } from "../../../player/layout/shapes.ts";
+import { chance, type Formation, type Grain, GRAINS, INK, type Ink } from "../../../app/src/look/dust.ts";
 
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+export type Rect = Box;
+export { parts } from "../../../app/src/look/formations.ts";
 export const middle = ({ x, y, width, height }: Rect) => ({ x: x + width / 2, y: y + height / 2 });
 type Placed = Partial<Grain> & { x: number; y: number };
 
@@ -170,50 +165,6 @@ export function testing(room: Rect, long: number): Formation {
   };
 }
 
-// ---------------------------------------------------------------- the picture
-
-const MEANS: Record<Meaning, Ink> = { waiting: [95, 105, 102], active: INK.active, seen: INK.seen, result: INK.result, rejected: [95, 105, 102] };
-
-/** Where a picture's own places are on the page, if it's as large as possible in a rectangle. */
-export function fit([left, top, width, height]: View, room: Rect) {
-  const scale = Math.min(room.width / width, room.height / height);
-  const [x, y] = [room.x + (room.width - width * scale) / 2 - left * scale, room.y + (room.height - height * scale) / 2 - top * scale];
-  return { x, y, scale };
-}
-
-/** Every part of a picture. A line is a string of small grains. */
-export function parts(shapes: Shape[], box: View, room: (time: number) => Rect, { ink, hidden = 0 }: { ink?: (shape: Shape, time: number) => Meaning; hidden?: number } = {}): Formation {
-  const lines = shapes.filter((shape) => shape.type === "line");
-  const solid = shapes.filter((shape) => shape.type !== "line");
-  const length = lines.reduce((sum, { x1, y1, x2, y2 }) => sum + Math.hypot(x2 - x1, y2 - y1), 0);
-  const left = Math.max(0, GRAINS - solid.length);
-  const beads = lines.flatMap((line) => {
-    const many = Math.max(2, Math.floor((left * Math.hypot(line.x2 - line.x1, line.y2 - line.y1)) / Math.max(1, length)));
-    return Array.from({ length: many }, (_, i) => ({ line, at: (i + 0.5) / many }));
-  });
-  return (i, time) => {
-    const { x, y, scale } = fit(box, room(time));
-    const put = (px: number, py: number) => ({ x: x + px * scale, y: y + py * scale });
-    const shape = solid[i];
-    if (shape) {
-      const means = ink?.(shape, time) ?? shape.colour;
-      const lit = { ink: MEANS[means], a: 1 - hidden, glow: means === "active" || means === "result" ? 0.8 : 0, ring: means === "waiting" };
-      if ("r" in shape) return { ...put(shape.x, shape.y), w: shape.r * 2 * scale, h: shape.r * 2 * scale, ...lit, ring: lit.ring && shape.type === "dot" };
-      return { ...put(shape.x + shape.width / 2, shape.y + shape.height / 2), w: shape.width * scale, h: shape.height * scale, round: 0.15, ...lit, glow: 0 };
-    }
-    const bead = beads[i - solid.length];
-    if (!bead) {
-      const other = solid[i % Math.max(1, solid.length)];
-      const at = other ? ("r" in other ? put(other.x, other.y) : put(other.x + other.width / 2, other.y + other.height / 2)) : middle(room(time));
-      return { ...at, w: 2, h: 2, a: 0 };
-    }
-    const { line, at } = bead;
-    const means = ink?.(line, time) ?? line.colour;
-    const size = (means === "result" ? 5 : 1.9) * Math.max(0.8, Math.min(1.6, scale));
-    return { ...put(line.x1 + (line.x2 - line.x1) * at, line.y1 + (line.y2 - line.y1) * at), w: size, h: size, ink: MEANS[means], a: 1 - hidden, glow: 0 };
-  };
-}
-
 // ---------------------------------------------------------------- when there is nothing to draw
 
 /** It falls, and lies on the ground. */
@@ -232,4 +183,3 @@ export const fallen = (room: Rect): Formation => {
     return { x, y: Math.min(falls, lands) - hop, w: size, h: size, ink: i % 11 === 0 ? INK.seen : INK.soft, a: 0.35 + chance(i + 8) * 0.55 };
   };
 };
-export { smooth };

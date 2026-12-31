@@ -3,6 +3,7 @@
  * looks. It's for pictures with hundreds of moving parts, where a page would have to look after every single one.
  */
 import type { El } from "./element.ts";
+import { GRADIENTS } from "./light.ts";
 
 type Attrs = El["attrs"];
 
@@ -94,7 +95,7 @@ function form(context: CanvasRenderingContext2D, one: El, alpha: number): void {
   const path = outline(one);
   const fill = () => {
     if (attrs.fill === "none" || one.tag === "line") return;
-    context.fillStyle = String(attrs.fill ?? "black");
+    context.fillStyle = light(context, attrs) ?? String(attrs.fill ?? "black");
     const share = number(attrs, "fill-opacity", 1);
     if (share < 1) context.globalAlpha = alpha * share;
     context.fill(path);
@@ -105,6 +106,16 @@ function form(context: CanvasRenderingContext2D, one: El, alpha: number): void {
     context.stroke(path);
   };
   for (const step of attrs["paint-order"] === "stroke" ? [stroke, fill] : [fill, stroke]) step();
+}
+
+/** A page fills a round light with one of its own gradients. On a canvas, each one is made where it's needed. */
+function light(context: CanvasRenderingContext2D, attrs: Attrs): CanvasGradient | undefined {
+  const wanted = GRADIENTS.find(({ id }) => attrs.fill === `url(#${id})`);
+  if (!wanted) return undefined;
+  const [x, y] = [number(attrs, "cx"), number(attrs, "cy")];
+  const made = context.createRadialGradient(x, y, 0, x, y, number(attrs, "r"));
+  for (const [at, much] of wanted.stops) made.addColorStop(at, `${wanted.ink}${Math.round(much * 255).toString(16).padStart(2, "0")}`);
+  return made;
 }
 
 const CAPS: Record<string, CanvasLineCap> = { round: "round" };

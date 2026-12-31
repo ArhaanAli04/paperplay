@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { ThemeName } from "../../../player/draw/theme.ts";
 import type { Arranged } from "../../../player/layout/arrange.ts";
+import type { Box } from "../../../player/layout/shapes.ts";
 import { Player } from "../../../player/play/player.ts";
 
 export interface Now {
@@ -10,8 +10,16 @@ export interface Now {
 
 const START: Now = { step: 1, playing: false };
 
-/** Puts a player into "place". A new size, theme or motion setting makes a new one, which goes on where the old one was. */
-export function usePlayer(arranged: Extract<Arranged, { ok: true }> | undefined, theme: ThemeName, still: boolean) {
+export interface Films {
+  arranged: Extract<Arranged, { ok: true }>;
+  cut: Box;
+}
+
+/**
+ * Puts one picture for each approach into the elements ".pic" of "place". A new size or motion setting makes a new
+ * player, which goes on where the old one was. "moved" is called for every picture, with how far it is.
+ */
+export function usePlayer(films: Films | undefined, still: boolean, moved: (share: number) => void) {
   const place: RefObject<HTMLDivElement | null> = useRef(null);
   const player = useRef<Player>(null);
   const last = useRef(START);
@@ -19,20 +27,20 @@ export function usePlayer(arranged: Extract<Arranged, { ok: true }> | undefined,
   const [now, setNow] = useState(START);
 
   useEffect(() => {
-    if (!arranged) return undefined;
+    if (!films) return undefined;
     const { step, playing } = last.current;
     const changed = (next: Now) => {
       last.current = { step: next.step, playing: next.playing };
       setNow(last.current);
     };
-    const one = new Player(arranged, { theme, still, changed });
+    const one = new Player(films.arranged, { theme: "dark", still, changed, moved, cut: films.cut });
     one.pace(speed.current);
     one.go(step);
     if (playing) one.play();
     player.current = one;
-    place.current?.replaceChildren(one.element);
+    place.current?.querySelectorAll(".pic").forEach((room, i) => room.replaceChildren(...one.elements.slice(i, i + 1)));
     return () => one.end();
-  }, [arranged, theme, still]);
+  }, [films, still, moved]);
 
   const tell = useCallback((what: (player: Player) => void) => {
     if (player.current) what(player.current);

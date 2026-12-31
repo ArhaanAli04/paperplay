@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -15,32 +15,47 @@ test("fits the screen without scrolling sideways", async ({ page }) => {
   expect(extra).toBe(0);
 });
 
-test("has its own colours in light and dark, both easy to read", async ({ page }) => {
-  const look = async (colorScheme: "light" | "dark") => {
-    await page.emulateMedia({ colorScheme });
-    return page.evaluate(() => {
-      const style = getComputedStyle(document.documentElement);
-      const canvas = document.createElement("canvas").getContext("2d");
-      if (!canvas) throw new Error("no canvas");
-      // Relative luminance, as WCAG defines it
-      const brightness = (colour: string) => {
-        canvas.fillStyle = colour;
-        canvas.fillRect(0, 0, 1, 1);
-        const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
-          const part = value / 255;
-          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
-      const ground = brightness(style.backgroundColor);
-      const ink = brightness(style.color);
-      return { ground, contrast: (Math.max(ground, ink) + 0.05) / (Math.min(ground, ink) + 0.05) };
+/** How clearly two colours differ, as WCAG defines it: 4.5 for words to read, 3 for large ones and signs. */
+const contrasts = (page: Page, all: string[]) =>
+  page.evaluate((selectors) => {
+    const canvas = document.createElement("canvas").getContext("2d");
+    if (!canvas) throw new Error("no canvas");
+    const brightness = (colour: string) => {
+      canvas.fillStyle = colour;
+      canvas.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ground = brightness(getComputedStyle(document.documentElement).backgroundColor);
+    return selectors.map((selector) => {
+      const found = document.querySelector(selector);
+      if (!found) throw new Error(`there is no ${selector}`);
+      return { selector, ground, contrast: (brightness(getComputedStyle(found).color) + 0.05) / (ground + 0.05) };
     });
-  };
-  const light = await look("light");
-  const dark = await look("dark");
-  expect(light.ground).toBeGreaterThan(0.8);
-  expect(dark.ground).toBeLessThan(0.1);
-  expect(light.contrast).toBeGreaterThan(7);
-  expect(dark.contrast).toBeGreaterThan(7);
+  }, all);
+
+test("is dark for everybody, and easy to read", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const { selector, ground, contrast } of await contrasts(page, ["h1", ".names .on b", ".names .on span"])) {
+      expect(ground).toBeLessThan(0.01);
+      expect(contrast, selector).toBeGreaterThan(7);
+    }
+    // The large names that aren't chosen
+    for (const { contrast } of await contrasts(page, [".names li:not(.on) b"])) expect(contrast).toBeGreaterThan(3);
+  }
+});
+
+test("with less motion, the picture stands still at its last step", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const picture = page.locator(".stage [data-step]");
+  await expect(picture).toBeVisible();
+  const step = await picture.getAttribute("data-step");
+  expect(Number(step)).toBeGreaterThan(1);
+  await page.waitForTimeout(2500);
+  await expect(picture).toHaveAttribute("data-step", step ?? "");
 });

@@ -5,7 +5,7 @@ import { change, toPage } from "../../../player/draw/page.ts";
 import { type Theme, type ThemeName, THEMES } from "../../../player/draw/theme.ts";
 import type { DrawingPlan, StepRecord } from "../../../player/formats/types.ts";
 import { amount, arrange, sentence } from "../../../player/layout/arrange.ts";
-import type { Panel, Shape } from "../../../player/layout/shapes.ts";
+import type { Box, Panel, Shape } from "../../../player/layout/shapes.ts";
 import type { SizeName } from "../../../player/layout/sizes.ts";
 import { type Film, filmOf } from "../../../player/play/film.ts";
 import { MADE } from "../../draw/made.ts";
@@ -51,7 +51,7 @@ export interface Figure {
   box: View;
   shapes: (moment: number) => Shape[];
 }
-export type View = [left: number, top: number, width: number, height: number];
+export type View = Box;
 
 export interface Paint {
   theme: Theme;
@@ -88,7 +88,7 @@ export function figure(visual: Visual, which: number, size: SizeName, { theme, l
     const shapes = panel.shapes.toSorted((a, b) => order(a) - order(b));
     return el(
       "svg",
-      { viewBox: box.join(" "), "aria-hidden": "true" },
+      { viewBox: `${box.x} ${box.y} ${box.width} ${box.height}`, "aria-hidden": "true" },
       ...(light && bright(shapes) <= 12 ? shapes.flatMap((shape) => glow(shape, theme, stroke, light)) : []),
       ...shapes.map((shape) => drawShape(shape, brush)),
       ...panel.labels.map((label) => drawLabel(label, brush)),
@@ -136,7 +136,7 @@ function around(panels: Panel[], margin: number): View {
   ]);
   const side = (i: number, pick: (...all: number[]) => number) => pick(...edges.map((edge) => edge[i] ?? 0));
   const [left, top, right, bottom] = [side(0, Math.min), side(1, Math.min), side(2, Math.max), side(3, Math.max)];
-  return [left - margin, top - margin, right - left + 2 * margin, bottom - top + 2 * margin];
+  return { x: left - margin, y: top - margin, width: right - left + 2 * margin, height: bottom - top + 2 * margin };
 }
 
 export const html = (text: string): DocumentFragment => {

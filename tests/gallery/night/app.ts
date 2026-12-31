@@ -1,5 +1,5 @@
 /** What every screen gets: the dust behind it, the light in the room, one clock, and a way to the next screen. */
-import { Dust, type Formation, type Move } from "./dust.ts";
+import { Dust, type Formation, type Move } from "../../../app/src/look/dust.ts";
 import type { Rect } from "./formations.ts";
 
 export type Tone = "off" | "search" | "found" | "low";

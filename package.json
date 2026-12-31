@@ -25,7 +25,6 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
-    "@fontsource-variable/archivo": "^6.0.2",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "oxlint": "^1.100.0",

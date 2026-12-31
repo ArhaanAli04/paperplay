@@ -2,7 +2,7 @@
  * A page for testing: every part doing everything it can, and every concept that we have, as a film.
  * Start it with  npm run gallery.  It isn't part of the app.
  */
-import "../../app/src/App.css";
+import "../../app/src/look/look.css";
 import "./gallery.css";
 import { draw } from "../../player/draw/draw.ts";
 import { toPage } from "../../player/draw/page.ts";
@@ -17,9 +17,8 @@ import { KNOWN, known } from "./concepts.ts";
 
 const phone = matchMedia("(max-width: 700px)");
 const less = matchMedia("(prefers-reduced-motion: reduce)");
-const dark = matchMedia("(prefers-color-scheme: dark)");
 const size = () => (phone.matches ? "phone" : "laptop");
-const theme = () => (dark.matches ? "dark" : "light");
+const theme = "dark";
 const main = document.querySelector("main") ?? document.body;
 
 function section(title: string): HTMLElement {
@@ -31,7 +30,7 @@ function section(title: string): HTMLElement {
 
 function parts(): HTMLElement {
   const one = section("Every part in every meaning");
-  for (const half of ["small", "large"] as const) one.append(toPage(draw(everyPart(size(), half), theme())));
+  for (const half of ["small", "large"] as const) one.append(toPage(draw(everyPart(size(), half), theme)));
   return one;
 }
 
@@ -62,7 +61,7 @@ function concept({ title, plan, shown }: Made): HTMLElement {
   const start = button("Play", () => (player.playing ? player.pause() : player.play()));
   const saved = steps.get(title) ?? 1;
   const player = new Player(arranged, {
-    theme: theme(),
+    theme,
     still: less.matches,
     changed: (now) => {
       steps.set(title, now.step);
@@ -90,6 +89,6 @@ function fillPage(): void {
   main.replaceChildren(heading, parts(), ...KNOWN.map((id) => concept(known(id))), ...Object.values(MADE).map((make) => concept(make())), concept(flock(known("birds").plan, 150)));
 }
 
-for (const change of [phone, dark, less]) change.addEventListener("change", fillPage);
+for (const change of [phone, less]) change.addEventListener("change", fillPage);
 fillPage();
 window.compare = compare;

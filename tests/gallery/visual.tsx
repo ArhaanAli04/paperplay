@@ -4,7 +4,8 @@
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "../../app/src/App.css";
+import "../../app/src/look/look.css";
+import { Lights } from "../../app/src/look/Lights.tsx";
 import { type Shows, VisualScreen } from "../../app/src/visual/VisualScreen.tsx";
 import type { Paper } from "../../player/formats/types.ts";
 import { flock } from "../draw/flock.ts";
@@ -36,6 +37,7 @@ const root = document.getElementById("root");
 if (!root) throw new Error("The page has no element with the id root.");
 createRoot(root).render(
   <StrictMode>
+    <Lights />
     <VisualScreen visual={visual} />
   </StrictMode>,
 );
