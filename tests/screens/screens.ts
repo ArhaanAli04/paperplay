@@ -234,4 +234,35 @@ export const looks: typeof screens = [
     await page.mouse.up();
     await page.waitForTimeout(1200);
   }),
+  // The whole way: the bar starts the agents, they end in the visual, and a switch goes on at the same step
+  two("walk", "", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install();
+    await page.reload();
+    await page.getByRole("button", { name: "Type a concept" }).click();
+    await page.clock.runFor(37_500);
+    await page.getByRole("button", { name: "Again" }).or(page.getByRole("button", { name: "Pause" })).waitFor();
+    await page.clock.runFor(4000);
+    await page.getByRole("button", { name: "Now", exact: true }).click();
+    await page.clock.runFor(1200);
+  }),
+  two("walk-now", "look=now", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install();
+    await page.reload();
+    await page.getByRole("button", { name: "Type a concept" }).click();
+    await page.clock.runFor(12_600);
+    await page.getByRole("button", { name: "Apple-like" }).click();
+    await page.clock.runFor(2600);
+  }),
+  two("run-now", "screen=watch-birds&look=now", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.waitForTimeout(1500);
+  }),
+  // As small as it gets inside the Claude app
+  two("low", "screen=watch&at=5", async (page) => {
+    await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 375, height: 600 } : { width: 1280, height: 600 });
+    await page.waitForTimeout(300);
+  }),
 ];
