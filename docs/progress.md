@@ -7,7 +7,7 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 - **Day:** Day 14 is done. Day 15 is next
 - **Finished:** Days 1 to 14. Release v0.1.0 is on `main`, without its tag. v0.2.0 is ready and waits for the owner
 - **Half done:** nothing
-- **Next step:** Day 15, on `feature/day15-sandbox-server`, when the owner says so. Days 15 to 17 use no model
+- **Next step:** the Design day, on `feature/day14b-design`. The owner said so. First three looks as pictures, then the owner chooses. After that, Day 15, when the owner says so
 - **Waiting for the owner:** a try of the app on phone and laptop, and then the release v0.2.0. Neither holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh

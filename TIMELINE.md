@@ -116,7 +116,7 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 
 - Build only what the day lists. A new idea goes into `docs/later.md`.
 - Anything a person can see ships with its screen on the same day, in both layouts, in light and dark.
-- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, in light and dark, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template.
+- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, in light and dark, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen matches the look that you chose there.
 - Write tests along with the code. Tests use saved AI answers in `tests/saved-answers/`, so they’re free and always give the same result.
 - Packages named in the plan or in this timeline are fine to add. Any other package is written in the day’s brief with a reason, goes into `docs/decisions.md`, and has to be widely used.
 - If the same problem has beaten three different fixes, give it to a subagent that hasn’t seen them. If that fails too, merge what works, give the stuck part a day of its own, such as 12b, mark it Waiting for you with what was tried, and go on with days that don’t need it.
@@ -427,6 +427,18 @@ Focus: the one piece of drawing code that turns any step record into a clear mov
   - Saved visuals open without the internet once they’ve been opened before.
 - **Release:** `develop` into `main`, tag v0.2.0.
 - **Verify:** the Playwright tests pass against the preview address, and the shortest-route visual plays on your real phone and your real laptop, each in its own layout.
+
+### Design day — One look for every screen
+
+It comes right after Day 14 and has no number, so all other days keep theirs.
+
+- **Needs you:** choose one of three looks, or mix parts of them.
+- **Meanwhile:** Days 15 to 21 can go ahead, because they build no screen.
+- **Branch:** `feature/day14b-design`
+- **First half, before you choose:** three clearly different looks, as pictures at phone and laptop size, in light and dark where it matters. They show real content: Home with the box for a concept and saved visuals, and the shortest route playing. Each look has an idea of its own that fits PaperPlay, with its own letters, colours, spacing and movement.
+- **Second half, after you’ve chosen:** the chosen look goes into the app, on every screen that’s there by then. `docs/design.md` says how it works, so that later screens match it.
+- **What stays:** very little text, the visual as the main thing, a colour and form for each meaning, easy reading in light and dark, “reduce motion”, free fonts only, and quick on a normal phone.
+- **Verify:** you’ve chosen from real pictures, the app looks like what you chose on both your devices, and all tests pass.
 
 ## Phase 4: Sandbox and Checker (Days 15–20)
 
