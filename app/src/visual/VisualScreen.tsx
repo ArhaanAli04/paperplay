@@ -123,9 +123,9 @@ export function VisualScreen({ visual: given, back, close }: Props) {
     const sized = new ResizeObserver(measure);
     sized.observe(what);
     window.addEventListener("resize", measure);
-    const stop = pull({ what, from: [header, place.current], not: "a, button, dialog", stays: scrolls, look: pulled, closed: () => closing.current?.() });
+    const letGo = pull({ what, from: [header, place.current], not: "a, button, dialog", stays: scrolls, look: pulled, closed: () => closing.current?.() });
     return () => {
-      stop();
+      letGo();
       sized.disconnect();
       window.removeEventListener("resize", measure);
     };
