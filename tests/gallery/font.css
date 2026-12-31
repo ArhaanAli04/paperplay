@@ -11,5 +11,9 @@
 }
 
 svg {
-  display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  /* Letters without coloured edges, as in every other picture */
+  will-change: transform;
 }

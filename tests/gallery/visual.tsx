@@ -5,6 +5,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../app/src/look/look.css";
+import { Icon } from "../../app/src/look/Icon.tsx";
 import { Lights } from "../../app/src/look/Lights.tsx";
 import { type Shows, VisualScreen } from "../../app/src/visual/VisualScreen.tsx";
 import type { Paper } from "../../player/formats/types.ts";
@@ -38,6 +39,13 @@ if (!root) throw new Error("The page has no element with the id root.");
 createRoot(root).render(
   <StrictMode>
     <Lights />
-    <VisualScreen visual={visual} />
+    <VisualScreen
+      visual={visual}
+      back={
+        <a href="/" className="sign" aria-label="All visuals">
+          <Icon of="back" />
+        </a>
+      }
+    />
   </StrictMode>,
 );

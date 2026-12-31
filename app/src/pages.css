@@ -23,7 +23,7 @@
 }
 
 :is(.home, .page) > header:has(h1:first-child) {
-  grid-template-columns: 1fr;
+  grid-template-columns: 0 1fr;
   padding-left: var(--edge);
 }
 

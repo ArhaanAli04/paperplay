@@ -40,6 +40,7 @@ const contrasts = (page: Page, all: string[]) =>
 test("is dark for everybody, and easy to read", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.locator(".names .on").waitFor();
     for (const { selector, ground, contrast } of await contrasts(page, ["h1", ".names .on b", ".names .on span"])) {
       expect(ground).toBeLessThan(0.01);
       expect(contrast, selector).toBeGreaterThan(7);

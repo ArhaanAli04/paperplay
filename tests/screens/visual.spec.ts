@@ -19,6 +19,8 @@ const wrongs = (page: Page) =>
       box: (element: Element) => element.getBoundingClientRect(),
       /** The words themselves, not the element around them, which can be wider. */
       letters: (element: Element) => {
+        // A number is lower than the line that its letters would get
+        if (element.matches("strong")) return [element.getBoundingClientRect()];
         const range = document.createRange();
         range.selectNodeContents(element);
         return [...range.getClientRects()];
@@ -42,7 +44,9 @@ const wrongs = (page: Page) =>
       for (const part of pic.querySelectorAll("[data-part], text")) if (!inside(box(part), box(pic), 3)) wrong.push(`${i}: ${part.textContent || part.getAttribute("data-part")} reaches out of the picture`);
       for (const other of rooms.slice(i + 1)) if (meet(box(room), box(other))) wrong.push(`${i}: lies on another approach`);
     }
-    const around = [...document.querySelectorAll(".visual > header h1, .question, .legend, .line")];
+    // In a low window, the page scrolls behind the controls
+    const low = document.documentElement.scrollHeight > window.innerHeight;
+    const around = [...document.querySelectorAll(`.visual > header h1, .question, .legend${low ? "" : ", .line"}`)];
     for (const [i, one] of around.entries()) {
       const lines = one.className === "line" ? [box(one)] : letters(one);
       for (const line of lines) {
@@ -162,7 +166,7 @@ test("the keyboard plays and steps, also right after a click", async ({ page }) 
 
 test("the papers are one tap away, and close in three ways", async ({ page }) => {
   await open(page, "route");
-  const [sheet, link] = [page.getByRole("dialog"), page.locator("a").first()];
+  const [sheet, link] = [page.getByRole("dialog"), page.locator("dialog a").first()];
   await expect(link).toBeHidden();
   await press(page, "Papers").click();
   await expect(sheet).toBeInViewport({ ratio: 1 });

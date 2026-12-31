@@ -135,6 +135,10 @@ strong {
   touch-action: manipulation;
 }
 
+.papers {
+  grid-column: 3;
+}
+
 .sign[aria-disabled="true"] {
   opacity: 0.35;
 }
@@ -166,6 +170,7 @@ main > header {
 }
 
 header h1 {
+  grid-column: 2;
   font-size: 19px;
   line-height: 1.05;
   text-wrap: balance;
