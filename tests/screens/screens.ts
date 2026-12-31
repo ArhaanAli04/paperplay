@@ -38,6 +38,15 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await slider.blur();
     },
   })),
+  // Three looks to choose from, on the Design day
+  ...["figure", "night", "halves"].flatMap((look) => [["home", 1], ["watch", 5], ["watch", 10]].map(([page, at]) => ({
+    name: `look-${look}-${page}-${at}`,
+    open: async (browser: Page) => {
+      await browser.goto(`http://127.0.0.1:4174/looks.html?look=${look}&page=${page}&at=${at}`);
+      await browser.locator("main svg [data-part]").first().waitFor();
+      await browser.evaluate(() => document.fonts.ready);
+    },
+  }))),
   {
     name: "gallery",
     whole: true,

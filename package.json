@@ -2,8 +2,16 @@
   "name": "paperplay",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.22" },
-  "workspaces": ["app", "player", "sandbox", "worker", "trial"],
+  "engines": {
+    "node": ">=22.22"
+  },
+  "workspaces": [
+    "app",
+    "player",
+    "sandbox",
+    "worker",
+    "trial"
+  ],
   "scripts": {
     "dev": "npm run dev -w app",
     "lint": "oxlint --type-aware --deny-warnings",
@@ -17,6 +25,9 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/host-grotesk": "^6.0.1",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "oxlint": "^1.100.0",
