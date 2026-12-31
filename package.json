@@ -11,6 +11,7 @@
     "test": "vitest run",
     "build": "npm run build -w app",
     "screens": "playwright test",
+    "service": "wrangler dev --config worker/wrangler.jsonc --ip 127.0.0.1 --port 4173",
     "gallery": "vite tests/gallery --host 127.0.0.1 --port 4174 --strictPort",
     "gallery:built": "vite build tests/gallery && vite preview tests/gallery --host 127.0.0.1 --port 4174 --strictPort",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"

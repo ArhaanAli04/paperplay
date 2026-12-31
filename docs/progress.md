@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 13 is done. Day 14 is next
-- **Finished:** Days 1 to 13. Release v0.1.0 is on `main`, without its tag
+- **Day:** Day 14 is done. Day 15 is next
+- **Finished:** Days 1 to 14. Release v0.1.0 is on `main`, without its tag. v0.2.0 is ready and waits for the owner
 - **Half done:** nothing
-- **Next step:** Day 14, on `feature/day14-app-live`. The owner said so. Days 14 to 17 use no model
-- **Waiting for the owner:** nothing that holds up a day. The accounts at Cloudflare and Render are there. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
+- **Next step:** Day 15, on `feature/day15-sandbox-server`, when the owner says so. Days 15 to 17 use no model
+- **Waiting for the owner:** a try of the app on phone and laptop, and then the release v0.2.0. Neither holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
 
@@ -35,7 +35,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 11 Movement | Done | `feature/day11-movement` | `player/play/`: a clock, a film and a player with Play, Pause, step, restart and speed. Canvas for pictures with more than 150 parts | Playing and jumping give the same picture at every step of eight concepts. 300 birds on a processor slowed down four times: 60 pictures a second for half of the time, 30 at worst for 95 of 100 | | The page may only change when `changed` is called, never for every picture |
 | 12 The visual screen, in both layouts | Done | `feature/day12-visual-screen` | `app/src/visual/` with the screen for phone and laptop, its controls, keys and papers. A dot that the question names has a filled label. `try.yml` for unfinished work | One to four pictures fit both sizes without scrolling, in light and dark. About 40 words around the shortest route, the sample had 94. 300 birds: 1.2 to 1.3 times the work of plain drawing | | Push unfinished work to `try/dayNN` first. The screen isn't linked in the app before Day 14: `tests/gallery/visual.html` shows it. On Day 11, 60 pictures a second was the best case, and 30 to 60 is what all machines show |
 | 13 The server on Render, and the memory test | Done | `feature/day13-render` | The agent server as a container, pictures without a browser, the settings for Render, and a deploy after green tests | At most 257 of 512 MB with Render's limits, for a 21 MB PDF and six pictures. On Render itself: at most 239. Fewer than 1 in 1000 dots differ from the browsers | | `pictures()` in `pictures.py` draws any steps at any size. Every new package adds to the memory, so watch the job `container` |
-| 14 The app goes live, release v0.2.0 | Not started | `feature/day14-app-live` | | | A try on phone and laptop, the release | |
+| 14 The app goes live, release v0.2.0 | Done | `feature/day14-app-live` | The app and the service beside it on Cloudflare, sent by `deploy.yml`: `develop` to a preview address, `main` to the real one. A public list with the three visuals, installing, and opening without the internet. A rule for how screens look | 24 screen tests pass at the preview address. The app is 102 KB of code and 94 KB of fonts to load, and birds is the largest visual with 108 KB | A try on phone and laptop, the release | A page is private unless `app/src/pages.ts` says otherwise, and so is a call to `/api/`. The real address starts with the first release after today. `npm run service` runs the built app as Cloudflare does |
 | 15 The sandbox on the server | Not started | `feature/day15-sandbox-server` | | |  | |
 | 16 The same sandbox on the phone and laptop | Not started | `feature/day16-sandbox-browser` | | |  | |
 | 17 The Checker’s tools | Not started | `feature/day17-check-tools` | | |  | |

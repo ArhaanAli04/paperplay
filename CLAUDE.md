@@ -45,7 +45,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | `app/` | The React app, every screen in two layouts | Day 2 |
 | `player/` | The step record, the drawing plan, and the one piece of drawing code | Day 7 |
 | `sandbox/` | Runs AI-written code in QuickJS | Day 15 |
-| `worker/` | The small Cloudflare service for saved visuals | Day 30 |
+| `worker/` | The small Cloudflare service beside the app. Saved visuals come on Day 30 | Day 14 |
 | `agents/` | The agent server: FastAPI, LangGraph and the six agents | Day 2 |
 | `tests/` | Tests across folders, known concepts, saved AI answers | Day 2 |
 | `trial/` | The early trial with real models | Day 3 |
@@ -74,6 +74,9 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Save the server's pictures again after a change that is meant, then look at them | in `agents/`: `uv run python -m tests.server_pictures` | Day 13 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
+| Run the built app as Cloudflare sends it, with the service beside it | `npm run service`, after a build. Then http://127.0.0.1:4173 | Day 14 |
+| Test the app where it's online | `ADDRESS=<address> npx playwright test app.spec home.spec --project=phone --project=laptop` | Day 14 |
+| Make the icons again, after a change of `app/public/icon.svg` | in `agents/`: `uv run python ../scripts/icons.py` | Day 14 |
 | Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |
 
 Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions uses exactly those.
@@ -89,7 +92,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | File | Does | Starts |
 | --- | --- | --- |
 | `tests.yml` | Jobs `app`, `agents`, `container` and `screens`. All four have to be green before a merge | Every pull request, every push to `develop`, `main` or a `feature/` branch, or by hand |
-| `deploy.yml` | Asks Render for a new build of the agent server, if it changed | By itself, after green tests on `develop`, or by hand |
+| `deploy.yml` | Sends the app to Cloudflare and tests it there: `develop` to the preview address, `main` to the real one. From `develop`, it also asks Render for a new build of the agent server, if that changed | By itself, after green tests on `develop` or `main`, or by hand |
 | `try.yml` | The same screen tests for unfinished work, on six machines, and the container. It never fails, so nobody gets a mail: its log says “TRY: everything passed” or “TRY: something failed”. `.github/ask/try.txt` may hold words for Playwright, and is empty at the end of a day | A push to a branch `try/dayNN` |
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
 | `pictures.yml` | Takes a picture of every screen in both sizes, light and dark, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand |
@@ -143,7 +146,9 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 
 - One player draws everything. One definition each for the step record and the drawing plan. One function talks to AI models.
 - Anything a person can see ships with its screen on the same day: phone and laptop, light and dark, with its loading, empty and error states.
+- Every screen has to look really modern and classy, on phone and laptop, with very little text. A screen that only works isn't finished. The rule is in `TIMELINE.md`, under “During the day”.
 - Almost no text on a visual: the approach's name, one plain sentence for a step, one number.
+- A page is private unless `app/src/pages.ts` names it as public, and a call to `/api/` is refused unless `worker/src/index.ts` names it. `app/src/public/` and `app/src/mine/` never import from each other.
 - Build only what the day lists. New ideas go into `docs/later.md`.
 
 ## Words used here

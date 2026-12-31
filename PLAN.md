@@ -734,6 +734,7 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 30 | Free models do the work first, and Haiku is the backup. The trial confirmed the plan: a free model got all three concepts right twice, for ₹0 | Haiku first, which had fewer mistakes and cost about ₹1 a concept in the trial | It was in the plan, and it’s free |
 | Dec 30 | The birds have to be drawn better: with arrows that show where each one flies, and plain words that say what the picture is about | Dots without a direction | You couldn’t tell what the picture was about |
 | Dec 30 | No daily post material | An entry for posts after every build day | It isn’t needed |
+| Dec 31 | Every screen has to look really modern and classy, on phone and laptop, and give a wow feeling. It’s a rule in the timeline, for every day with a screen | Screens that work but look basic | Basic screens aren’t enough for the owner |
 
 **Also looked at and not chosen**
 

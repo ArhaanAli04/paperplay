@@ -6,7 +6,24 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: "home",
     open: async (page) => {
       await page.goto("/");
-      await page.getByRole("heading", { name: "PaperPlay" }).waitFor();
+      await page.locator("li img").last().waitFor();
+      await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode())]));
+    },
+  },
+  {
+    name: "watch-route",
+    open: async (page) => {
+      await page.goto("/watch/route");
+      await page.locator(".picture > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+    },
+  },
+  {
+    name: "needs-login",
+    open: async (page) => {
+      await page.goto("/mine");
+      await page.getByRole("link", { name: "See the visuals" }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
     },
   },
   ...[["route", 2], ["search", 1], ["memory", 3], ["sorting", 4]].map(([concept, count]) => ({

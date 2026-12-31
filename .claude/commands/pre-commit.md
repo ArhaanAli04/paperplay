@@ -42,6 +42,7 @@ Report each finding with file:line, and fix it before the commit.
 | A paper's PDF or full text that is saved, logged or committed | Papers are linked, never stored |
 | A new or changed call, field, status or feature that no screen uses, unless the brief says backend only | No backend work without its screen |
 | A screen without its loading, empty or error state, or in one layout only | Phone and laptop, light and dark |
+| A screen that looks basic, crowded or like a ready-made template, at either size | The rule for the look, in `TIMELINE.md` under “During the day” |
 | More words on a visual than its name, one sentence for a step and one number | Almost no text |
 | `print(` or `console.log(` left in app code | Use the logger |
 | Bare `except:`, or an error that's caught and hidden | Errors are handled or shown |
