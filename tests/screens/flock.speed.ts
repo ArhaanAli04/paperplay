@@ -101,41 +101,45 @@ test("300 birds cost little more than the browser needs for them, and slow drawi
   expect(bad).toBeGreaterThan(MOST);
 });
 
-/** The time from one picture to the next while the page does something. */
-const during = (page: Page, selector: string, frames: number) =>
-  page.evaluate(async ({ wanted, many }) => {
-    const link = document.querySelector<HTMLAnchorElement>(wanted);
-    if (!link) throw new Error(`there is no ${wanted}`);
-    if (wanted.includes(":not(.on)")) link.focus();
-    else link.click();
+/** The time from one picture to the next while somebody scrolls the start page, opens a card, or pulls a visual down. */
+const during = (page: Page, what: "scrolls" | "opens" | "pulls", frames: number) =>
+  page.evaluate(async ([doing, many]) => {
+    const on = document.querySelector<HTMLElement>(doing === "pulls" ? ".panels" : ".card.on");
+    if (!on) throw new Error("there is nothing to do this with");
+    const finger = (type: string, down: number) => on.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", bubbles: true, clientX: 200, clientY: 200 + down }));
+    if (doing === "opens") on.click();
+    if (doing === "pulls") finger("pointerdown", 0);
     const found: number[] = [];
     let before = await new Promise<number>(requestAnimationFrame);
     for (let i = 0; i < many; i++) {
+      if (doing === "scrolls") window.scrollBy(0, 9);
+      if (doing === "pulls") finger("pointermove", 60 + 50 * Math.sin(i / 8));
       const now = await new Promise<number>(requestAnimationFrame);
       found.push(now - before);
       before = now;
     }
+    // Not far enough, so it springs back
+    if (doing === "pulls") finger("pointerup", 20);
     return found.toSorted((a, b) => a - b);
-  }, { wanted: selector, many: frames });
+  }, [what, frames] as const);
 
-test("the dust, and a visual that opens, are as smooth as a film on that phone", async ({ page, context }) => {
+test("the cards, and a visual that opens or is pulled down, are as smooth as a film on that phone", async ({ page, context }) => {
   const session = await context.newCDPSession(page);
   await session.send("Performance.enable");
   const rate = Math.max(1, (4 * USUAL) / (await workFor(page, session, plain)));
-  const [dust, opens]: [number[], number[]] = [[], []];
+  const times: Record<"scrolls" | "opens" | "pulls", number[]> = { scrolls: [], opens: [], pulls: [] };
   for (let i = 0; i < 3; i++) {
     await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await page.goto("/");
-    await expect(page.locator(".stage svg")).toBeVisible();
+    await expect(page.locator(".card.on svg")).toBeVisible();
     await session.send("Emulation.setCPUThrottlingRate", { rate });
-    // From one name to the next, and then into the visual
-    dust.push(median(await during(page, "li:not(.on) a", 70)));
-    opens.push(median(await during(page, "li.on a", 90)));
+    times.scrolls.push(median(await during(page, "scrolls", 70)));
+    times.opens.push(median(await during(page, "opens", 60)));
+    await expect(page.locator(".pic > *")).toHaveCount(2);
+    times.pulls.push(median(await during(page, "pulls", 60)));
   }
-  await expect(page.locator(".pic > *")).toHaveCount(2);
-  process.stdout.write(`the page: slowed down ${rate.toFixed(1)} times, half of the pictures of the dust within ${list(dust)} ms, and of a visual that opens within ${list(opens)} ms\n`);
-  expect(median(dust)).toBeLessThan(FILM);
-  expect(median(opens)).toBeLessThan(FILM);
+  process.stdout.write(`the page: slowed down ${rate.toFixed(1)} times, half of the pictures within ${list(times.scrolls)} ms while it scrolls, ${list(times.opens)} ms while a visual opens, and ${list(times.pulls)} ms while it's pulled\n`);
+  for (const one of Object.values(times)) expect(median(one)).toBeLessThan(FILM);
 });
 
 /** And this one is what a person sees. A screen shows a picture every 17, 33 or 50 milliseconds, never between, so it can't be as strict. */

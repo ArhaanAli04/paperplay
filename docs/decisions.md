@@ -72,3 +72,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 16 | How can a saved visual be run again? | Its step records say which number the random numbers started from | `seed` in `player/formats/definitions.json` |
 | 2026-12-31 | 16 | What does “Run it again” look like? | The picture becomes its own code, and the code becomes the picture | `app/src/visual/useRerun.ts` and `carry.ts` |
 | 2026-12-31 | 16 | When does the engine load? | At the first press. After that it's kept, and works without the internet | `ENGINE` in `app/src/offline/sw.ts` |
+| 2026-12-31 | 16c | Whose letters? | Apple's own on Apple's devices, which are only named, because a website may not send them along. Inter on all others, so that Windows never shows its own | `--letters` and `--digits-font` in `app/src/look/look.css` |
+| 2026-12-31 | 16c | How does the glass stay cheap? | Few pieces, all still. A visual pauses while the sheet with the papers is open. Without blur, the ground is darker | `.glass` in `app/src/look/look.css`, `opened` in `app/src/visual/VisualScreen.tsx` |
+| 2026-12-31 | 16c | Which card plays on a phone? | The one at the height that the page has been scrolled to: the first at its top, the last at its end | `looked` in `app/src/public/ListPage.tsx` |
+| 2026-12-31 | 16c | What stays visible while a page opens or closes? | A copy of the page that was left, in a layer that nobody can press | `app/src/look/fly.ts` |
+| 2026-12-31 | 16c | Can a mouse pull a visual down? | No, only a finger or a pen. A mouse has the back button, and marks words when it's pulled | `app/src/look/pull.ts` |

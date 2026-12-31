@@ -47,12 +47,14 @@ const wrongs = (page: Page) =>
     // In a low window, the page scrolls behind the controls
     const low = document.documentElement.scrollHeight > window.innerHeight;
     const around = [...document.querySelectorAll(`.visual > header h1, .question, .legend${low ? "" : ", .line"}`)];
+    // The slider in the line may be larger than what can be seen of it, for fingers
+    const place = (one: Element) => (one.className === "line" ? [box(one)] : letters(one));
     for (const [i, one] of around.entries()) {
-      const lines = one.className === "line" ? [box(one)] : letters(one);
+      const lines = place(one);
       for (const line of lines) {
         if (!inside(line, paper, 0)) wrong.push(`"${one.textContent}" leaves the page`);
         for (const room of rooms) if (meet(line, box(room))) wrong.push(`"${one.textContent}" lies on an approach`);
-        for (const other of around.slice(i + 1)) if (letters(other).some((there) => meet(line, there))) wrong.push(`"${one.textContent}" lies on "${other.textContent}"`);
+        for (const other of around.slice(i + 1)) if (place(other).some((there) => meet(line, there))) wrong.push(`"${one.textContent}" lies on "${other.textContent}"`);
       }
     }
     if (document.documentElement.scrollWidth > window.innerWidth) wrong.push("the page scrolls sideways");

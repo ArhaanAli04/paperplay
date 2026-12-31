@@ -11,6 +11,9 @@ export interface Listed {
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false; why: "offline" | "missing" | "broken" };
 
+/** What was loaded since the app was opened. A page that needs it again shows it at once, and still asks for a newer one. */
+export const known: { list: Listed[] | undefined; visuals: Map<string, Visual> } = { list: undefined, visuals: new Map() };
+
 const COPIES = "visuals";
 /** So long a bad connection may take before a copy opens. */
 const PATIENCE = 4000;
@@ -57,5 +60,13 @@ function readList(text: string): Checked<Listed[]> {
   return { ok: false, problems: ["This isn't a list of visuals."] };
 }
 
-export const loadList = () => load("/public/visuals.json", readList);
-export const loadVisual = (id: string): Promise<Loaded<Visual>> => load(`/public/visuals/${encodeURIComponent(id)}.json`, readVisual);
+export async function loadList(): Promise<Loaded<Listed[]>> {
+  const loaded = await load("/public/visuals.json", readList);
+  if (loaded.ok) known.list = loaded.value;
+  return loaded;
+}
+export async function loadVisual(id: string): Promise<Loaded<Visual>> {
+  const loaded = await load(`/public/visuals/${encodeURIComponent(id)}.json`, readVisual);
+  if (loaded.ok) known.visuals.set(id, loaded.value);
+  return loaded;
+}

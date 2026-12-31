@@ -6,7 +6,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: "home",
     open: async (page) => {
       await page.goto("/");
-      await page.locator(".stage > *").waitFor();
+      await page.locator(".card.on .art > *").waitFor();
       await page.evaluate(() => document.fonts.ready);
     },
   },
@@ -19,15 +19,33 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   },
   {
-    // In the middle of one visual turning into the next
-    name: "home-dust",
+    // Further down, where the small name has taken the place of the large one
+    name: "home-down",
+    open: async (page) => {
+      await page.goto("/");
+      await page.locator(".card svg").first().waitFor();
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.waitForTimeout(700);
+    },
+  },
+  {
+    // A card on its way to become the visual
+    name: "home-opens",
     open: async (page) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto("/");
-      await page.locator(".stage svg").waitFor();
-      await page.waitForTimeout(1500);
-      await page.locator("li a").nth(2).focus();
-      await page.waitForTimeout(650);
+      await page.locator(".card svg").first().waitFor();
+      await page.waitForTimeout(900);
+      await page.locator(".card").first().click();
+      await page.waitForTimeout(80);
+    },
+  },
+  {
+    name: "missing",
+    open: async (page) => {
+      await page.goto("/watch/nothing");
+      await page.getByRole("alert").waitFor();
+      await page.evaluate(() => document.fonts.ready);
     },
   },
   {
@@ -170,4 +188,25 @@ export const design: typeof screens = [
       await page.waitForTimeout(400);
     },
   })),
+];
+
+/** What the app doesn't have yet, in the look that it has now. "next screens" in pictures.txt asks for it. */
+export const next: typeof screens = [
+  ...([["home", "screen=home&at=6"], ["finder", "screen=working-0&at=4.6"], ["checker", "screen=working-3&at=3.4"]] as const).map(([name, query]) => ({
+    name: `next-${name}`,
+    open: async (page: Page) => {
+      await page.goto(`http://127.0.0.1:4174/apple.html?${query}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+    },
+  })),
+  {
+    name: "next-agents",
+    open: async (page: Page) => {
+      await page.goto("http://127.0.0.1:4174/apple.html?screen=working-3&at=3.4");
+      await page.getByRole("button", { name: "All six agents" }).click();
+      await page.waitForTimeout(700);
+    },
+  },
 ];

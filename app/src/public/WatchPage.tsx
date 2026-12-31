@@ -1,20 +1,26 @@
 import { useCallback, useEffect } from "react";
-import { Link } from "../Link.tsx";
+import { goTo, Link } from "../Link.tsx";
+import { lift } from "../look/fly.ts";
 import { Icon } from "../look/Icon.tsx";
 import { VisualScreen } from "../visual/VisualScreen.tsx";
 import { Loading, Problem } from "./Message.tsx";
-import { loadVisual } from "./saved.ts";
+import { known, loadVisual } from "./saved.ts";
 import { useLoaded } from "./useLoaded.ts";
 
+/** The visual gets small again, and becomes its card. */
+const close = () => {
+  const page = document.querySelector<HTMLElement>("main.visual");
+  if (page) lift(page);
+};
 const Back = () => (
-  <Link to="/" className="sign" label="All visuals">
+  <Link to="/" className="sign glass" label="All visuals" leaves={close}>
     <Icon of="back" />
   </Link>
 );
 
 /** One finished visual, for anyone. */
 export function WatchPage({ id }: { id: string }) {
-  const { loaded, again } = useLoaded(useCallback(() => loadVisual(id), [id]));
+  const { loaded, again } = useLoaded(useCallback(() => loadVisual(id), [id]), known.visuals.get(id));
   const concept = loaded?.ok ? loaded.value.concept : undefined;
   useEffect(() => {
     if (!concept) return undefined;
@@ -23,7 +29,16 @@ export function WatchPage({ id }: { id: string }) {
       document.title = "PaperPlay";
     };
   }, [concept]);
-  if (loaded?.ok) return <VisualScreen visual={loaded.value} back={<Back />} />;
+  if (loaded?.ok) return (
+    <VisualScreen
+      visual={loaded.value}
+      back={<Back />}
+      close={() => {
+        close();
+        goTo("/");
+      }}
+    />
+  );
   return (
     <main className="page">
       <header>
