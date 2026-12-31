@@ -17,7 +17,7 @@ test("the three visuals are on the page, and the first one plays", async ({ page
   await card(page, "How birds flock").focus();
   await expect(page.locator(".card.on")).toHaveCount(1);
   await expect(page.locator(".card.on")).toContainText("How birds flock");
-  await expect(page.locator(".card.on .art svg")).toHaveAttribute("data-step", /^[1-9]\d*$/);
+  await expect(page.locator(".card.on .art [data-step]")).toHaveAttribute("data-step", /^[1-9]\d*$/);
 });
 
 test("the shortest route plays to its end, in the layout of this device", async ({ page }, info) => {

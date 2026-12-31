@@ -12,8 +12,6 @@ import { useLoaded } from "./useLoaded.ts";
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 /** The card that was opened last, and how far the page was scrolled. Whoever comes back finds both as they were. */
 const last = { id: "", scrolled: 0 };
-/** On a phone, the card that's closest to this height of the screen plays. */
-const EYES = 0.45;
 
 interface Shown {
   visual: Listed;
@@ -100,10 +98,16 @@ function Cards({ visuals }: { visuals: Listed[] }) {
       const at = [...all.children].findIndex((row) => target instanceof Node && row.contains(target));
       if (at >= 0) setChosen(at);
     };
+    // Coming back scrolls the page too, and then the card that was open stays the chosen one
+    let stood = last.scrolled;
     const looked = () => {
+      if (Math.abs(window.scrollY - stood) < 2) return;
+      stood = Number.NaN;
+      // The eyes go down with the page: at its top they're on the first card, and at its end on the last one
+      const eyes = (window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * innerHeight;
       const offs = [...all.children].map((row) => {
         const { top, height } = row.getBoundingClientRect();
-        return Math.abs(top + height / 2 - innerHeight * EYES);
+        return Math.abs(top + height / 2 - eyes);
       });
       setChosen(offs.indexOf(Math.min(...offs)));
     };

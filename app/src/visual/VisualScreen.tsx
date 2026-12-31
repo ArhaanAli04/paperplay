@@ -119,7 +119,7 @@ export function VisualScreen({ visual: given, back, close }: Props) {
     if (!closes || !what || !header || !place.current) return undefined;
     // A page that is higher than its window has to scroll
     const scrolls = () => document.documentElement.scrollHeight > window.innerHeight;
-    return pull({ what, from: [header, place.current], not: "a, button", stays: scrolls, look: pulled, closed: () => closing.current?.() });
+    return pull({ what, from: [header, place.current], not: "a, button, dialog", stays: scrolls, look: pulled, closed: () => closing.current?.() });
   }, [closes, place]);
 
   useEffect(() => {
@@ -245,7 +245,7 @@ interface Shown {
 
 /** One approach: its name, one huge number, what it counts, and what happens right now. */
 function Panel({ name, plan, record, step, runs, rerun, recorded }: Shown) {
-  // Room for the longest number and the longest sentence, so that nothing moves while it plays
+  // Room for the longest number, with the widest digit, and for the longest sentence, so that nothing moves while it plays
   const { digits, most, widest } = useMemo(() => {
     const amounts = record.steps.map(({ count }) => splitAt(amount(plan, record, count)));
     const long = [0, 1].map((i) => amounts.map((one) => one[i] ?? "").toSorted((a, b) => b.length - a.length)[0]);
@@ -262,7 +262,7 @@ function Panel({ name, plan, record, step, runs, rerun, recorded }: Shown) {
       <div className="pic" />
       <div className="say" aria-hidden="true">
         <h2>{name}</h2>
-        <strong data-widest={widest[0]}>{number}</strong>
+        <strong data-widest={widest[0]?.replaceAll(/\d/g, "4")}>{number}</strong>
         <span data-widest={widest[1]}>{unit}</span>
         <em>{rerun?.sentence ?? sentence(plan, record, at - 1)}</em>
       </div>
