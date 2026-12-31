@@ -293,3 +293,6 @@ em { font-style: normal; }
 :focus-visible { outline: 3px solid #1546f0; outline-offset: 2px; }
 .choosing .watch { height: calc(100dvh - 76px); min-height: 0; }
 .choosing { background: #2b2d2c; }
+.choosing .home { padding-bottom: 92px; }
+.choosing .halves.home { background: #000; }
+@media (min-width: 1000px) { .choosing .home { height: calc(100dvh - 76px); min-height: 0; padding-bottom: 0; } .choosing .halves.home { grid-template-rows: 1fr 1fr; } }
