@@ -12,7 +12,8 @@ export const placeOf = (element: Element): Box => {
 
 /** Corners of a card, as in pages.css. */
 const ROUND = 32;
-const WHOLE = "inset(0px 0px 0px 0px round 0px)";
+/** The whole page, with the ground at its sides if it's narrower than the window. */
+const whole = ({ x }: Box) => `inset(0px ${-x}px 0px ${-x}px round 0px)`;
 /** Milliseconds. What isn't picked up by then was meant for a page that never came. */
 const SOON = 3000;
 
@@ -66,7 +67,7 @@ export function arrive(page: HTMLElement, pictures: HTMLElement[]): boolean {
   const from = left && performance.now() - left.at < SOON ? left : undefined;
   left = undefined;
   if (!from) return false;
-  page.animate([{ clipPath: only(from.card, placeOf(page)), backgroundColor: "#171a1c" }, { clipPath: WHOLE, backgroundColor: "#0b0d0e" }], { duration: 720, easing: CALM });
+  page.animate([{ clipPath: only(from.card, placeOf(page)), backgroundColor: "#171a1c" }, { clipPath: whole(placeOf(page)), backgroundColor: "#0b0d0e" }], { duration: 720, easing: CALM });
   for (const picture of pictures) {
     const to = placeOf(picture);
     if (to.width === 0 || to.height === 0) continue;
@@ -82,7 +83,7 @@ export function lift(page: HTMLElement): void {
   if (lessMotion()) return;
   const { transform, clipPath } = page.style;
   const twin = copy(page, "over");
-  const mine = { twin, from: { transform: transform || "none", clipPath: clipPath || WHOLE } };
+  const mine = { twin, from: { transform: transform || "none", clipPath: clipPath || whole(placeOf(page)) } };
   lifted = mine;
   // The start page may need the internet first
   setTimeout(() => {
