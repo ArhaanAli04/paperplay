@@ -18,7 +18,7 @@ export interface Rerun {
 }
 
 /** "ran" with the longest time that's likely, so that there's room for it. */
-export const SENTENCES = { runs: "Runs on this device.", ran: "Ran here in 1000 ms.", failed: "It couldn’t run here.", offline: "No internet to run it." };
+export const SENTENCES = { runs: "Runs on this device.", ran: "Ran here in 1000\u00A0ms.", failed: "It couldn’t run here.", offline: "No internet to run it." };
 
 /** The time is for all approaches together. */
 const ranIn = (took: number) => SENTENCES.ran.replace("1000", String(Math.max(1, Math.round(took))));

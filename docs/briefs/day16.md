@@ -90,4 +90,6 @@ The server, a phone-sized Safari engine and a laptop Chrome give the same record
 
 **Numbers:** on the test machines, a method takes 7 to 250 milliseconds. The app's code grew by 6 KB, and the engine isn't loaded before somebody presses the button.
 
+**At the preview address,** the button works in a real browser. That's where the unfair times showed.
+
 **Not checked:** a real iPhone.

@@ -105,7 +105,7 @@ test("without the internet, the app opens, and so does every visual that was ope
   await expect(page.locator(PICTURES)).toHaveCount(2);
 });
 
-const RAN = /Ran here in \d+ ms\./;
+const RAN = /Ran here in \d+\sms\./;
 const again = (page: Page) => page.getByRole("button", { name: "Run it again" });
 
 for (const [id, steps] of [["route", 10], ["next-word", 7], ["birds", 41]] as const) {
