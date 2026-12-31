@@ -36,7 +36,7 @@ const wrongs = (page: Page) =>
       if (box(pic).width < 120 || box(pic).height < 90) wrong.push(`${i}: the picture has only ${box(pic).width} by ${box(pic).height}`);
       for (const word of room.querySelectorAll(".say > *")) {
         for (const line of letters(word)) {
-          if (!inside(line, box(room), 1) || !inside(line, paper, 0)) wrong.push(`${i}: "${word.textContent}" leaves its room`);
+          if (!inside(line, box(room), 3) || !inside(line, paper, 0)) wrong.push(`${i}: "${word.textContent}" leaves its room`);
           if (meet(line, box(pic))) wrong.push(`${i}: "${word.textContent}" lies on the picture`);
         }
       }

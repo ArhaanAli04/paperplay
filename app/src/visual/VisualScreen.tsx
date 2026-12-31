@@ -147,9 +147,10 @@ export function VisualScreen({ visual, back }: { visual: Shows; back?: ReactNode
 /** One approach: its name, one huge number, what it counts, and what happens right now. */
 function Panel({ name, plan, record, step }: { name: string; plan: DrawingPlan; record: StepRecord; step: number }) {
   // Room for the longest number and the longest sentence, so that nothing moves while it plays
-  const { digits, most } = useMemo(() => {
-    const numbers = record.steps.map(({ count }) => splitAt(amount(plan, record, count))[0].replace(".", "").length);
-    return { digits: Math.max(2, ...numbers), most: Math.max(...record.steps.map((_, n) => sentence(plan, record, n).length)) };
+  const { digits, most, widest } = useMemo(() => {
+    const amounts = record.steps.map(({ count }) => splitAt(amount(plan, record, count)));
+    const widest = [0, 1].map((i) => amounts.reduce((long, one) => ((one[i] ?? "").length > long.length ? (one[i] ?? "") : long), ""));
+    return { widest, digits: Math.max(2, (widest[0] ?? "").replace(".", "").length), most: Math.max(...record.steps.map((_, n) => sentence(plan, record, n).length)) };
   }, [plan, record]);
   const at = Math.min(step, record.steps.length);
   const [number, unit] = splitAt(amount(plan, record, record.steps[at - 1]?.count ?? 0));
@@ -160,8 +161,8 @@ function Panel({ name, plan, record, step }: { name: string; plan: DrawingPlan; 
       <div className="pic" />
       <div className="say" aria-hidden="true">
         <h2>{name}</h2>
-        <strong>{number}</strong>
-        <span>{unit}</span>
+        <strong data-widest={widest[0]}>{number}</strong>
+        <span data-widest={widest[1]}>{unit}</span>
         <em>{sentence(plan, record, at - 1)}</em>
       </div>
     </section>

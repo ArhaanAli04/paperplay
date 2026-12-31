@@ -28,6 +28,8 @@
 }
 
 .panels {
+  /* Lower than this, a picture says nothing. Then the page scrolls */
+  --least: 116px;
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
@@ -37,6 +39,9 @@
   position: relative;
   isolation: isolate;
   display: grid;
+}
+
+.side .panels section {
   min-height: 188px;
 }
 
@@ -114,6 +119,15 @@
   color: var(--soft);
   font-size: 14px;
   line-height: 1.2;
+}
+
+/* Its longest text is there too, unseen, so the words never get wider while it plays */
+.say [data-widest]::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 
 /* It always has room for its longest one, so nothing moves while it plays */
@@ -199,11 +213,11 @@
 }
 
 .top .panels {
-  grid-auto-rows: auto minmax(0, 1fr);
+  grid-auto-rows: auto minmax(var(--least), 1fr);
 }
 
 .under .panels {
-  grid-auto-rows: minmax(0, 1fr) auto;
+  grid-auto-rows: minmax(var(--least), 1fr) auto;
 }
 
 .top .pic {
@@ -453,8 +467,8 @@
     margin: 0 auto;
   }
 
-  .n1 .panels section {
-    min-height: 380px;
+  .n1 .panels {
+    --least: 240px;
   }
 
   .n1 .say {
@@ -480,7 +494,6 @@
   }
 
   .n4 .panels section {
-    min-height: 224px;
     padding: 0;
   }
 

@@ -29,8 +29,7 @@ test("the shortest route plays to its end, in the layout of this device", async 
   await expect(page.locator(PICTURES)).toHaveCount(2);
   // They fly there from the picture of the start page
   const rows = () => page.locator(".pic").evaluateAll((rooms) => new Set(rooms.map((room) => Math.round(room.getBoundingClientRect().top))).size);
-  await page.waitForTimeout(1200);
-  expect(await rows()).toBe(info.project.name === "phone" ? 2 : 1);
+  await expect.poll(rows).toBe(info.project.name === "phone" ? 2 : 1);
   expect(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter(({ status }) => status === "loaded").length))).toBeGreaterThan(0);
   // It starts by itself. This only makes it faster
   for (const speed of ["1×", "2×"]) await page.getByRole("button", { name: `Speed ${speed}` }).click();
