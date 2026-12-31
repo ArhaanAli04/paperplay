@@ -23,7 +23,12 @@ const say = (line: unknown) => process.stdout.write(`${JSON.stringify(line)}\n`)
 const { code, cases }: Job = JSON.parse(await text(process.stdin));
 /** A second wall around the memory: the engine as a whole can't get more than this, whatever happens in it. One unit is 64 KB. */
 const wasmMemory = () => new WebAssembly.Memory({ initial: 256, maximum: 1536 });
-const box = new Box(() => newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmMemory: wasmMemory() })), clock);
+const engine = async () => {
+  // Without this, the memory of the engine before this one stays for a while, and the server has only 512 MB
+  globalThis.gc?.();
+  return newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmMemory: wasmMemory() }));
+};
+const box = new Box(engine, clock);
 say("ready");
 let slow = 0;
 for (const one of cases) {

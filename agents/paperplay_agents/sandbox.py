@@ -20,6 +20,8 @@ Facts = dict[str, Any]
 
 SANDBOX = (
     *small(64),
+    # So that it can throw an engine away at once
+    "--expose-gc",
     "--permission",
     f"--allow-fs-read={ROOT / 'sandbox'}",
     f"--allow-fs-read={ROOT / 'node_modules'}",
