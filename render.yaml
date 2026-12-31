@@ -1,0 +1,17 @@
+# The agent server's settings on Render. Reference: https://render.com/docs/blueprint-spec
+# Everything here is on the free plan: 512 MB of memory, a tenth of a processor, and asleep after 15 quiet minutes.
+services:
+  - type: web
+    name: paperplay-agents
+    runtime: docker
+    plan: free
+    # The closest one to India
+    region: singapore
+    # It follows develop until Day 45, so that each phase can be tried before its release. Then it follows main
+    branch: develop
+    dockerfilePath: ./agents/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # deploy.yml starts a deploy once every test on develop is green, and only if the server changed.
+    # Every build uses some of the free minutes of the month
+    autoDeployTrigger: "off"

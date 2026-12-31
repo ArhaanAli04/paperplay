@@ -1,0 +1,186 @@
+/* The pages around the visuals: the start, and what stands there while something loads or when it can't. */
+
+:is(.home, .page) {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  min-height: 480px;
+  overflow: hidden;
+}
+
+/* The light in the room */
+.home::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(75% 52% at 50% 28%, rgb(127 159 245 / 0.34), transparent 72%);
+}
+
+.home {
+  display: grid;
+  grid-template-rows: auto minmax(0, 48%) minmax(0, 1fr);
+}
+
+:is(.home, .page) > header:has(h1:first-child) {
+  grid-template-columns: 0 1fr;
+  column-gap: 0;
+  padding-left: var(--edge);
+}
+
+.dust {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stage {
+  min-height: 0;
+  margin: 0 10px;
+}
+
+.stage > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.stage img {
+  object-fit: contain;
+}
+
+/* The name at the top of the list is the one that plays, so the last one can get there too */
+.names {
+  margin-top: 18px;
+  padding: 0 var(--edge) 78%;
+  overflow: hidden auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.names::-webkit-scrollbar {
+  display: none;
+}
+
+.names li {
+  padding-bottom: 12px;
+  scroll-snap-align: start;
+}
+
+.names a {
+  display: block;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.names b {
+  display: block;
+  color: var(--dim);
+  font-size: clamp(30px, 10vw, 43px);
+  line-height: 0.96;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transition: color 0.25s;
+}
+
+.names span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  color: var(--soft);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.names .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink);
+}
+
+.names .on b {
+  color: var(--ink);
+}
+
+.names .on span {
+  opacity: 1;
+}
+
+/* What can't be shown, and what to do about it */
+.message {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 28px;
+  height: calc(100% - 56px);
+  padding: 0 var(--edge) calc(40px + var(--bottom));
+}
+
+.home > .message {
+  grid-row: 2 / 4;
+  height: auto;
+}
+
+.message p {
+  max-width: 13em;
+  font-size: clamp(29px, 8.4vw, 40px);
+  font-stretch: 125%;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* Most pages are there before anybody could read this */
+output.message {
+  color: var(--soft);
+  animation: arrive 0.3s 0.5s backwards;
+}
+
+@media (min-width: 1000px) {
+  .home::before {
+    background: radial-gradient(50% 72% at 68% 46%, rgb(127 159 245 / 0.34), transparent 74%);
+  }
+
+  .home {
+    grid-template: auto minmax(0, 1fr) / 47% 1fr;
+  }
+
+  .home > header {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .stage {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 44px 56px 44px 0;
+  }
+
+  .names {
+    grid-area: 2 / 1;
+    align-self: end;
+    max-height: 100%;
+    margin: 0;
+    padding: 0 var(--edge) 48px;
+    scroll-snap-type: none;
+    mask-image: none;
+  }
+
+  .names li {
+    padding-bottom: 4px;
+  }
+
+  .names b {
+    font-size: clamp(44px, 4.6vw, 72px);
+    line-height: 0.94;
+  }
+
+  .message p {
+    font-size: 64px;
+  }
+}

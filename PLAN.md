@@ -102,11 +102,13 @@ If any of them fails, the app explains the concept with one visual. It never add
 
 **The screens (Proposed)**
 
-1. **Home:** one box for a concept, a button to upload a PDF, and your saved visuals below.
-2. **Working:** the six agents as a short list, showing which one is busy.
-3. **Your check:** the chosen approaches, one plain line on each, the paper behind it, and the example. You can remove, swap or go ahead.
+Since the Design day, each of them has a design that you said yes to. `docs/design.md` says how they look.
+
+1. **Home:** your saved visuals as huge names, with the chosen one playing. A bar for a concept, with a button to upload a PDF.
+2. **Working:** the six agents, one at a time, with what the busy one has done so far.
+3. **Your check:** every approach that was found, one plain line on each, the paper behind it, and the example. A tap takes one in or out, up to four, and then you go ahead.
 4. **Visual:** the panels, Play, step forward and back, a speed control, and links to the papers.
-5. **Your example:** opens from the visual once it has passed review. You change the input, and the same tested code runs again on your phone or laptop.
+5. **Your example:** on the visual itself, once it has passed review. You change the input right there, and the same tested code runs again on your phone or laptop.
 6. **Can’t draw this:** says why in one line and suggests a close concept that can be drawn.
 
 **Two layouts, one app**
@@ -117,13 +119,13 @@ If any of them fails, the app explains the concept with one visual. It never add
 
 | What | Phone | Laptop |
 | --- | --- | --- |
-| Two approaches | Side by side, as in the sample | Side by side, with bigger pictures |
-| Three or four | Two rows of two | One row |
-| One approach | Full width | Wide picture in the middle, with room beside it |
-| Play and steps | Large buttons under the pictures, within reach of your thumb | A bar under the row. The space bar plays, and the arrow keys step |
-| Step sentence and papers | Under the pictures, with papers behind a tap | In a column at the side, always in view |
-| Saved visuals | A list | A grid with small previews |
-| Changing the example | Tap or drag, on its own screen | Drag with the mouse, beside the visual |
+| Two approaches | One above the other, each across the whole width | Side by side, with bigger pictures |
+| Three or four | Three above each other, four in two rows of two | One row |
+| One approach | Full width | A wide picture, with the words beside it |
+| Play and steps | Large buttons under the pictures, within reach of your thumb. A new visual starts by itself | A bar under the row. The space bar plays, and the arrow keys step |
+| Step sentence and papers | With each picture, and the papers behind a tap | The same |
+| Saved visuals | Huge names. The one at the top plays | Huge names. The one you point at plays |
+| Changing the example | Drag on the visual itself | The same, with the mouse |
 
 The layout follows the window’s width, so a narrow laptop window gets the phone layout. The same saved visual opens on both, so a concept made on the laptop plays on the phone.
 
@@ -300,6 +302,7 @@ This small one is for finding a route through four places.
     "from": "A",
     "to": "D"
   },
+  "settings": {},
   "steps": [
     { "n": 1, "kind": "check", "facts": { "place": "A", "distance": 0 }, "count": 1 },
     { "n": 2, "kind": "check", "facts": { "place": "B", "distance": 1 }, "count": 2 },
@@ -314,29 +317,38 @@ This small one is for finding a route through four places.
 - `kind` names the type of step. Each approach has a short list of kinds, at most six.
 - `facts` holds what the method knew or did at that step.
 - `count` is the running number that shows the difference between approaches.
-- A record has at most 300 steps and stays under 1 MB. If it’s longer, the example is too big. If the method has settings, their values are saved in the record too.
+- A record has at most 300 steps and stays under 1 MB. If it’s longer, the example is too big. `settings` has the values that the method ran with. If a number is a percentage, `units` says so, so that nobody can show it as an amount.
 
 **Shape of a drawing plan (Proposed)**
 
 ```json
 {
   "version": 1,
+  "problem": "Find the shortest way from {from} to {to}.",
+  "shapes": "Each dot is a place, and each line is a road.",
   "parts": [
-    { "id": "place-{name}", "for": "example.places", "type": "dot", "label": "{name}" },
-    { "id": "road-{a}-{b}", "for": "example.roads", "type": "line", "from": "place-{a}", "to": "place-{b}" }
+    { "id": "place-{value}", "for": "example.places", "type": "dot", "label": "{value}" },
+    { "id": "road-{0}-{1}", "for": "example.roads", "type": "line", "from": "place-{0}", "to": "place-{1}" }
   ],
   "layout": { "type": "network", "shared": true },
   "looks": {
-    "check": [{ "part": "place-{place}", "colour": "seen" }],
+    "check": [{ "part": "place-{place}", "colour": "active" }],
     "finish": [{ "path": "{route}", "colour": "result", "grow": true }]
   },
   "say": {
     "check": "Checks {place}.",
-    "finish": "Route found."
+    "finish": "Found the way."
   },
-  "number": { "from": "count", "label": "places checked" }
+  "number": { "from": "count", "one": "place checked", "many": "places checked" }
 }
 ```
+
+- `problem` and `shapes` are the two plain lines above the picture: what the problem is, and what the shapes stand for.
+- An arrow can point the way it moves, with `"heading": "movement"`. So you see where each bird flies.
+- `number` has a word for one and a word for many. When the count is a percentage, it says what it’s a percentage of, such as “95% lined up”.
+- `active` lasts for one step. Then the part becomes `seen`, or goes back to `rejected` or `result` if it was that before.
+- In a grid, `x` and `y` can name the column and the row, for tables and boards. A box can hold other parts with `inside`.
+- The exact definition is `player/formats/definitions.json` in the repository.
 
 **The parts the player can draw (Proposed)**
 
@@ -351,7 +363,7 @@ This small one is for finding a route through four places.
 | Label | Names and numbers | Count up or down, follow another part |
 
 - **Layouts:** free positions, row, column, grid, tree, circle and network. Plain code works out exact positions from the drawing plan, once for the phone and once for the laptop. So the AI never guesses coordinates, and one plan serves both sizes.
-- **Colours:** by meaning, not by value: waiting, active, seen, result, rejected. The same meaning has the same colour in every concept, in light and dark mode.
+- **Colours:** by meaning, not by value: waiting, active, seen, result, rejected. The same meaning has the same colour in every concept. The app is always dark, so that the method is the light in it.
 - **Drawing method:** SVG by default, because it stays sharp and its parts can be checked one by one. Canvas is for pictures with hundreds of moving dots, such as bird flocks.
 
 **Playing side by side (Proposed)**
@@ -471,7 +483,7 @@ TIMELINE.md  what each day builds
 
 - **The pause:** use LangGraph’s [interrupt](https://docs.langchain.com/oss/python/langgraph/interrupts) with progress saved in Postgres. When a run resumes, the paused step starts again from its beginning, so don’t put an AI request before the pause in the same step.
 - **The sandbox:** [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten) runs in both the browser and Node, and has memory and time limits. The Python server can call it through a small Node process, so both places use the same engine. Its makers say it hasn’t been security audited, which is why part 7 adds more layers.
-- **Memory on Render:** Python, Node and PyMuPDF have to fit in 512 MB. Test this early, with a real PDF.
+- **Memory on Render (Finding, Dec 30):** Python, Node and PyMuPDF fit in 512 MB. In a container with Render’s limits, on GitHub, the server read a 20 MB PDF and drew six pictures with at most 257 MB. Real papers of 8 to 22 MB needed 233 to 243 MB. The later parts, such as LangGraph and the database, come on top. On Render itself, a 21 MB PDF and six pictures needed at most 239 MB and 17 seconds (Dec 31).
 - **Login on the server:** Neon Auth gives the app a [signed token](https://neon.com/docs/auth/guides/plugins/jwt) that lasts 15 minutes. Both Render and Cloudflare must check its signature and your email on every call.
 - **PyMuPDF’s licence:** it’s [AGPL or paid](https://pymupdf.readthedocs.io/en/latest/about.html). AGPL asks you to share your code if others use the app over the internet. That matters only if the app goes public with closed code.
 
@@ -622,7 +634,7 @@ Where it says yes, I tried the method by hand with quick scripts. No agent has d
 | Real papers | Every link opens, and the paper really describes that approach |
 | Right results | The code gives the known answer, and 1,000 random inputs break no rule |
 | True picture | Every number and move on screen matches the record |
-| Fits both screens | Nothing overlaps or is cut off on a phone (390 pixels wide) or a laptop (1366 by 768), in light and dark, with one to four approaches |
+| Fits both screens | Nothing overlaps or is cut off on a phone (390 pixels wide) or a laptop (1366 by 768), with one to four approaches |
 | Understandable | The Reviewer’s AI can tell what the picture shows |
 | Within budget | No more than 40 AI requests for a concept |
 
@@ -721,7 +733,17 @@ Add a line here whenever something changes, and never delete an old one.
 | Dec 29 | After every finished day, check whether there’s room for another whole day. If there is, the next one starts straight away | Stopping after one day each night | It uses the nights well. The rules are in the project notes |
 | Dec 30 | The build follows a fixed set of commands: run-night, run-day, pre-commit, ship, finish-day and release. Commit messages are one short line with no credit to Claude | A list of steps only | They bring a brief for each day, a review against rules, and learning notes |
 | Dec 30 | Each build starts with a message, for now | Building that starts by itself every night | A start without a message isn’t set up yet |
+| Dec 30 | Free models do the work first, and Haiku is the backup. The trial confirmed the plan: a free model got all three concepts right twice, for ₹0 | Haiku first, which had fewer mistakes and cost about ₹1 a concept in the trial | It was in the plan, and it’s free |
+| Dec 30 | The birds have to be drawn better: with arrows that show where each one flies, and plain words that say what the picture is about | Dots without a direction | You couldn’t tell what the picture was about |
 | Dec 30 | No daily post material | An entry for posts after every build day | It isn’t needed |
+| Dec 31 | Every screen has to look really modern and classy, on phone and laptop, and give a wow feeling. It’s a rule in the timeline, for every day with a screen | Screens that work but look basic | Basic screens aren’t enough for the owner |
+| Dec 31 | A design day right after Day 14: three clearly different looks as pictures, and you choose one or mix them. Later screens match it | Going on with the plain look | Changing the look after ten more screens takes much longer |
+| Dec 31 | The look is Night: a dark stage on which the method is the only light. It’s orange while the method works, and blue once it has found something | Two other looks: a white page like a paper, and one side white, the other black | The owner liked Night best |
+| Dec 31 | The letters are Archivo: bold, wide and white for names, and huge, heavy and narrow for numbers | The thin letters that Night had at first | The owner liked them in one of the other looks and asked for them in Night |
+| Dec 31 | Every screen is designed in Night first, as a page to tap through. The app follows once the owner has said yes to those screens | Putting the look on the screens that exist | A new coat of paint on plain screens isn’t enough |
+| Dec 31 | The owner said yes to all designed screens. The start, the visual, the messages and the icon go into the app now, and each other screen on the day that builds it | Showing screens that don’t work yet | Nothing in the app looks ready before it works |
+| Dec 31 | The app is always dark, also when the phone is in light mode | A second, light version | The light of the method is the idea of this look, and it needs the dark |
+| Dec 31 | At your check, one tap takes an approach in or out. Your own example is changed on the visual itself | Buttons for Remove and Swap, and a screen of its own for the example | It’s how the designed screens work that the owner said yes to |
 
 **Also looked at and not chosen**
 
@@ -788,7 +810,7 @@ It’s written: PaperPlay: the build timeline. If this plan changes, the timelin
 
 These need a test and not a decision from you.
 
-- **Taking the Reviewer’s pictures on a small server:** a full browser is unlikely to fit in Render’s 512 MB. The proposed way is for the shared player to write each picture as SVG, and for [resvg](https://resvg-py.readthedocs.io/en/latest/), a small converter, to turn it into an image, once at phone size and once at laptop size. No browser is needed. If it looks different from the real app, the app can make the pictures on your device and send them.
+- **Taking the Reviewer’s pictures on a small server (Finding, Dec 30):** it works without a browser. The shared player writes each picture as SVG, and [resvg](https://resvg-py.readthedocs.io/en/latest/), a small converter, turns it into an image, at phone and at laptop size. Fewer than 1 in 1,000 dots differ from what the two test browsers show. With a tenth of a processor, six pictures take about 11 seconds.
 - **Which free model looks at the pictures:** on Dec 27 and 28, [OpenRouter’s free list](https://openrouter.ai/collections/free-models) had several that accept images, including NVIDIA Nemotron 3.5 Super VL, NVIDIA Nemotron 3 Nano Omni and Google Gemma 4 26B. Test each on pictures with planted mistakes, and check that it accepts six pictures in one request. Haiku 5.5 [also accepts images](https://platform.claude.com/docs/en/models/haiku-5-5/overview), so it’s the backup here too.
 - **Which free model does each other job:** one ranking site rated GLM 5.3 strongest. Free models change often, so keep the choice in a setting and pick by the known concepts.
 - **Real cost of one concept:** the early trial gave the first figure, ₹1.10 for three of the jobs. Measure it again in stage 6 with all six agents, and replace the estimate in part 6.

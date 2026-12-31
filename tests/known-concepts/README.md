@@ -7,6 +7,7 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 | `about.json` | The concept, what a right answer looks like, each approach with its paper, and where its code came from |
 | `<approach>.js` | A correct method. It takes an example and records its steps |
 | `<approach>.record.json` | What that code recorded for the example that people see |
+| `plan.json` | A drawing plan written by hand, one for both approaches |
 
 **Where they come from.** All six methods were written by a free AI model on Day 5, from the papers. They passed every check in `trial/`, and were read by hand. `trial/hand/` has correct versions of the same methods written without a model.
 
@@ -18,7 +19,7 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 | --- | --- |
 | `route` | 14 places. Dijkstra checks 9 of them and A* checks 5, and both find the same route |
 | `next-word` | 9 words. Top-k keeps 3 and nucleus keeps 6. Both happen to pick the same word |
-| `birds` | 24 birds, 40 moves. Everything moves in every step, so these are the largest records, up to 200 KB. The flock that follows three rules reaches 71 percent at most and ends at 54. The other one reaches 95. No approach is the winner |
+| `birds` | 24 birds, 40 moves. Everything moves in every step, so these are the largest records, up to 200 KB. The flock that follows three rules reaches 71 percent at most and ends at 54. The other one reaches 95. The percentage says how well they're lined up: at 100, all fly the same way. No approach is the winner |
 
 `tests/unit/known-concepts.test.ts` runs each method again and compares it with its record. If you change a check or the sandbox, that test says whether these still hold.
 

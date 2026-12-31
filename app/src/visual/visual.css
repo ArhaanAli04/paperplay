@@ -1,0 +1,697 @@
+/*
+ * The visual screen, from one to four approaches. The words of an approach stand at the side of its picture, on top of
+ * it or under it. VisualScreen.tsx chooses what leaves the most room for the picture.
+ */
+
+.visual {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.visual .question,
+.visual .legend {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.visual .question {
+  padding: 0 var(--edge) 6px 56px;
+  margin-top: -6px;
+}
+
+.visual .legend {
+  padding: 4px var(--edge) 0;
+}
+
+.panels {
+  /* Lower than this, a picture says nothing. Then the page scrolls */
+  --least: 116px;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.panels section {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+}
+
+.side .panels section {
+  min-height: 188px;
+}
+
+/* The light in the room of an approach: it works, and then it's found */
+.light {
+  --x: 64%;
+  --y: 50%;
+  position: absolute;
+  z-index: -1;
+  inset: -12% -4%;
+  background: radial-gradient(56% 56% at var(--x) var(--y), rgb(255 143 82 / 0.32), transparent 74%);
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+
+.light.found {
+  background: radial-gradient(56% 56% at var(--x) var(--y), rgb(127 159 245 / 0.32), transparent 74%);
+  opacity: 0;
+}
+
+.done .light {
+  opacity: 0;
+}
+
+.done .light.found {
+  opacity: 1;
+}
+
+/* The picture is as large as it can be in here, and nothing but light reaches out of it */
+.pic {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pic > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pic > svg {
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------------- the words of an approach */
+
+.say {
+  min-width: 0;
+  animation: rise 0.6s 0.15s backwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.say h2 {
+  font-size: 17px;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+/* As large as the longest number of this approach allows */
+.say strong {
+  margin-left: -0.03em;
+  font-size: calc(var(--big) / var(--digits));
+}
+
+.say span {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+/* Its longest text is there too, unseen, so the words never get wider while it plays */
+.say [data-widest]::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* It always has room for its longest one, so nothing moves while it plays */
+.say em {
+  --size: 15px;
+  display: block;
+  color: var(--search);
+  font-size: var(--size);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.done .say em {
+  color: var(--found);
+}
+
+/* At the side */
+.side section {
+  grid-template: minmax(0, 1fr) / minmax(100px, min-content) minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 10px 0 var(--edge);
+}
+
+.side .pic {
+  grid-area: 1 / 2;
+}
+
+.side .say {
+  --big: 208px;
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.side .say strong {
+  margin-block: 9px;
+}
+
+/* The sentence takes the width that the other words need, and never makes the column wider */
+.side .say em {
+  width: 0;
+  min-width: 100%;
+  min-height: calc(round(up, var(--most) / 11, 1) * 1.25em);
+  margin-top: 6px;
+}
+
+/* On top, or under it. Here, a second digit only moves two short lines a little */
+:is(.top, .under) .say strong::after {
+  content: none;
+}
+
+:is(.top, .under) section {
+  padding: 0 var(--edge);
+}
+
+:is(.top, .under) .say {
+  --big: 150px;
+  display: grid;
+  grid-template: 1fr auto auto / auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+:is(.top, .under) .say h2 {
+  grid-column: 1 / 3;
+  align-self: end;
+}
+
+:is(.top, .under) .say strong {
+  grid-area: 2 / 1 / 4 / 2;
+  align-self: end;
+  margin-block: 9px 4px;
+}
+
+:is(.top, .under) .say span {
+  align-self: end;
+  margin-top: 7px;
+}
+
+:is(.top, .under) .say em {
+  grid-column: 2;
+  min-height: calc(round(up, var(--most) / 34, 1) * 1.25em);
+}
+
+/* The words of neighbours get rooms of the same height, so their pictures stay at the same height too */
+:is(.top, .under) section {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.top .panels {
+  grid-auto-rows: auto minmax(var(--least), 1fr);
+}
+
+.under .panels {
+  grid-auto-rows: minmax(var(--least), 1fr) auto;
+}
+
+.top .pic {
+  grid-area: 2 / 1;
+  margin-top: 4px;
+}
+
+.top .light {
+  --x: 50%;
+  --y: 62%;
+}
+
+.under .light {
+  --x: 50%;
+  --y: 40%;
+}
+
+.under .pic {
+  margin-bottom: 14px;
+}
+
+/* ---------------------------------------------------------------- the controls */
+
+.controls {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 0 var(--edge) calc(14px + var(--bottom));
+  background: linear-gradient(transparent, var(--night) 26px);
+}
+
+.line {
+  --now: var(--search);
+  position: relative;
+  height: 40px;
+}
+
+.over .line {
+  --now: var(--found);
+}
+
+/* What is still to come, with a gap at every step */
+.line::before,
+.line .way {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.line::before {
+  background: var(--hair);
+}
+
+.line .way {
+  background: var(--now);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+.line::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--steps) - 2px), var(--night) 0 calc(100% / var(--steps)));
+}
+
+.line .here {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.line .here::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--now);
+  box-shadow: 0 0 24px 6px color-mix(in srgb, var(--now) 55%, transparent);
+}
+
+/* The browser's own slider lies over it, unseen. It has the thumb's work and the keyboard's */
+.line input {
+  position: absolute;
+  inset: 0 -9px;
+  width: calc(100% + 18px);
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.line:has(input:focus-visible) {
+  outline: 2px solid var(--found);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: 1fr 52px 76px 52px 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+.keys .sign {
+  width: 52px;
+  height: 52px;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--night);
+  transition: transform 0.12s;
+}
+
+.play:active {
+  transform: scale(0.94);
+}
+
+.play .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.play .icon.full path {
+  transform-origin: center;
+}
+
+.speed {
+  justify-self: start;
+  min-width: 52px;
+  height: 52px;
+  color: var(--soft);
+  font-size: 17px;
+  text-align: left;
+}
+
+/* ---------------------------------------------------------------- the papers */
+
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 84dvh;
+  margin: auto auto 0;
+  padding: 8px var(--edge) calc(24px + var(--bottom));
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.sheet[open] {
+  animation: sheet 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+@keyframes sheet {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+
+.shut {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+}
+
+.shut:focus-visible {
+  outline: none;
+}
+
+.shut:focus-visible::before {
+  background: var(--found);
+}
+
+.shut::before {
+  content: "";
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(243 245 241 / 0.4);
+}
+
+.sheet li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 0;
+}
+
+.sheet li + li {
+  border-top: 1.5px solid var(--hair);
+}
+
+.sheet strong {
+  margin-top: 5px;
+  font-size: 70px;
+}
+
+.sheet h2 {
+  font-size: 18px;
+}
+
+.sheet p {
+  margin-top: 4px;
+  line-height: 1.25;
+}
+
+.sheet a {
+  display: block;
+  padding: 10px 0 8px;
+  font-size: 15px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
+}
+
+.sheet small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+/* ---------------------------------------------------------------- narrow: phones, and narrow windows */
+
+@media (max-width: 999px) {
+  .visual {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .n1 .panels {
+    --least: 240px;
+  }
+
+  .n1 .say {
+    --big: 230px;
+  }
+
+  .n1 .say h2 {
+    font-size: 24px;
+  }
+
+  .n3 .panels {
+    --least: 100px;
+  }
+
+  .n3.side .say {
+    --big: 160px;
+  }
+
+  .n3.side .say em {
+    --size: 13px;
+  }
+
+  .n4 .panels {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    padding: 0 16px;
+  }
+
+  .n4 .panels section {
+    padding: 0;
+  }
+
+  .n4 .say {
+    --big: 108px;
+    column-gap: 8px;
+  }
+
+  .n4 .say h2 {
+    min-height: 1.05em;
+    font-size: 14px;
+  }
+
+  .n4 .say span {
+    font-size: 13px;
+  }
+
+  .n4 .say em {
+    --size: 13px;
+    min-height: calc(round(up, var(--most) / 17, 1) * 1.25em);
+  }
+}
+
+/* ---------------------------------------------------------------- wide */
+
+@media (min-width: 1000px) {
+  .visual {
+    grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 560px;
+  }
+
+  .visual > :is(header, .panels, .controls) {
+    grid-column: 1 / 3;
+  }
+
+  .visual .question,
+  .visual .legend {
+    grid-row: 2;
+    margin-top: -14px;
+    font-size: 17px;
+  }
+
+  .visual .question {
+    padding: 0 8px 0 88px;
+  }
+
+  .visual .legend {
+    padding: 0 var(--edge) 0 0;
+  }
+
+  .visual .panels {
+    grid-row: 3;
+  }
+
+  .visual .controls {
+    grid-row: 4;
+  }
+
+  .panels {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 0 24px;
+  }
+
+  .say h2 {
+    font-size: 27px;
+  }
+
+  .say span {
+    font-size: 18px;
+  }
+
+  .say em {
+    --size: 20px;
+  }
+
+  .side .panels {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .top .panels {
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-top: 18px;
+  }
+
+  .under .panels {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .side section {
+    grid-template-columns: minmax(170px, min-content) minmax(0, 1fr);
+    gap: 14px;
+    padding: 0 12px 0 24px;
+  }
+
+  .side .say {
+    --big: 400px;
+    align-self: end;
+    padding-bottom: 20px;
+  }
+
+  .side .say strong {
+    margin-block: 16px;
+  }
+
+  .side .say em {
+    min-height: calc(round(up, var(--most) / 14, 1) * 1.25em);
+    margin-top: 10px;
+  }
+
+  .n1.side section {
+    grid-template-columns: 30% minmax(0, 1fr);
+    padding-right: 40px;
+  }
+
+  .n1 .say {
+    --big: 520px;
+  }
+
+  .n1 .say h2 {
+    font-size: 40px;
+  }
+
+  .n1.side .say em {
+    min-height: calc(round(up, var(--most) / 26, 1) * 1.25em);
+  }
+
+  :is(.top, .under) section {
+    padding: 0 24px;
+  }
+
+  :is(.top, .under) .say {
+    --big: 270px;
+    column-gap: 16px;
+    padding-bottom: 6px;
+  }
+
+  :is(.top, .under) .say strong {
+    margin-block: 14px 8px;
+  }
+
+  .n4 .say {
+    --big: 220px;
+  }
+
+  .n4 .say h2 {
+    font-size: 22px;
+  }
+
+  .n4 .say em {
+    --size: 17px;
+  }
+
+  .n3 .say em {
+    min-height: calc(round(up, var(--most) / 26, 1) * 1.25em);
+  }
+
+  .n4 .say em {
+    min-height: calc(round(up, var(--most) / 20, 1) * 1.25em);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 36px;
+    padding: 8px var(--edge) 24px;
+  }
+
+  .keys {
+    grid-area: 1 / 1;
+    grid-template-columns: 76px 60px 52px 52px;
+  }
+
+  .play {
+    order: -1;
+  }
+
+  .speed {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .line {
+    grid-area: 1 / 2;
+  }
+
+  .sheet {
+    margin: auto;
+    border-radius: 26px;
+  }
+}

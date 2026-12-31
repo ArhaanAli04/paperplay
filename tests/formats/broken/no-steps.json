@@ -1,0 +1,1 @@
+{"version":1,"approach":"dijkstra","example":{"places":["A","B","C","D"],"roads":[["A","B",1],["A","C",4],["B","C",2],["C","D",1]],"from":"A","to":"D"},"settings":{},"result":{"route":["A","B","C","D"],"length":4},"steps":[]}

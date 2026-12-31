@@ -1,7 +1,7 @@
 name: tests
 
 # Every job here has to be green before a merge. The names app, agents and screens are required checks on GitHub,
-# so a new name also has to be added there. No job here gets a key.
+# so a new name also has to be added there. For container, that's still open. No job here gets a key.
 
 on:
   pull_request:
@@ -53,6 +53,11 @@ jobs:
           version: 0.11.32
           enable-cache: true
           cache-dependency-glob: agents/uv.lock
+      # The server's pictures come from the player, which runs in Node and needs no packages
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - run: uv sync --locked
       - run: uv run --no-sync ruff check ..
       - run: uv run --no-sync ruff format --check ..
@@ -60,6 +65,19 @@ jobs:
       - run: uv run --no-sync pytest
       - run: uv run --no-sync python ../scripts/check_days.py
       - run: uv run --no-sync python ../scripts/check_workflows.py
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t paperplay-agents -f agents/Dockerfile .
+      # With Render's 512 MB and a tenth of a processor
+      - run: bash scripts/container.sh
 
   screens:
     runs-on: ubuntu-24.04
@@ -77,8 +95,10 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-packages
+          key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: bash scripts/install-browsers.sh
       - run: npm run build
       - run: npm run screens

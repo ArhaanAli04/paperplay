@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The one definition of PaperPlay's three files. After a change, run: node player/formats/make.ts",
+  "$defs": {
+    "StepRecord": {
+      "description": "Everything a method did, one step at a time. Facts only, nothing about looks.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "approach", "example", "settings", "steps", "result"],
+      "properties": {
+        "version": { "const": 1 },
+        "approach": { "$ref": "#/$defs/Id" },
+        "example": { "$ref": "#/$defs/Facts" },
+        "settings": { "description": "The values that the method ran with. Empty if it has none.", "$ref": "#/$defs/Facts" },
+        "units": {
+          "description": "What a number means when it isn't a plain amount. The name is a fact, or \"count\".",
+          "type": "object",
+          "additionalProperties": { "enum": ["percent"] }
+        },
+        "steps": { "type": "array", "minItems": 1, "maxItems": 300, "items": { "$ref": "#/$defs/Step" } },
+        "result": { "$ref": "#/$defs/Facts" }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "kind", "facts", "count"],
+      "properties": {
+        "n": { "description": "1 for the first step, and one more for each step after it.", "type": "integer", "minimum": 1 },
+        "kind": { "$ref": "#/$defs/Kind" },
+        "facts": { "$ref": "#/$defs/Facts" },
+        "count": { "description": "The running number that shows the difference between approaches.", "type": "number", "minimum": 0 }
+      }
+    },
+    "DrawingPlan": {
+      "description": "Which ready-made part stands for which fact, and what each kind of step looks like. Every approach of a visual shares one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "problem", "shapes", "parts", "layout", "looks", "say", "number"],
+      "properties": {
+        "version": { "const": 1 },
+        "problem": { "description": "One plain line that says what the problem is. A name in braces is a value of the example.", "$ref": "#/$defs/Line" },
+        "shapes": { "description": "One plain line that says what the shapes stand for.", "$ref": "#/$defs/Line" },
+        "parts": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/Part" } },
+        "layout": { "$ref": "#/$defs/Layout" },
+        "looks": {
+          "description": "What changes in each kind of step.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/Look" } }
+        },
+        "say": {
+          "description": "One short sentence for each kind of step. A name in braces is a fact of that step, {n} or {count}.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 80 }
+        },
+        "number": { "$ref": "#/$defs/BigNumber" }
+      }
+    },
+    "Part": {
+      "description": "One shape for each entry of a list. A name in braces is a field of that entry. If the entry is a list itself, {0} is its first value. If it's a plain word or number, it's {value}.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "for", "type"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "for": { "description": "The list: \"example.places\", or \"step.birds\" when it changes from step to step.", "type": "string", "pattern": "^(example|step)[.][A-Za-z][A-Za-z0-9]*$" },
+        "type": { "enum": ["dot", "box", "line", "arrow", "bar", "grid", "label"] },
+        "label": { "$ref": "#/$defs/Template" },
+        "x": { "description": "In the layout \"free\": how far to the right it is. In a grid: its column, a whole number.", "$ref": "#/$defs/Template" },
+        "y": { "description": "In the layout \"free\": how far down it is. In a grid: its row, a whole number.", "$ref": "#/$defs/Template" },
+        "size": { "$ref": "#/$defs/Template" },
+        "from": { "description": "For a line or an arrow: the id of the part where it starts.", "$ref": "#/$defs/Template" },
+        "to": { "description": "For a line or an arrow: the id of the part where it ends.", "$ref": "#/$defs/Template" },
+        "inside": { "description": "The id of the box that holds this part.", "$ref": "#/$defs/Template" },
+        "heading": { "description": "Which way an arrow points. \"movement\" is the way it moves. Otherwise a fact that is an angle in radians, such as \"{angle}\".", "$ref": "#/$defs/Template" }
+      }
+    },
+    "Layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "shared"],
+      "properties": {
+        "type": { "enum": ["free", "row", "column", "grid", "tree", "circle", "network"] },
+        "shared": { "description": "Every approach has the same places, or they can't be compared.", "const": true }
+      }
+    },
+    "Look": {
+      "description": "Either one part, or a path through several.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour"],
+      "properties": {
+        "part": { "description": "The id of a part. \"bird-*\" means all that start this way.", "$ref": "#/$defs/Template" },
+        "path": { "description": "A fact that lists several entries in order, such as \"{route}\". It marks those parts and the lines between them.", "type": "string", "pattern": "^[{][A-Za-z][A-Za-z0-9]*[}]$" },
+        "colour": { "description": "\"active\" lasts for one step. Then the part becomes \"seen\", or goes back to \"rejected\" or \"result\" if it was that before. The others stay.", "enum": ["waiting", "active", "seen", "result", "rejected"] },
+        "grow": { "type": "boolean" }
+      }
+    },
+    "BigNumber": {
+      "description": "The one number to show. An amount needs a word for one and a word for many. A percentage needs what it is a percentage of.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from"],
+      "properties": {
+        "from": { "const": "count" },
+        "one": { "$ref": "#/$defs/Word" },
+        "many": { "$ref": "#/$defs/Word" },
+        "percent": { "$ref": "#/$defs/Word" }
+      }
+    },
+    "Visual": {
+      "description": "One finished visual. It plays by itself, without the agent server and the database.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "concept", "mode", "papers", "approaches", "plan", "limits", "movable", "rivals", "player", "public"],
+      "properties": {
+        "version": { "const": 1 },
+        "id": { "$ref": "#/$defs/Id" },
+        "concept": { "$ref": "#/$defs/Line" },
+        "mode": { "enum": ["compare", "explain"] },
+        "papers": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/Paper" } },
+        "approaches": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/Approach" } },
+        "plan": { "$ref": "#/$defs/DrawingPlan" },
+        "limits": { "description": "How far your own example may go. One entry for each list that can be changed.", "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/Limit" } },
+        "movable": { "description": "Settings that change the winner. The app offers only values that were tested.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/Movable" } },
+        "rivals": { "description": "Approaches that Compare looks at first.", "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/Rival" } },
+        "player": { "description": "The version of the player that this visual was checked with.", "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$" },
+        "public": { "description": "Off, unless the owner switches it on.", "type": "boolean" }
+      }
+    },
+    "Paper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "authors", "year", "link"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "authors": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "year": { "type": "integer", "minimum": 1000, "maximum": 9999 },
+        "link": { "type": "string", "pattern": "^https://[^ \"<>]+$" }
+      }
+    },
+    "Approach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "line", "paper", "code", "record"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "line": { "description": "How it goes about it, in one plain line.", "$ref": "#/$defs/Line" },
+        "paper": { "description": "The id of its paper.", "$ref": "#/$defs/Id" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "record": { "$ref": "#/$defs/StepRecord" }
+      }
+    },
+    "Limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["list", "least", "most"],
+      "properties": {
+        "list": { "description": "The name of a list in the example.", "type": "string", "minLength": 1, "maxLength": 40 },
+        "least": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "most": { "type": "integer", "minimum": 1, "maximum": 1000 }
+      }
+    },
+    "Movable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["setting", "name", "values", "line"],
+      "properties": {
+        "setting": { "description": "The name of a setting in every record.", "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "description": "What it's called on the slider.", "$ref": "#/$defs/Word" },
+        "values": { "type": "array", "minItems": 3, "maxItems": 5, "items": { "type": "number" } },
+        "line": { "description": "Says that this setting changes the winner.", "$ref": "#/$defs/Line" }
+      }
+    },
+    "Rival": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "paper"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "paper": { "$ref": "#/$defs/Paper" }
+      }
+    },
+    "Facts": { "description": "Named values in the method's own terms.", "type": "object" },
+    "Id": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "Kind": { "type": "string", "maxLength": 20, "pattern": "^[a-z][a-zA-Z0-9]*$" },
+    "Line": { "type": "string", "minLength": 1, "maxLength": 90 },
+    "Word": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "Template": { "type": "string", "minLength": 1, "maxLength": 120 }
+  }
+}

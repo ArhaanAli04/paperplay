@@ -1,0 +1,65 @@
+main {
+  box-sizing: border-box;
+  max-width: 1366px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+section {
+  margin-top: 40px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+input {
+  flex: 1;
+  max-width: 480px;
+  min-height: 44px;
+}
+
+output {
+  min-width: 6em;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button,
+select {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+}
+
+svg,
+canvas {
+  margin-top: 16px;
+}
+
+svg {
+  display: block;
+}
+
+@media (max-width: 700px) {
+  main {
+    padding: 16px 16px 48px;
+  }
+}

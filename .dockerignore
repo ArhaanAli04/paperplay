@@ -1,0 +1,11 @@
+# Nothing goes into the container unless it's named here
+*
+!agents/pyproject.toml
+!agents/uv.lock
+!agents/paperplay_agents/**
+!player/**
+**/__pycache__
+**/*.test.ts
+player/font/*.woff2
+player/font/make.py
+player/formats/make.ts
