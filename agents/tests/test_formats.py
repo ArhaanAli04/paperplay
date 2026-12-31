@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from paperplay_agents.formats import NotRight, fits, read_plan, read_record, read_visual
+from paperplay_agents.formats import NotRight, fits, read_plan, read_record, read_sheet, read_visual
 
 TESTS = Path(__file__).parents[2] / "tests"
-READERS = {"record": read_record, "plan": read_plan, "visual": read_visual}
+READERS = {"record": read_record, "plan": read_plan, "visual": read_visual, "sheet": read_sheet}
 BROKEN = json.loads((TESTS / "formats/broken.json").read_text("utf-8"))
 CONCEPTS = sorted(path.parent.name for path in TESTS.glob("known-concepts/*/about.json"))
 
@@ -26,7 +26,7 @@ def test_the_plan_of_a_known_concept_fits_its_records(concept: str) -> None:
     about = json.loads(file(f"known-concepts/{concept}/about.json"))
     names = [f"known-concepts/{concept}/{one['id']}.record.json" for one in about["approaches"]]
     records = [read_record(file(name)) for name in names]
-    assert len(records) == 2
+    assert len(records) > 1
     assert fits(read_plan(file(f"known-concepts/{concept}/plan.json")), records) == []
 
 

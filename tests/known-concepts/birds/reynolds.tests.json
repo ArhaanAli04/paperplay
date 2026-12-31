@@ -1,0 +1,91 @@
+{
+  "approach": "reynolds",
+  "limits": [
+    {
+      "list": "birds",
+      "least": 1,
+      "most": 22
+    }
+  ],
+  "settings": [
+    {
+      "setting": "moves",
+      "least": 1,
+      "most": 12,
+      "whole": true
+    },
+    {
+      "setting": "noise",
+      "least": 0,
+      "most": 0.5,
+      "whole": false
+    }
+  ],
+  "worked": [
+    {
+      "says": "Two birds that are too far apart to see each other keep their opposite ways.",
+      "example": {
+        "size": 20,
+        "birds": [
+          {
+            "id": 0,
+            "x": 5,
+            "y": 5,
+            "angle": 0
+          },
+          {
+            "id": 1,
+            "x": 15,
+            "y": 15,
+            "angle": 3.141592653589793
+          }
+        ]
+      },
+      "settings": {
+        "near": 4,
+        "tooClose": 1.2,
+        "speed": 0.4,
+        "topSpeed": 0.6,
+        "noise": 0,
+        "moves": 3
+      },
+      "result": {
+        "aligned": 0
+      }
+    }
+  ],
+  "rules": [
+    {
+      "says": "It records every move with all birds, inside the area, and the last step says the same as the result.",
+      "test": "movesAllBirds"
+    },
+    {
+      "says": "The count says how much the birds fly the same way, from 0 to 100.",
+      "test": "countsHowAligned"
+    },
+    {
+      "says": "A bird flies as far as its speed says, and comes back on the other side when it leaves the area.",
+      "test": "fliesAsFastAsItSays"
+    },
+    {
+      "says": "A bird reacts to a bird near it, also if the shortest way to it leads across an edge of the area.",
+      "test": "seesItsNeighbour"
+    },
+    {
+      "says": "A bird turns away from birds that are too close.",
+      "test": "avoids"
+    },
+    {
+      "says": "A bird brings its speed closer to the speed of the birds near it.",
+      "test": "matches"
+    },
+    {
+      "says": "A bird turns towards the middle of the birds near it.",
+      "test": "staysClose"
+    },
+    {
+      "says": "The new speed is the old one plus the three rules, held to the top speed.",
+      "test": "addsUpTheRules"
+    }
+  ]
+}

@@ -284,5 +284,62 @@
     "says": [
       "The file needs \"public\"."
     ]
+  },
+  "no-rule-at-all": {
+    "file": "sheet",
+    "says": [
+      "rules has 0 entries, and it needs at least 1."
+    ]
+  },
+  "no-code": {
+    "file": "sheet",
+    "says": [
+      "The file needs \"code\"."
+    ]
+  },
+  "function-with-a-space": {
+    "file": "sheet",
+    "says": [
+      "rules[0].test can't be \"starts right\", because it has another form."
+    ]
+  },
+  "two-rules-in-one": {
+    "file": "sheet",
+    "says": [
+      "code needs \"make\" for two things at once.",
+      "code needs \"startsRight\" for two things at once."
+    ]
+  },
+  "list-and-setting-alike": {
+    "file": "sheet",
+    "says": [
+      "settings has \"roads\", and a list has that name too."
+    ]
+  },
+  "limits-upside-down": {
+    "file": "sheet",
+    "says": [
+      "limits[1].least can't be larger than \"most\".",
+      "settings[0].least can't be larger than \"most\"."
+    ]
+  },
+  "whole-with-a-fraction": {
+    "file": "sheet",
+    "says": [
+      "settings[0] is only for whole numbers, so \"least\" and \"most\" have to be whole too."
+    ]
+  },
+  "worked-without-an-answer": {
+    "file": "sheet",
+    "says": [
+      "worked[0].result is empty, so it shows nothing."
+    ]
+  },
+  "slow-for-nothing": {
+    "file": "sheet",
+    "says": [
+      "slow.upTo[0] allows no example at all, because \"places\" has at least 2 entries.",
+      "slow.upTo[1].list is \"cars\", but \"limits\" doesn't have it."
+    ]
   }
 }

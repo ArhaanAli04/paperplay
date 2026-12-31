@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 16 and the second design day after it are done. Day 17 is next
-- **Finished:** Days 1 to 16 and both design days. Release v0.2.0 is on `main` and online at the permanent address
+- **Day:** Day 17 is done. Day 18 is next
+- **Finished:** Days 1 to 17 and both design days. Release v0.2.0 is on `main` and online at the permanent address
 - **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `tests/gallery/apple/`, and `docs/design.md` says which day needs which
-- **Next step:** Day 17, when the owner says so
+- **Next step:** Day 18, when the owner says so
 - **Waiting for the owner:** nothing that holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -40,7 +40,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 15 The sandbox on the server | Done | `feature/day15-sandbox-server` | `sandbox/` with the box and the process around it, `sandbox.py` as the only way in, and the same sandbox for the trial. The container has it, and tests it at a tenth of a processor | 31 kinds of bad code stopped with a plain reason. The six known methods give their saved records, on this computer and in the container. At worst 320 of 512 MB, and an endless loop ends after 22 real seconds there | | `run(approach, code, cases)` gives a checked record or a reason for each case. `Box` in `box.ts` takes an engine and a clock, so a browser gives it its own. A worker has no processor time, so Day 16 needs another clock and has to say what a slow phone does |
 | 16 The same sandbox on the phone and laptop | Done | `feature/day16-sandbox-browser` | `sandbox/browser/` with a worker that can load and send nothing, “Run it again” on every visual that has its code, and `seed` in the step record. The light on a laptop ends softly | The same records as the server, character for character, in both browser engines. 31 kinds of bad code stopped there too, while the page answers. A method takes 7 to 250 ms. The app grew by 6 KB, and the engine of 236 KB comes only at the first press | | `runHere(jobs, stop)` gives a checked record or a reason for each job. A saved record needs its `seed`, or it can't be run again |
 | Second design day: Apple-like, with round numbers | Done | `feature/day16c-apple-look` | The start with cards that open into their visual, glass buttons, papers on a sheet, pulling down to close, and Apple's letters where a device has them. `docs/design.md` is new, and says for each later day how its screen looks | On a phone that is slowed down, 60 pictures a second while the start scrolls, a visual opens, or it's pulled. The app sends 100 KB of letters less | A look on an iPhone: the browsers on GitHub have neither its blur nor its letters | Read `docs/design.md` again, because letters, buttons and cards have changed. The rest of a page never covers a dialog that lies inside it: a pull on the sheet reached the page behind it too, until the page was told to leave dialogs alone |
-| 17 The Checker’s tools | Not started | `feature/day17-check-tools` | | |  | |
+| 17 The Checker’s tools | Done | `feature/day17-check-tools` | One form for a test, `TestSheet`, and `checks.py`, which runs it and says who is at fault. Tests by hand for four concepts, and cache clearing among the known ones | 15 of 15 planted mistakes caught with 100 random examples each, and 4 more in cache clearing. Nine correct methods pass 1,000 each. A minute on the server is enough for 242 to 1,000. Known counts 9, 10 and 7 | | `check(sheet, code)` gives `passed`, `failed` with at most three complaints, or `broken` if the test itself is wrong. The Checker of Day 19 only has to write a `TestSheet`. `tests/known-concepts/*/tests.js` shows what good ones look like |
 | 18 The one place that talks to AI models | Not started | `feature/day18-model-client` | | |  | |
 | 19 The Checker agent | Not started | `feature/day19-checker` | | |  | |
 | 20 Planted bugs and settings, release v0.3.0 | Not started | `feature/day20-planted-bugs` | | | The release | |

@@ -1,18 +1,25 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { conceptBy } from "../../trial/concepts/index.ts";
+import { conceptBy, concepts } from "../../trial/concepts/index.ts";
 import { judge } from "../../trial/judge.ts";
 import type { StepRecord } from "../../trial/types.ts";
 
 const folder = new URL("../known-concepts/", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, folder), "utf8");
 const known = readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? [entry.name] : []));
+/** These have a check of their own. The others are tested by the Checker's tools, in agents/tests/test_checks.py. */
+const trial = concepts.map(({ id }) => id);
 
-test("the three concepts of the trial are here", () => {
-  expect(known.toSorted()).toEqual(["birds", "next-word", "route"]);
+test("the three concepts of the trial are here, and cache clearing", () => {
+  expect(known.toSorted()).toEqual([...trial, "cache"].toSorted());
 });
 
-describe.concurrent.each(known)("%s", (id) => {
+test("cache clearing has the known counts", () => {
+  const missing = (approach: string): unknown => JSON.parse(read(`cache/${approach}.record.json`)).result.missing;
+  expect(["first-in", "least-used", "best"].map(missing)).toEqual([9, 10, 7]);
+});
+
+describe.concurrent.each(trial)("%s", (id) => {
   const about: { title: string; units?: Record<string, "percent">; approaches: { id: string; name: string; paper: { link: string } }[] } = JSON.parse(read(`${id}/about.json`));
 
   test("says what it is, with a paper for each approach", () => {

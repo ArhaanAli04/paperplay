@@ -1,0 +1,48 @@
+{
+  "id": "cache",
+  "title": "Cache clearing",
+  "mode": "compare",
+  "seed": 1,
+  "rightAnswer": "Compare. For the requests 1 2 3 4 1 2 5 1 2 3 4 5 and three places, first-in loads 9 pages, least-used 10, and the best possible way 7.",
+  "approaches": [
+    {
+      "id": "first-in",
+      "name": "Oldest goes",
+      "paper": {
+        "title": "An Anomaly in Space-Time Characteristics of Certain Programs Running in a Paging Machine",
+        "authors": "L. A. Belady, R. A. Nelson and G. S. Shedler",
+        "year": 1969,
+        "link": "https://cacm.acm.org/research/an-anomaly-in-space-time-characteristics-of-certain-programs-running-in-a-paging-machine"
+      },
+      "from": {
+        "by": "hand"
+      }
+    },
+    {
+      "id": "least-used",
+      "name": "Longest unused goes",
+      "paper": {
+        "title": "Evaluation Techniques for Storage Hierarchies",
+        "authors": "R. L. Mattson, J. Gecsei, D. R. Slutz and I. L. Traiger",
+        "year": 1970,
+        "link": "https://bitsavers.org/pdf/ibm/IBM_Systems_Journal/092/ibmsj0902E.pdf"
+      },
+      "from": {
+        "by": "hand"
+      }
+    },
+    {
+      "id": "best",
+      "name": "Knows the future",
+      "paper": {
+        "title": "A Study of Replacement Algorithms for a Virtual-Storage Computer",
+        "authors": "L. A. Belady",
+        "year": 1966,
+        "link": "https://ieeexplore.ieee.org/document/5388441/"
+      },
+      "from": {
+        "by": "hand"
+      }
+    }
+  ]
+}
