@@ -149,7 +149,7 @@ function Panel({ name, plan, record, step }: { name: string; plan: DrawingPlan; 
   // Room for the longest number and the longest sentence, so that nothing moves while it plays
   const { digits, most, widest } = useMemo(() => {
     const amounts = record.steps.map(({ count }) => splitAt(amount(plan, record, count)));
-    const long = [0, 1].map((i) => amounts.reduce((most, one) => ((one[i] ?? "").length > most.length ? (one[i] ?? "") : most), ""));
+    const long = [0, 1].map((i) => amounts.map((one) => one[i] ?? "").toSorted((a, b) => b.length - a.length)[0]);
     return { widest: long, digits: Math.max(2, (long[0] ?? "").replace(".", "").length), most: Math.max(...record.steps.map((_, n) => sentence(plan, record, n).length)) };
   }, [plan, record]);
   const at = Math.min(step, record.steps.length);
