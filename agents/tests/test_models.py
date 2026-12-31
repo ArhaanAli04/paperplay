@@ -276,11 +276,21 @@ def test_trouble_on_the_way_gets_one_more_try_and_then_the_backup(tmp_path: Path
     assert helped.ask(str).model == HAIKU.id
 
 
-def test_a_missing_model_isnt_tried_twice(tmp_path: Path) -> None:
-    gone = says(404, "No endpoints found for this model.")
-    stopped = World([gone], tmp_path / "alone").stops()
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        (404, "No endpoints found for this model."),
+        # What OpenRouter really said in the live test of Day 18
+        (400, "nobody/no-such-model:free is not a valid model ID"),
+    ],
+)
+def test_a_missing_model_isnt_tried_twice(tmp_path: Path, status: int, message: str) -> None:
+    gone = says(status, message)
+    alone = World([gone], tmp_path / "alone")
+    stopped = alone.stops()
     assert stopped.why == "unreachable"
-    assert "404: No endpoints found" in stopped.says
+    assert f"{status}: {message}" in stopped.says
+    assert alone.results() == [("free", "missing")]
     helped = World([gone, haiku()], tmp_path / "helped", PAID)
     assert helped.ask(str).model == HAIKU.id
     assert helped.waits == []

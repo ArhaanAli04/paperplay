@@ -104,7 +104,9 @@ def _who(keys: Keys) -> dict[str, str]:
 
 
 def _failed(status: int, trouble: str, wait: str | None) -> Back:
-    result: Result = "missing" if status == 404 else "busy" if status in {408, 429} or status >= 500 else "error"
+    # OpenRouter answers 400 for a name that it never had, and 404 for a model that has no provider any more
+    gone = status == 404 or "not a valid model" in trouble
+    result: Result = "missing" if gone else "busy" if status in {408, 429} or status >= 500 else "error"
     seconds = float(wait) if wait and wait.replace(".", "", 1).isdigit() else 0
     return Back(result, trouble=f"{status}: {trouble}", wait=seconds)
 
