@@ -2,8 +2,16 @@
   "name": "paperplay",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.22" },
-  "workspaces": ["app", "player", "sandbox", "worker", "trial"],
+  "engines": {
+    "node": ">=22.22"
+  },
+  "workspaces": [
+    "app",
+    "player",
+    "sandbox",
+    "worker",
+    "trial"
+  ],
   "scripts": {
     "dev": "npm run dev -w app",
     "lint": "oxlint --type-aware --deny-warnings",

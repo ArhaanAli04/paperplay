@@ -9,11 +9,13 @@ const listen = (changed: () => void) => {
 export const usePath = () => useSyncExternalStore(listen, () => window.location.pathname, () => "/");
 
 /** A link inside the app. It changes the page without loading everything again. */
-export function Link({ to, children, className, label }: { to: string; children: ReactNode; className?: string; label?: string }) {
+/** "leaves" is called right before the page changes. */
+export function Link({ to, children, className, label, leaves }: { to: string; children: ReactNode; className?: string; label?: string; leaves?: () => void }) {
   const go = (event: MouseEvent) => {
     // A new tab or window is the browser's own work
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    leaves?.();
     window.history.pushState(undefined, "", to);
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo(0, 0);

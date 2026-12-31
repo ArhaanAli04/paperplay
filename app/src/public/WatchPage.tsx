@@ -1,15 +1,14 @@
 import { useCallback, useEffect } from "react";
 import { Link } from "../Link.tsx";
+import { Icon } from "../look/Icon.tsx";
 import { VisualScreen } from "../visual/VisualScreen.tsx";
 import { Loading, Problem } from "./Message.tsx";
 import { loadVisual } from "./saved.ts";
 import { useLoaded } from "./useLoaded.ts";
 
 const Back = () => (
-  <Link to="/" className="back" label="All visuals">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M15 4.5 7.5 12l7.5 7.5" />
-    </svg>
+  <Link to="/" className="sign" label="All visuals">
+    <Icon of="back" />
   </Link>
 );
 
@@ -26,8 +25,10 @@ export function WatchPage({ id }: { id: string }) {
   }, [concept]);
   if (loaded?.ok) return <VisualScreen visual={loaded.value} back={<Back />} />;
   return (
-    <main className="list">
-      <Back />
+    <main className="page">
+      <header>
+        <Back />
+      </header>
       {loaded ? <Problem why={loaded.why} again={again} /> : <Loading />}
     </main>
   );

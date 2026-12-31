@@ -19,6 +19,7 @@ Read this first, in full, then `docs/progress.md`. Those two files tell you what
 | What's finished, half done, or waiting for the owner | `docs/progress.md` |
 | Choices made during the build | `docs/decisions.md` |
 | Ideas for after the build | `docs/later.md` |
+| How the app looks, and the design of each screen that comes later | `docs/design.md` |
 | What a day set out to do and how it went | `docs/briefs/dayNN.md` |
 
 If two of them disagree: `PLAN.md` wins on what the owner decided, `TIMELINE.md` on a day's scope, and `docs/progress.md` on what has happened. `README.md` is for visitors.
@@ -95,7 +96,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | `deploy.yml` | Sends the app to Cloudflare and tests it there: `develop` to the preview address, `main` to the real one. From `develop`, it also asks Render for a new build of the agent server, if that changed | By itself, after green tests on `develop` or `main`, or by hand |
 | `try.yml` | The same screen tests for unfinished work, on six machines, and the container. It never fails, so nobody gets a mail: its log says “TRY: everything passed” or “TRY: something failed”. `.github/ask/try.txt` may hold words for Playwright, and is empty at the end of a day | A push to a branch `try/dayNN` |
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
-| `pictures.yml` | Takes a picture of every screen in both sizes, light and dark, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand |
+| `pictures.yml` | Takes a picture of every screen in both sizes, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand. With the word “design” in it, the designed screens are taken too |
 | `trial.yml` | Tries out real AI models on the three known concepts and commits the results to `trial/runs/` | Change `.github/ask/trial.json` and push, or by hand. See `live-test.md` |
 
 **What a cloud session may do there, tried on Day 2.** `R` is `owner/paperplay`.
@@ -145,8 +146,9 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 **The app**
 
 - One player draws everything. One definition each for the step record and the drawing plan. One function talks to AI models.
-- Anything a person can see ships with its screen on the same day: phone and laptop, light and dark, with its loading, empty and error states.
-- Every screen has to look really modern and classy, on phone and laptop, with very little text. A screen that only works isn't finished. The rule is in `TIMELINE.md`, under “During the day”.
+- Anything a person can see ships with its screen on the same day: phone and laptop, with its loading, empty and error states.
+- Every screen has to look really modern and classy, on phone and laptop, with very little text. A screen that only works isn't finished. `docs/design.md` says how, with a list that every screen has to pass.
+- A screen isn't in the app before it works. If it's designed already, its day in `TIMELINE.md` has a line “Design”.
 - Almost no text on a visual: the approach's name, one plain sentence for a step, one number.
 - A page is private unless `app/src/pages.ts` names it as public, and a call to `/api/` is refused unless `worker/src/index.ts` names it. `app/src/public/` and `app/src/mine/` never import from each other.
 - Build only what the day lists. New ideas go into `docs/later.md`.

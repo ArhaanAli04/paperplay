@@ -13,7 +13,7 @@ export function Problem({ why, again }: { why: Problem; again: () => void }) {
     <div className="message" role="alert">
       <p>{WORDS[why]}</p>
       {why !== "missing" && (
-        <button type="button" onClick={again}>
+        <button type="button" className="solid" onClick={again}>
           Try again
         </button>
       )}

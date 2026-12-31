@@ -115,8 +115,8 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 **During the day**
 
 - Build only what the day lists. A new idea goes into `docs/later.md`.
-- Anything a person can see ships with its screen on the same day, in both layouts, in light and dark.
-- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, in light and dark, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen matches the look that you chose there.
+- Anything a person can see ships with its screen on the same day, in both layouts.
+- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen follows `docs/design.md`, and it’s always dark. A day whose screen is designed already has a line “Design”, with the names of the pictures in `docs/design/`.
 - Write tests along with the code. Tests use saved AI answers in `tests/saved-answers/`, so they’re free and always give the same result.
 - Packages named in the plan or in this timeline are fine to add. Any other package is written in the day’s brief with a reason, goes into `docs/decisions.md`, and has to be widely used.
 - If the same problem has beaten three different fixes, give it to a subagent that hasn’t seen them. If that fails too, merge what works, give the stuck part a day of its own, such as 12b, mark it Waiting for you with what was tried, and go on with days that don’t need it.
@@ -437,6 +437,7 @@ It comes right after Day 14 and has no number, so all other days keep theirs.
 - **Branch:** `feature/day14b-design`
 - **First half, before you choose:** three clearly different looks, as pictures at phone and laptop size, in light and dark where it matters. They show real content: Home with the box for a concept and saved visuals, and the shortest route playing. Each look has an idea of its own that fits PaperPlay, with its own letters, colours, spacing and movement.
 - **Second half, after you’ve chosen:** the chosen look goes into the app, on every screen that’s there by then. `docs/design.md` says how it works, so that later screens match it.
+- **What came out:** Night, always dark, with bold white names and huge heavy numbers. The start, the visual, the messages and the icon are in the app. The other screens are designed, and each one goes in on its own day.
 - **What stays:** very little text, the visual as the main thing, a colour and form for each meaning, easy reading in light and dark, “reduce motion”, free fonts only, and quick on a normal phone.
 - **Verify:** you’ve chosen from real pictures, the app looks like what you chose on both your devices, and all tests pass.
 
@@ -544,6 +545,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day22-login`
 - **Read:** plan part 7 (“Your keys and data stay private”).
+- **Design:** `login` and `first`: the login, and the first start with nothing saved.
 - **Build:**
   - Sign in with Google through Neon Auth, with a sign-in screen in both layouts.
   - Render checks the token’s signature, its end time and your email on every call. A token lasts 15 minutes, so the app renews it quietly.
@@ -557,6 +559,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day23-run-engine`
 - **Read:** plan part 5 (calls, stages of a run) and part 3 (rules for all six).
+- **Design:** `working`: one agent at a time fills the screen, with its name, a huge number and one sentence. This replaces the short list of six.
 - **Build:**
   - The whole run in LangGraph, with all nine stages: `finding`, `deciding`, `waiting_for_you`, `building`, `checking`, `drawing`, `reviewing`, `ready`, `stopped`. Simple stand-ins play each agent for now.
   - The calls `POST /runs`, `GET /runs/{id}` and `POST /runs/{id}/cancel`, plus `GET /runs` to list the unfinished ones. That last one is how you come back to a run hours later.
@@ -569,6 +572,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day24-builders`
 - **Read:** plan part 3 (Builders and Checker).
+- **Design:** `builders` and `checker`: one column of code for each approach. What the numbers show has to have happened.
 - **Build:**
   - One Builder for each approach, all at the same time. Each sees only its own approach, its passages, the example and what counts as one step.
   - The loop with the Checker: up to three tries in all, each with the exact complaint. Every version and complaint goes into `attempts`.
@@ -619,7 +623,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 - **Read:** plan part 3 (Reviewer), word for word.
 - **Build:**
   - Read the drawn list back and compare it with the record: every number, every move, every colour that stands for a fact. This uses no AI.
-  - Nothing overlaps or leaves the picture, at phone and laptop size, in light and dark, at every step and not only three of them.
+  - Nothing overlaps or leaves the picture, at phone and laptop size, at every step and not only three of them.
   - The complaint names the size, the step and what’s wrong.
 - **Tests:** at least 20 planted drawing mistakes, such as a changed number, a hidden part, a late move or a label over a line. All of them have to be caught, and good drawings have to pass.
 - **Verify:** 20 out of 20.
@@ -641,6 +645,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day30-saved-visuals`
 - **Read:** plan part 5 (saved visual, calls) and part 10.
+- **Design:** Home is in the app since the Design day, with huge names on both sizes instead of a list or a grid. Deleting still needs a design.
 - **Build:**
   - The small Cloudflare service in `worker/`, with `GET /visuals`, `GET /visuals/{id}` and `DELETE /visuals/{id}`. It checks your token and email itself, as Render does.
   - Saving goes through this service with `VISUALS_SAVE_KEY`. It can reach that one store and nothing else, so the agent server never holds a wider Cloudflare key.
@@ -696,6 +701,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day34-finder`
 - **Read:** plan part 3 (Finder).
+- **Design:** `home` and `typing`: the bar “Type a concept”, and letters made of dust.
 - **Build:**
   - Turn a concept into search phrases, search, read the summaries, and return up to eight candidates. Each has a name, the problem it solves, one plain sentence, its paper, and the passage that describes its steps.
   - A candidate counts only if its source could be read. A name that the AI only remembers is thrown out by plain code.
@@ -710,6 +716,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day35-decider`
 - **Read:** plan part 3 (Decider) and part 2 (“When to compare, and when not to”).
+- **Design:** `cannot`: one sentence, and one concept to try instead.
 - **Build:**
   - Is it one method or a problem? One method is explained, and its rivals are saved for the Compare button. For a problem, the three tests decide: real rivals with readable sources, the same problem, and the same example.
   - At most four approaches, the ones that differ most. Never a weak rival to fill a second panel.
@@ -724,6 +731,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day36-your-check`
 - **Read:** plan part 2 (screens) and part 5 (notes on the pause).
+- **Design:** `check`: every approach that was found stands in one list, and a tap takes it in or out, up to four. So Remove and Swap are the same tap.
 - **Build:**
   - The pause, with LangGraph’s interrupt. The paused step starts again from its beginning when the run resumes, so it holds no AI request.
   - The “Your check” screen in both layouts: each approach with one plain line and its paper, the example, and Remove, Swap and Go ahead. Swap offers the candidates that weren’t picked.
@@ -738,6 +746,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day37-compare`
 - **Read:** plan part 2 (“When you tap Compare”).
+- **Design:** `one`: a visual with one approach and its Compare button.
 - **Build:**
   - Compare on a visual that explains one method, and `POST /runs/{id}/compare`.
   - The approach you already have keeps its code and its example, so only the rivals are built. The saved list of rivals is used first.
@@ -767,6 +776,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day39-pdf-upload`
 - **Read:** plan part 2 (PDF upload) and part 7 (your data).
+- **Design:** `home`: the paper sign in the bar opens the upload.
 - **Build:**
   - A button on Home and dropping a file on the laptop. PDF only, at most 20 MB, checked on the server too.
   - The text is read out straight away and the file is deleted at once. Render’s disk is wiped when it sleeps, so a file can’t wait there. The text stays with the run and is deleted when the run ends.
@@ -781,6 +791,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day40-own-example-1`
 - **Read:** plan part 2 (“When you change the example”).
+- **Design:** `example`: your example isn’t a screen of its own. “Try yours” stands on the visual, and you change its parts right there.
 - **Build:**
   - “Try your own example” opens only on a visual that has passed review.
   - Editing lists, words, numbers and grids, within the limits that the Decider set. It has its own screen on the phone and sits beside the visual on the laptop.
@@ -794,6 +805,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day41-own-example-2`
 - **Read:** plan part 4 (“Settings can change the winner”).
+- **Design:** `example`: a ring around the start and the goal, and the numbers change while you drag.
 - **Build:**
   - Editing networks and free positions: tap or drag on the phone, drag with the mouse on the laptop. Move a place, add or remove a road, change the start and the end.
   - The one line when a setting changes the winner, such as “With a longer green light, the other one wins”, and a slider for it. The slider offers only values that the Checker has tried.
@@ -804,8 +816,9 @@ Focus: everything that’s left in the plan, then a week of real use.
 ### Day 42 — Every way it can go wrong
 
 - **Branch:** `feature/day42-states`
+- **Design:** Every message looks like the ones that the app has: one large sentence, and at most one button.
 - **Build:**
-  - Go through every screen and every call. Each one needs a loading state, an empty state and an error state, in both layouts and both themes, in plain words that say what to do next.
+  - Go through every screen and every call. Each one needs a loading state, an empty state and an error state, in both layouts, in plain words that say what to do next.
   - Check each of these by causing it: no internet, Render asleep, Render down, Neon asleep, free requests used up, 40 requests reached, monthly limit reached, signed out in the middle of a run, no paper found, can’t be drawn, one approach dropped, all dropped, drawing failed, and a save that failed.
   - A visual that didn’t pass review can never be opened as if it had.
 - **Tests:** one for each case above.

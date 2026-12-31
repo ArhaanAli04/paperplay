@@ -1,61 +1,120 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const open = async (page: Page, concept: string, count?: number) => {
+/** With less motion, a visual doesn't start by itself, so a test can go step by step. */
+const open = async (page: Page, concept: string, count?: number, reducedMotion: "reduce" | "no-preference" = "reduce") => {
+  await page.emulateMedia({ reducedMotion });
   await page.goto(`http://127.0.0.1:4174/visual.html?concept=${concept}${count ? `&count=${count}` : ""}`);
-  await page.locator(".picture > *").waitFor();
+  await page.locator(".pic > *").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 };
 const at = (page: Page) => page.locator("output");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const slider = (page: Page) => page.getByRole("slider", { name: "Step" });
 
-/** The rooms of the approaches, as rows of places on the screen. */
-const roomsOf = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll("[data-approach] > rect:first-child")].map((room) => room.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
-
-for (const colorScheme of ["light", "dark"] as const) {
-  for (const [count, concept] of [[1, "search"], [2, "route"], [3, "memory"], [4, "route"], [4, "sorting"]] as const) {
-    test(`${count} of ${concept} in ${colorScheme}: everything is where it should be`, async ({ page }, info) => {
-      await page.emulateMedia({ colorScheme });
-      await open(page, concept, count);
-      const phone = info.project.name === "phone";
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
-      const rooms = await roomsOf(page);
-      expect(rooms).toHaveLength(count);
-      const rows = new Set(rooms.map(({ top }) => Math.round(top))).size;
-      expect(rows).toBe(phone && count > 2 ? 2 : 1);
-      // The buttons can always be reached, and don't cover a picture that fits above them
-      await expect(press(page, "Play")).toBeInViewport({ ratio: 1 });
-      const controls = await page.locator(".controls").boundingBox();
-      if (!controls) throw new Error("There are no controls.");
-      for (const room of rooms) expect(room.bottom).toBeLessThanOrEqual(controls.y);
-      if (phone) {
-        for (const button of await page.locator(".controls button").all()) expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(52);
-        return;
+/** Everything that's on this screen, and what is wrong with where it is. */
+const wrongs = (page: Page) =>
+  page.evaluate(() => {
+    const wrong: string[] = [];
+    const { box, letters, inside, meet } = {
+      box: (element: Element) => element.getBoundingClientRect(),
+      /** The words themselves, not the element around them, which can be wider. */
+      letters: (element: Element) => {
+        // A number is lower than the line that its letters would get
+        if (element.matches("strong")) return [element.getBoundingClientRect()];
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()];
+      },
+      inside: (a: DOMRect, b: DOMRect, slack: number) => a.left >= b.left - slack && a.right <= b.right + slack && a.top >= b.top - slack && a.bottom <= b.bottom + slack,
+      meet: (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1,
+    };
+    const rooms = [...document.querySelectorAll(".panels > section")];
+    const paper = new DOMRect(0, 0, document.documentElement.clientWidth, document.documentElement.scrollHeight);
+    for (const [i, room] of rooms.entries()) {
+      const pic = room.querySelector(".pic");
+      if (!pic) return [`${i}: no picture`];
+      if (box(pic).width < 120 || box(pic).height < 90) wrong.push(`${i}: the picture has only ${box(pic).width} by ${box(pic).height}`);
+      for (const word of room.querySelectorAll(".say > *")) {
+        for (const line of letters(word)) {
+          if (!inside(line, box(room), 3) || !inside(line, paper, 0)) wrong.push(`${i}: "${word.textContent}" leaves its room`);
+          if (meet(line, box(pic))) wrong.push(`${i}: "${word.textContent}" lies on the picture`);
+        }
       }
-      // On the laptop, nothing has to be scrolled into view, and the column at the side stays clear of the pictures
-      await expect(page.locator(".controls")).toBeInViewport({ ratio: 1 });
-      const papers = page.getByRole("complementary");
-      await expect(papers).toBeInViewport({ ratio: 1 });
-      const [column, words] = [await papers.boundingBox(), await page.evaluate(() => [...document.querySelectorAll(".picture text")].map((text) => text.getBoundingClientRect()).map(({ left, bottom }) => ({ left, bottom })))];
-      if (!column) throw new Error("There is no column with the papers.");
-      for (const room of rooms) expect(room.right).toBeLessThan(column.x);
-      for (const word of words.filter(({ left }) => left >= column.x - 2)) expect(word.bottom).toBeLessThanOrEqual(column.y + 1);
-      expect(controls.x + controls.width).toBeLessThan(column.x);
-    });
-  }
+      // Every part and label of the picture is within its frame, so nothing was cut away. Light may reach out of it
+      for (const part of pic.querySelectorAll("[data-part], text")) if (!inside(box(part), box(pic), 3)) wrong.push(`${i}: ${part.textContent || part.getAttribute("data-part")} reaches out of the picture`);
+      for (const other of rooms.slice(i + 1)) if (meet(box(room), box(other))) wrong.push(`${i}: lies on another approach`);
+    }
+    // In a low window, the page scrolls behind the controls
+    const low = document.documentElement.scrollHeight > window.innerHeight;
+    const around = [...document.querySelectorAll(`.visual > header h1, .question, .legend${low ? "" : ", .line"}`)];
+    for (const [i, one] of around.entries()) {
+      const lines = one.className === "line" ? [box(one)] : letters(one);
+      for (const line of lines) {
+        if (!inside(line, paper, 0)) wrong.push(`"${one.textContent}" leaves the page`);
+        for (const room of rooms) if (meet(line, box(room))) wrong.push(`"${one.textContent}" lies on an approach`);
+        for (const other of around.slice(i + 1)) if (letters(other).some((there) => meet(line, there))) wrong.push(`"${one.textContent}" lies on "${other.textContent}"`);
+      }
+    }
+    if (document.documentElement.scrollWidth > window.innerWidth) wrong.push("the page scrolls sideways");
+    return wrong;
+  });
+
+for (const [count, concept] of [[1, "search"], [1, "memory"], [2, "route"], [2, "words"], [2, "birds"], [3, "memory"], [3, "sorting"], [4, "route"], [4, "sorting"], [4, "memory"]] as const) {
+  test(`${count} of ${concept}: everything is where it should be, at every step`, async ({ page }, info) => {
+    await open(page, concept, count);
+    await expect(page.locator(".pic > *")).toHaveCount(count);
+    const steps = Number(await slider(page).getAttribute("max"));
+    const places = () => page.locator(".pic").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round).join(" ")));
+    const first = await places();
+    for (let step = 1; step <= steps; step++) {
+      await slider(page).fill(String(step));
+      await expect(at(page)).toHaveText(`${step} of ${steps}`);
+      expect(await wrongs(page), `step ${step}`).toEqual([]);
+      // Longer words never push the picture away
+      expect(await places(), `step ${step}`).toEqual(first);
+    }
+    // All of it is on the screen, without scrolling
+    for (const seen of [".visual > header", ".controls", ".line"]) await expect(page.locator(seen)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    const least = info.project.name === "phone" ? 48 : 44;
+    for (const button of await page.locator(".controls button").all()) expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(least);
+  });
 }
 
-test("a finger or a mouse plays, stops and steps", async ({ page, hasTouch }) => {
+for (const [width, height] of [[360, 600], [844, 390], [1024, 600]] as const) {
+  test(`a window of ${width} by ${height}: the buttons are always there, and nothing lies on anything`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [count, concept] of [[1, "search"], [2, "route"], [4, "sorting"]] as const) {
+      await open(page, concept, count);
+      expect(await wrongs(page), concept).toEqual([]);
+      await expect(press(page, "Play")).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+test("a visual starts by itself, unless somebody wants less motion", async ({ page }) => {
+  await open(page, "sorting", undefined, "no-preference");
+  await expect(press(page, "Pause")).toBeVisible();
+  await expect(at(page)).toHaveText(/^[2-9] of 16$/);
   await open(page, "sorting");
+  await page.waitForTimeout(2000);
+  await expect(at(page)).toHaveText("1 of 16");
+});
+
+test("a finger or a mouse plays, stops and steps", async ({ page, hasTouch }) => {
+  await open(page, "sorting", undefined, "no-preference");
   // "force", since a button that has nothing to do right now can be pressed all the same
   const push = async (name: string) => (hasTouch ? press(page, name).tap({ force: true }) : press(page, name).click({ force: true }));
-  await push("One step forward");
+  await slider(page).fill("2");
   await expect(at(page)).toHaveText("2 of 16");
   await push("One step back");
   await expect(at(page)).toHaveText("1 of 16");
   await push("One step back");
   await expect(at(page)).toHaveText("1 of 16");
-  await page.getByRole("combobox", { name: "Speed" }).selectOption("4");
+  await push("One step forward");
+  await expect(at(page)).toHaveText("2 of 16");
+  await push("Speed 1×");
+  await push("Speed 2×");
   await push("Play");
   await expect(at(page)).toHaveText(/^[4-9] of 16$/);
   await push("Pause");
@@ -64,12 +123,15 @@ test("a finger or a mouse plays, stops and steps", async ({ page, hasTouch }) =>
   await expect(at(page)).toHaveText(stopped ?? "");
   await push("Play");
   await expect(at(page)).toHaveText("16 of 16");
-  await expect(press(page, "Play")).toBeVisible();
-  await push("Start again");
-  await expect(at(page)).toHaveText("1 of 16");
-  await page.getByRole("slider", { name: "Step" }).fill("9");
+  await push("Play again");
+  await expect(at(page)).toHaveText(/^[1-9] of 16$/);
+  await push("Pause");
+  await slider(page).fill("9");
   await expect(at(page)).toHaveText("9 of 16");
   await expect(page.locator('[data-approach="neighbours"]')).toHaveAttribute("data-step", "9");
+  // The line shows it too: 8 of the 15 ways between the steps
+  const [line, way] = [await page.locator(".line").boundingBox(), await page.locator(".line .way").boundingBox()];
+  expect((way?.width ?? 0) / (line?.width ?? 1)).toBeCloseTo(8 / 15, 1);
 });
 
 test("the keyboard plays and steps, also right after a click", async ({ page }) => {
@@ -88,9 +150,7 @@ test("the keyboard plays and steps, also right after a click", async ({ page }) 
   await page.keyboard.press("Space");
   await expect(press(page, "Play")).toBeVisible();
   // Who goes there with Tab presses the button itself
-  await press(page, "Start again").focus();
-  await page.keyboard.press("Tab");
-  await expect(press(page, "One step back")).toBeFocused();
+  await press(page, "One step back").focus();
   await page.keyboard.press("Tab");
   await expect(press(page, "Play")).toBeFocused();
   await page.keyboard.press("Space");
@@ -99,50 +159,49 @@ test("the keyboard plays and steps, also right after a click", async ({ page }) 
   await expect(press(page, "Play")).toBeVisible();
   // On the slider, the arrow keys move the slider, and only by one
   const before = Number((await at(page).textContent())?.split(" ")[0]);
-  await page.getByRole("slider", { name: "Step" }).focus();
+  await slider(page).focus();
   await page.keyboard.press("ArrowRight");
   await expect(at(page)).toHaveText(`${before + 1} of 16`);
 });
 
-test("the papers are one tap away on the phone, and in view on the laptop", async ({ page }, info) => {
+test("the papers are one tap away, and close in three ways", async ({ page }) => {
   await open(page, "route");
-  const link = page.locator("a").first();
-  if (info.project.name === "phone") {
-    await expect(link).toBeHidden();
-    await press(page, "Papers").tap();
-    await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("link", { name: "A Note on Two Problems" })).toBeVisible();
-    await press(page, "Close").tap();
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await press(page, "Papers").tap();
-    await page.touchscreen.tap(100, 60);
-    await expect(page.getByRole("dialog")).toBeHidden();
-  } else {
-    await expect(page.getByRole("link", { name: "Dijkstra, 1959" })).toBeInViewport();
-    await expect(page.getByRole("link", { name: "A*, 1968" })).toBeInViewport();
-  }
+  const [sheet, link] = [page.getByRole("dialog"), page.locator("dialog a").first()];
+  await expect(link).toBeHidden();
+  await press(page, "Papers").click();
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "A Note on Two Problems" })).toBeVisible();
+  await expect(sheet).toContainText("1959");
   await expect(link).toHaveAttribute("href", /^https:/);
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await press(page, "Close").click();
+  await expect(sheet).toBeHidden();
+  await press(page, "Papers").click();
+  await page.mouse.click(100, 40);
+  await expect(sheet).toBeHidden();
+  await press(page, "Papers").click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
 });
 
 test("a narrow window gets the phone's layout, and the step stays", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's window doesn't get narrower");
   await open(page, "memory");
+  const rows = () => page.locator(".pic").evaluateAll((all) => new Set(all.map((one) => Math.round(one.getBoundingClientRect().top))).size);
+  expect(await rows()).toBe(1);
   await page.keyboard.press("ArrowRight");
   await expect(at(page)).toHaveText("2 of 12");
   await page.setViewportSize({ width: 900, height: 768 });
-  await expect(page.locator("main")).toHaveClass("visual phone");
+  await expect.poll(rows).toBe(3);
   await expect(at(page)).toHaveText("2 of 12");
-  expect(new Set((await roomsOf(page)).map(({ top }) => Math.round(top))).size).toBe(2);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await expect(page.locator("main")).toHaveClass("visual laptop");
-  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(rows).toBe(1);
   await expect(at(page)).toHaveText("2 of 12");
 });
 
 test("someone who can't see the picture hears what happens", async ({ page }) => {
   await open(page, "route");
-  await expect(page.getByRole("img")).toHaveAttribute("aria-label", /Find the shortest way from K to L\..*Dijkstra: 1 place checked\. Checks K\./);
+  await expect(page.getByRole("img").first()).toHaveAttribute("aria-label", /Dijkstra: 1 place checked\. Checks K\./);
   await press(page, "One step forward").click();
-  await expect(page.locator("[aria-live]")).toHaveText(/Dijkstra: 2 places checked\. Checks A\./);
+  await expect(page.locator("[aria-live]")).toHaveText(/Find the shortest way from K to L\..*Dijkstra: 2 places checked\. Checks A\./);
 });

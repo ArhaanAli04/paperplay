@@ -16,7 +16,7 @@ const visual = (changed: Partial<Shows>): Shows => ({
 test("says what it shows, with every control and the papers", () => {
   const html = renderToStaticMarkup(<VisualScreen visual={visual({})} />);
   expect(html).toContain(`<h1>${title}</h1>`);
-  for (const name of ["Start again", "One step back", "One step forward", "Speed", "Step"]) expect(html).toContain(`aria-label="${name}"`);
+  for (const name of ["Play", "One step back", "One step forward", "Speed 1×", "Step", "Papers"]) expect(html).toContain(`aria-label="${name}"`);
   expect(html).toContain("https://example.org/paper");
 });
 

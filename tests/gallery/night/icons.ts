@@ -1,0 +1,12 @@
+const icon = (inside: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${inside}</svg>`;
+export const PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 4.600v14.800a.6.6 0 0 0 .92.5l11.400-7.400a.6.6 0 0 0 0-1L8.920 4.100a.6.6 0 0 0-.92.5z"/></svg>`;
+export const PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.200" height="15" rx="1" fill="currentColor"/><rect x="13.800" y="4.500" width="4.200" height="15" rx="1" fill="currentColor"/></svg>`;
+export const AGAIN = icon(`<path d="M5 12a7 7 0 1 0 2.300-5.200M5 4.500v4h4"/>`);
+export const GO = icon(`<path d="M4.500 12h14.500M13 6l6 6-6 6"/>`);
+export const BACK = icon(`<path d="M19.500 12H5M11 6l-6 6 6 6"/>`);
+export const CLOSE = icon(`<path d="M6 6l12 12M18 6 6 18"/>`);
+export const PAPER = icon(`<path d="M6 3.500h8l4.500 4.500v12.500H6zM13.800 3.500V8.200h4.700M9.500 12.500h5.500M9.500 16h5.500"/>`);
+export const ADD = icon(`<path d="M12 5v14M5 12h14"/>`);
+export const PICKED = icon(`<path d="M5.500 12.500l4.500 4.500 9-10"/>`);
+export const BEFORE = icon(`<path d="M15.500 5.500 9 12l6.500 6.500M6 6v12"/>`);
+export const NEXT = icon(`<path d="M8.500 5.500 15 12l-6.500 6.500M18 6v12"/>`);

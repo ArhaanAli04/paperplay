@@ -6,16 +6,41 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: "home",
     open: async (page) => {
       await page.goto("/");
-      await page.locator("li img").last().waitFor();
-      await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode())]));
+      await page.locator(".stage > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
     },
   },
   {
     name: "watch-route",
     open: async (page) => {
       await page.goto("/watch/route");
-      await page.locator(".picture > *").waitFor();
+      await page.locator(".pic > *").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
+    },
+  },
+  {
+    // In the middle of one visual turning into the next
+    name: "home-dust",
+    open: async (page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/");
+      await page.locator(".stage svg").waitFor();
+      await page.waitForTimeout(1500);
+      await page.locator("li a").nth(2).focus();
+      await page.waitForTimeout(650);
+    },
+  },
+  {
+    name: "watch-found",
+    open: async (page) => {
+      await page.goto("/watch/next-word");
+      await page.locator(".pic > *").first().waitFor();
+      const slider = page.getByRole("slider", { name: "Step" });
+      await slider.fill((await slider.getAttribute("max")) ?? "1");
+      await slider.blur();
+      await page.evaluate(() => document.fonts.ready);
+      // The light turns from orange to blue
+      await page.waitForTimeout(1000);
     },
   },
   {
@@ -30,12 +55,24 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name: `visual-${count}-${concept}`,
     open: async (page: Page) => {
       await page.goto(`http://127.0.0.1:4174/visual.html?concept=${concept}&count=${count}`);
-      await page.locator(".picture > *").waitFor();
+      await page.locator(".pic > *").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
       const slider = page.getByRole("slider", { name: "Step" });
       await slider.fill(String(Math.ceil(Number(await slider.getAttribute("max")) / 2)));
       // Without the frame around the slider, which only shows after a key
       await slider.blur();
+    },
+  })),
+  // The papers, and a low window, such as a page inside another app
+  ...(["papers", "low"] as const).map((name) => ({
+    name: `visual-${name}`,
+    open: async (page: Page) => {
+      if (name === "low") await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 640 } : { width: 1280, height: 600 });
+      await page.goto("http://127.0.0.1:4174/visual.html?concept=route");
+      await page.locator(".pic > *").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (name === "papers") await page.getByRole("button", { name: "Papers" }).click();
+      await page.waitForTimeout(400);
     },
   })),
   {
@@ -52,4 +89,71 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       });
     },
   },
+];
+
+/**
+ * The design of the whole app, also of the screens whose code comes later. Their pictures are taken only when the ask in
+ * .github/ask/pictures.txt has the word "design" in it.
+ */
+export const design: typeof screens = [
+  // Every screen as it was designed. The numbers are its place in the list and the second.
+  ...([["login", 0, 3.1], ["first", 1, 5], ["home", 2, 9], ["typing", 3, 2], ["finder", 4, 4.6], ["decider", 4, 10.6], ["check", 5, 2], ["builders", 6, 4.8], ["checker", 6, 10.3], ["artist", 6, 15.6], ["reviewer", 6, 20.4], ["reviewer-laptop", 6, 22], ["birds", 1, 12.5], ["sorting", 1, 19.5], ["two", 7, 5], ["two-found", 7, 12], ["three", 8, 6], ["four", 9, 6], ["one", 10, 3], ["example", 11, 2], ["cannot", 12, 4]] as const).map(([name, screen, at]) => ({
+    name: `night-${name}`,
+    open: async (page: Page) => {
+      page.on("pageerror", (error) => {
+        throw error;
+      });
+      await page.goto(`http://127.0.0.1:4174/night.html?screen=${screen}&at=${at}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(400);
+    },
+  })),
+  // The way through it, as somebody taps it
+  ...(["check", "visual", "example"] as const).map((end) => ({
+    name: `night-walk-${end}`,
+    open: async (page: Page) => {
+      page.on("pageerror", (error) => {
+        throw error;
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.clock.install();
+      await page.goto("http://127.0.0.1:4174/night.html");
+      await page.getByRole("button", { name: "Continue with Google" }).click();
+      await page.clock.runFor(2000);
+      await page.getByRole("button", { name: "Type a concept" }).click();
+      await page.getByRole("textbox").pressSequentially("Shortest route");
+      await page.getByRole("textbox").press("Enter");
+      await page.clock.runFor(13_500);
+      await page.getByRole("button", { name: "From both ends" }).click();
+      if (end === "check") return;
+      await page.getByRole("button", { name: "Compare three" }).click();
+      await page.clock.runFor(26_000);
+      await page.getByRole("button", { name: "Try yours" }).click();
+      await page.getByText("Drag K or L").waitFor();
+      if (end === "visual") {
+        await page.getByRole("button", { name: "Play it" }).click();
+        await page.clock.runFor(4000);
+        return;
+      }
+      const ring = await page.locator(".handle").nth(1).boundingBox();
+      if (!ring) throw new Error("There is nothing to drag.");
+      await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(ring.x - 20, ring.y + 90, { steps: 8 });
+      await page.mouse.up();
+    },
+  })),
+  // The same in a low window, such as a page inside another app
+  ...([["home", 2, 9], ["finder", 4, 4.6], ["check", 5, 2], ["two", 7, 5], ["four", 9, 6], ["papers", 8, 6]] as const).map(([name, screen, at]) => ({
+    name: `night-low-${name}`,
+    open: async (page: Page) => {
+      await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 664 } : { width: 1280, height: 620 });
+      await page.goto(`http://127.0.0.1:4174/night.html?screen=${screen}&at=${at}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (name === "papers") await page.getByRole("button", { name: "Papers" }).click();
+      await page.waitForTimeout(400);
+    },
+  })),
 ];

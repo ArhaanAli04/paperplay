@@ -2,13 +2,11 @@
 import { type Checked, readVisual } from "../../../player/formats/check.ts";
 import type { Visual } from "../../../player/formats/types.ts";
 
-/** What the list says about a visual. The size is that of its small picture. */
+/** What the list says about a visual. */
 export interface Listed {
   id: string;
   concept: string;
   approaches: string[];
-  width: number;
-  height: number;
 }
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false; why: "offline" | "missing" | "broken" };
@@ -47,7 +45,7 @@ async function load<T>(address: string, read: (text: string) => Checked<T>): Pro
 }
 
 const isListed = (one: unknown): one is Listed =>
-  typeof one === "object" && one !== null && "id" in one && "concept" in one && "approaches" in one && Array.isArray(one.approaches) && "width" in one && "height" in one;
+  typeof one === "object" && one !== null && "id" in one && "concept" in one && "approaches" in one && Array.isArray(one.approaches);
 
 function readList(text: string): Checked<Listed[]> {
   try {

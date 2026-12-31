@@ -1,0 +1,19 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  src: url("../../player/font/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  src: url("../../player/font/Inter-SemiBold.woff2") format("woff2");
+}
+
+svg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  /* Letters without coloured edges, as in every other picture */
+  will-change: transform;
+}

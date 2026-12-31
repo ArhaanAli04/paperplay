@@ -1,4 +1,7 @@
-/** The colours, in light and dark. Each meaning has one colour everywhere, and parts.ts gives each one its own form too. */
+/**
+ * The colours. Each meaning has one colour everywhere, and parts.ts gives each one its own form too.
+ * The app is always dark, in its look "Night" (docs/design.md). "light" is only for pictures outside the app.
+ */
 import type { Meaning } from "../layout/shapes.ts";
 
 export type ThemeName = "light" | "dark";
@@ -25,11 +28,11 @@ export const THEMES: Record<ThemeName, Theme> = {
     parts: { waiting: "#7b8886", active: "#c2410c", seen: "#b7770d", result: "#1546d8", rejected: "#7b8886" },
   },
   dark: {
-    page: "#14161a",
-    room: "#1f2329",
-    ink: "#f1efe9",
-    soft: "#a9b3b1",
-    number: "#ffb067",
-    parts: { waiting: "#7f8c8a", active: "#ff8a4c", seen: "#c9963f", result: "#86a8ff", rejected: "#7f8c8a" },
+    page: "#0b0d0e",
+    room: "#0b0d0e",
+    ink: "#f3f5f1",
+    soft: "#98a19d",
+    number: "#f3f5f1",
+    parts: { waiting: "#69746f", active: "#ff8f52", seen: "#c79a45", result: "#9db8ff", rejected: "#69746f" },
   },
 };

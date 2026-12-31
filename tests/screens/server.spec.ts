@@ -14,23 +14,12 @@ const CASES = readdirSync(FOLDER).filter((name) => name.endsWith(".png")).map((f
  */
 const MOST = 0.0012;
 
-/** The picture as the browser paints it, alone in the corner of the window. */
-async function painted(page: Page, concept: string, step: string, theme: "light" | "dark"): Promise<Buffer> {
-  await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.goto(`http://127.0.0.1:4174/visual.html?concept=${concept}&count=2`);
-  await page.locator(".picture > svg").waitFor();
+/** The picture as the browser paints it, alone on a page. */
+async function painted(page: Page, concept: string, step: number, size: string, theme: string): Promise<Buffer> {
+  await page.goto(`http://127.0.0.1:4174/still.html?concept=${concept}&step=${step}&size=${size}&theme=${theme}`);
+  await page.locator(`svg [data-step="${step}"]`).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
-  await page.getByRole("slider", { name: "Step" }).fill(step);
-  await expect(page.locator(`.picture > svg [data-step="${step}"]`).first()).toBeAttached();
-  const clip = await page.evaluate(() => {
-    const picture = document.querySelector<SVGSVGElement>(".picture > svg");
-    if (!picture) throw new Error("there's no picture");
-    const { width, height } = picture.viewBox.baseVal;
-    // Moved out of the app, so that no style of the page reaches it
-    picture.setAttribute("style", `position: fixed; left: 0; top: 0; width: ${width}px; height: ${height}px`);
-    document.body.replaceChildren(picture);
-    return { x: 0, y: 0, width, height };
-  });
+  const clip = await page.locator("svg").evaluate((svg: SVGSVGElement) => ({ x: 0, y: 0, width: svg.width.baseVal.value, height: svg.height.baseVal.value }));
   return page.screenshot({ clip, scale: "device" });
 }
 
@@ -68,10 +57,10 @@ for (const { file, concept, step, size, theme } of CASES) {
   test(`the server draws what the browser shows: ${file}`, async ({ page }, { project }) => {
     test.skip(project.name !== size);
     const saved = readFileSync(new URL(file, FOLDER));
-    const here = await painted(page, concept, step, theme === "dark" ? "dark" : "light");
+    const here = await painted(page, concept, Number(step), size, theme);
     const share = await different(page, here, saved);
     // The step before is really another picture. If that isn't noticed, this test sees nothing
-    const before = await different(page, await painted(page, concept, String(Number(step) - 1), theme === "dark" ? "dark" : "light"), saved);
+    const before = await different(page, await painted(page, concept, Number(step) - 1, size, theme), saved);
     process.stdout.write(`${file}: ${(share * 1000).toFixed(2)} of 1000 dots differ, and ${(before * 1000).toFixed(2)} one step earlier\n`);
     expect(share).toBeLessThan(MOST);
     expect(before).toBeGreaterThan(MOST);

@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 14 is done. Day 15 is next
-- **Finished:** Days 1 to 14. Release v0.1.0 is on `main`, without its tag. v0.2.0 is ready and waits for the owner
-- **Half done:** nothing
-- **Next step:** the Design day, on `feature/day14b-design`. The owner said so. First three looks as pictures, then the owner chooses. After that, Day 15, when the owner says so
+- **Day:** Day 14 and the Design day are done. Day 15 is next
+- **Finished:** Days 1 to 14 and the Design day. Release v0.1.0 is on `main`, without its tag. v0.2.0 is ready and waits for the owner
+- **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `docs/design/`, and `docs/design.md` says which day needs which
+- **Next step:** Day 15, when the owner says so
 - **Waiting for the owner:** a try of the app on phone and laptop, and then the release v0.2.0. Neither holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tag v0.1.0 can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -36,6 +36,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 12 The visual screen, in both layouts | Done | `feature/day12-visual-screen` | `app/src/visual/` with the screen for phone and laptop, its controls, keys and papers. A dot that the question names has a filled label. `try.yml` for unfinished work | One to four pictures fit both sizes without scrolling, in light and dark. About 40 words around the shortest route, the sample had 94. 300 birds: 1.2 to 1.3 times the work of plain drawing | | Push unfinished work to `try/dayNN` first. The screen isn't linked in the app before Day 14: `tests/gallery/visual.html` shows it. On Day 11, 60 pictures a second was the best case, and 30 to 60 is what all machines show |
 | 13 The server on Render, and the memory test | Done | `feature/day13-render` | The agent server as a container, pictures without a browser, the settings for Render, and a deploy after green tests | At most 257 of 512 MB with Render's limits, for a 21 MB PDF and six pictures. On Render itself: at most 239. Fewer than 1 in 1000 dots differ from the browsers | | `pictures()` in `pictures.py` draws any steps at any size. Every new package adds to the memory, so watch the job `container` |
 | 14 The app goes live, release v0.2.0 | Done | `feature/day14-app-live` | The app and the service beside it on Cloudflare, sent by `deploy.yml`: `develop` to a preview address, `main` to the real one. A public list with the three visuals, installing, and opening without the internet. A rule for how screens look | 24 screen tests pass at the preview address. The app is 102 KB of code and 94 KB of fonts to load, and birds is the largest visual with 108 KB | A try on phone and laptop, the release | A page is private unless `app/src/pages.ts` says otherwise, and so is a call to `/api/`. The real address starts with the first release after today. `npm run service` runs the built app as Cloudflare does |
+| Design day: one look for every screen | Done | `feature/day14b-design` | `docs/design.md`, the rule for every screen. In the app: the start, the visual, the messages and the icon, in `app/src/look/`, `home/` and `visual/`. Designed, for their own days: everything else, in `tests/gallery/night/` | Every step of ten visuals with one to four approaches, at both sizes: no words touch, and nothing moves but the parts. 300 birds cost 0.9 times what plain drawing costs | Adding the app to the Home Screen again, for the new icon | Read `docs/design.md` before any screen |
 | 15 The sandbox on the server | Not started | `feature/day15-sandbox-server` | | |  | |
 | 16 The same sandbox on the phone and laptop | Not started | `feature/day16-sandbox-browser` | | |  | |
 | 17 The Checker’s tools | Not started | `feature/day17-check-tools` | | |  | |
