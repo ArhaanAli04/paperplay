@@ -1,4 +1,4 @@
-/** What all three looks share: real visuals of the player, each approach as a picture of its own, in colours of its look. */
+/** Real visuals of the player, each approach as a picture of its own, in the colours of Night. */
 import { drawLabel, drawShape } from "../../../player/draw/parts.ts";
 import { type El, el } from "../../../player/draw/element.ts";
 import { change, toPage } from "../../../player/draw/page.ts";
@@ -10,9 +10,8 @@ import type { SizeName } from "../../../player/layout/sizes.ts";
 import { type Film, filmOf } from "../../../player/play/film.ts";
 import { MADE } from "../../draw/made.ts";
 import { known } from "../concepts.ts";
-import { PAUSE, PLAY } from "./icons.ts";
 
-interface Shown {
+export interface Shown {
   name: string;
   record: StepRecord;
 }
@@ -36,6 +35,8 @@ export const VISUALS = {
   birds: { ...real("birds", "How do birds fly as one?"), title: "Birds in a flock" },
   sorting: made("sorting", "Sorting"),
   leader: made("leader", "Choosing a leader"),
+  search: made("search", "Binary search"),
+  memory: made("memory", "Making room"),
   words: made("words", "Two words apart"),
 } satisfies Record<string, Visual>;
 
@@ -46,7 +47,11 @@ export interface Figure {
   /** Its name, its count such as "6 places checked", and its sentence, at a step. */
   said: (n: number) => { name: string; count: number; amount: string; sentence: string };
   show: (moment: number) => void;
+  /** What of the plan's space the picture shows: left, top, width and height. */
+  box: View;
+  shapes: (moment: number) => Shape[];
 }
+export type View = [left: number, top: number, width: number, height: number];
 
 export interface Paint {
   theme: Theme;
@@ -54,6 +59,8 @@ export interface Paint {
   light?: number;
   /** Room around the parts. */
   margin?: number;
+  /** Show exactly this, so that a picture stays where it is when its example changes. */
+  box?: View;
 }
 
 export const paint = (name: ThemeName, room: string, more: Partial<Theme> = {}): Theme => ({ ...THEMES[name], ...more, room, page: room });
@@ -61,7 +68,7 @@ export const paint = (name: ThemeName, room: string, more: Partial<Theme> = {}):
 /** Lines lie below what they join. */
 const order = (shape: Shape) => (shape.type === "line" ? (shape.colour === "result" ? 1 : 0) : 2);
 
-export function figure(visual: Visual, which: number, size: SizeName, { theme, light = 0, margin = 14 }: Paint): Figure {
+export function figure(visual: Visual, which: number, size: SizeName, { theme, light = 0, margin = 14, box: fixed }: Paint): Figure {
   const own = visual.shown[which] ?? visual.shown[0];
   if (!own) throw new Error("This visual has no approach.");
   const arranged = arrange(visual.plan, [own], size);
@@ -72,7 +79,7 @@ export function figure(visual: Visual, which: number, size: SizeName, { theme, l
     if (!panel) throw new Error("There is no picture.");
     return panel;
   };
-  const box = around([1, Math.ceil(film.steps / 2), film.steps].map(panelAt), margin);
+  const box = fixed ?? around([1, Math.ceil(film.steps / 2), film.steps].map(panelAt), margin);
   const stroke = film.at(1).stroke;
   const draw = (panel: Panel): El => {
     const brush = { theme, stroke };
@@ -95,6 +102,8 @@ export function figure(visual: Visual, which: number, size: SizeName, { theme, l
       const at = Math.min(n, own.record.steps.length) - 1;
       return { name: own.name, count, amount: amount(visual.plan, own.record, count), sentence: sentence(visual.plan, own.record, at) };
     },
+    box,
+    shapes: (moment) => panelAt(Math.min(moment, film.steps)).shapes,
     show: (moment) => {
       const next = draw(panelAt(Math.min(moment, film.steps)));
       change(node, now, next);
@@ -115,7 +124,7 @@ function glow(shape: Shape, theme: Theme, stroke: number, strength: number): El[
   return [el("rect", { x: shape.x - 5, y: shape.y - 5, width: shape.width + 10, height: shape.height + 10, rx: 7, fill: ink, opacity: strength / 6 })];
 }
 
-function around(panels: Panel[], margin: number): [number, number, number, number] {
+function around(panels: Panel[], margin: number): View {
   const edges = panels.flatMap(({ shapes, labels }) => [
     ...shapes.map((shape) =>
       shape.type === "line" ? [Math.min(shape.x1, shape.x2), Math.min(shape.y1, shape.y2), Math.max(shape.x1, shape.x2), Math.max(shape.y1, shape.y2)]
@@ -127,50 +136,6 @@ function around(panels: Panel[], margin: number): [number, number, number, numbe
   const [left, top, right, bottom] = [side(0, Math.min), side(1, Math.min), side(2, Math.max), side(3, Math.max)];
   return [left - margin, top - margin, right - left + 2 * margin, bottom - top + 2 * margin];
 }
-
-/** Plays figures together, from a step on. Gives back what stops it. */
-export function play(figures: Figure[], from: number, each: (moment: number, steps: number) => void, { loop = false, slow = 1 } = {}): () => void {
-  const steps = Math.max(...figures.map(({ film }) => film.steps));
-  const [first] = figures;
-  if (!first) return () => undefined;
-  let began = performance.now() - (from - 1) * first.film.step * slow;
-  let frame = 0;
-  let paused: number | undefined;
-  const tick = (time: number) => {
-    let moment = 1 + Math.max(0, time - began) / (first.film.step * slow);
-    if (loop && moment > steps + 3) {
-      began = time;
-      moment = 1;
-    }
-    const now = Math.min(moment, steps);
-    for (const one of figures) one.show(now);
-    each(now, steps);
-    if (loop || moment < steps) frame = requestAnimationFrame(tick);
-  };
-  frame = requestAnimationFrame(tick);
-  const pressed = (event: MouseEvent) => {
-    const button = event.target instanceof Element ? event.target.closest("[aria-label=Pause], [aria-label=Play]") : null;
-    if (!button) return;
-    if (paused === undefined) {
-      paused = performance.now();
-      cancelAnimationFrame(frame);
-    } else {
-      began += performance.now() - paused;
-      paused = undefined;
-      frame = requestAnimationFrame(tick);
-    }
-    button.innerHTML = paused === undefined ? PAUSE : PLAY;
-    button.setAttribute("aria-label", paused === undefined ? "Pause" : "Play");
-  };
-  document.addEventListener("click", pressed);
-  return () => {
-    cancelAnimationFrame(frame);
-    document.removeEventListener("click", pressed);
-  };
-}
-
-/** Pictures stand still, and so does everything for people who asked for less motion. */
-export const calm = () => location.search.includes("look=") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const html = (text: string): DocumentFragment => {
   const template = document.createElement("template");

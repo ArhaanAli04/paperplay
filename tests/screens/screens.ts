@@ -38,34 +38,17 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await slider.blur();
     },
   })),
-  // Three looks to choose from, on the Design day
-  ...["figure", "night", "halves"].flatMap((look) => [["home", 1], ["watch", 5], ["watch", 10]].map(([page, at]) => ({
-    name: `look-${look}-${page}-${at}`,
-    open: async (browser: Page) => {
-      await browser.goto(`http://127.0.0.1:4174/looks.html?look=${look}&page=${page}&at=${at}`);
-      await browser.locator("main svg [data-part]").first().waitFor();
-      await browser.evaluate(() => document.fonts.ready);
-    },
-  }))),
-  ...["wide", "book"].flatMap((letters) => [["home", 1], ["watch", 5], ["watch", 10]].map(([page, at]) => ({
-    name: `look-night-${letters}-${page}-${at}`,
-    open: async (browser: Page) => {
-      await browser.goto(`http://127.0.0.1:4174/looks.html?look=night&letters=${letters}&page=${page}&at=${at}`);
-      await browser.locator("main svg [data-part]").first().waitFor();
-      await browser.evaluate(() => document.fonts.ready);
-    },
-  }))),
-  ...["Figure", "Night", "Two sides"].map((look) => ({
-    name: `look-try-${look.toLowerCase().replace(" ", "-")}`,
+  // Every screen in the look "Night", on the Design day. The numbers are its place in the list and the second.
+  ...([["login", 0, 3.1], ["first", 1, 5], ["home", 2, 9], ["typing", 3, 2], ["finder", 4, 4.6], ["decider", 4, 10.6], ["check", 5, 2], ["builders", 6, 4.8], ["checker", 6, 10.3], ["artist", 6, 15.6], ["reviewer", 6, 20.4], ["two", 7, 5], ["two-found", 7, 12], ["three", 8, 6], ["four", 9, 6], ["one", 10, 3], ["example", 11, 2], ["cannot", 12, 4]] as const).map(([name, screen, at]) => ({
+    name: `night-${name}`,
     open: async (page: Page) => {
       page.on("pageerror", (error) => {
         throw error;
       });
-      await page.goto("http://127.0.0.1:4174/looks.html");
-      await page.getByRole("button", { name: look, exact: true }).click();
-      await page.locator(".first, .now, .split").first().click();
-      await page.getByRole("button", { name: /Pause|Play/ }).waitFor();
-      await page.waitForTimeout(400);
+      await page.goto(`http://127.0.0.1:4174/night.html?screen=${screen}&at=${at}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1200);
     },
   })),
   {
