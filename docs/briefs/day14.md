@@ -76,6 +76,8 @@ The screen tests pass against the preview address. The shortest route plays on t
 
 **Safety:** the page may load only what comes from its own address. The keys for Cloudflare are only in the step that sends the app, and the tests afterwards run without them.
 
+**Pictures:** `docs/pictures/day14/`, with “home”, “watch-route” and “needs-login” new. They look plain on purpose: the Design day comes next.
+
 **Left for the owner:** trying it on a real phone and laptop, and the release v0.2.0.
 
 **Moved:** nothing.
