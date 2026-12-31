@@ -452,7 +452,7 @@ Focus: AI-written code can’t do harm, and wrong code gets caught.
 - **Build, in `sandbox/`:**
   - QuickJS in its own Node process, which the Python server starts. That process gets no keys at all in its settings.
   - What method code can use: the example, the settings, a way to record a step, and random numbers from a fixed starting point. There’s no internet, no files and no clock.
-  - The limits: 64 MB of memory and 2 seconds. Render’s processor is about a tenth of a normal one, so count work done and not time passed. Otherwise the same code would pass on a laptop and fail on the server. Set the count so that it equals 2 seconds on the cloud computer, and add a hard stop at 20 real seconds.
+  - The limits: 64 MB of memory and 2 seconds. Render’s processor is about a tenth of a normal one, so count work done and not time passed. Otherwise the same code would pass on a laptop and fail on the server. The count is the time that the processor really worked on it. Add a hard stop from outside at 60 real seconds, because 2 seconds of work already take 22 with a tenth of a processor.
   - What comes back is treated as untrusted. Its size and shape are checked with Day 7’s rules before anything reads it.
 - **Tests:** an endless loop, a huge memory grab, a try at reaching the internet, a try at reading a file or a key, a result of 100 MB, and a result in the wrong shape. All are stopped with a plain reason, and the server keeps running.
 - **Verify:** the correct trial code gives exactly the records it gave on Day 6.

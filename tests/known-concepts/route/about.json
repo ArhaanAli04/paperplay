@@ -2,6 +2,7 @@
   "id": "route",
   "title": "Shortest route",
   "mode": "compare",
+  "seed": 20,
   "rightAnswer": "Compare. Both methods find a route of the same shortest length, and A* usually checks fewer places.",
   "approaches": [
     {

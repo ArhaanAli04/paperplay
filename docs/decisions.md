@@ -61,3 +61,8 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 14b | Which layout does a window get? | The laptop's from 1000 pixels on. It was 1180, but the papers no longer need a column | `WIDE` in `app/src/visual/VisualScreen.tsx` |
 | 2026-12-31 | 14b | Does a visual start by itself? | Yes, after a moment, unless somebody wants less motion or was faster | `app/src/visual/VisualScreen.tsx` |
 | 2026-12-31 | 14b | How do the moving light and the line of time stay cheap? | Gradients that the page holds once, and transforms. No filter, no blur | `player/draw/light.ts` and `visual.css` |
+| 2026-12-31 | 15 | How is the work of AI-written code limited? | By the time that the processor really worked on it, 2 seconds for each example. Real time would be another limit on every machine, and the engine's own ticks depend on the code | `LIMITS` in `sandbox/box.ts`, `clock` in `sandbox/server/child.ts` |
+| 2026-12-31 | 15 | When is it stopped from outside? | After 60 real seconds, not 20 as first planned. With the free server's tenth of a processor, the 2 seconds of work already take 22 | `HARD_STOP` in `agents/paperplay_agents/sandbox.py` |
+| 2026-12-31 | 15 | How many processes? | One for each approach, with a fresh box for each example. Never more than one Node process at a time on the whole server | `agents/paperplay_agents/nodes.py` |
+| 2026-12-31 | 15 | Who puts the record together? | We do. The code gives only its steps and its result, so it can't change what it was asked | `_checked` in `agents/paperplay_agents/sandbox.py` |
+| 2026-12-31 | 15 | Does the trial keep its own sandbox? | No, it uses this one | `trial/sandbox.ts` |
