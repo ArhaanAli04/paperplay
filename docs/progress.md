@@ -4,10 +4,10 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 17 is done. Day 18 is next
-- **Finished:** Days 1 to 17 and both design days. Release v0.2.0 is on `main` and online at the permanent address
+- **Day:** Day 18 is done. Day 19 is next
+- **Finished:** Days 1 to 18 and both design days. Release v0.2.0 is on `main` and online at the permanent address
 - **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `tests/gallery/apple/`, and `docs/design.md` says which day needs which
-- **Next step:** Day 18, when the owner says so
+- **Next step:** Day 19, when the owner says so. It needs 10 to 20 free requests
 - **Waiting for the owner:** nothing that holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
@@ -41,7 +41,7 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 16 The same sandbox on the phone and laptop | Done | `feature/day16-sandbox-browser` | `sandbox/browser/` with a worker that can load and send nothing, “Run it again” on every visual that has its code, and `seed` in the step record. The light on a laptop ends softly | The same records as the server, character for character, in both browser engines. 31 kinds of bad code stopped there too, while the page answers. A method takes 7 to 250 ms. The app grew by 6 KB, and the engine of 236 KB comes only at the first press | | `runHere(jobs, stop)` gives a checked record or a reason for each job. A saved record needs its `seed`, or it can't be run again |
 | Second design day: Apple-like, with round numbers | Done | `feature/day16c-apple-look` | The start with cards that open into their visual, glass buttons, papers on a sheet, pulling down to close, and Apple's letters where a device has them. `docs/design.md` is new, and says for each later day how its screen looks | On a phone that is slowed down, 60 pictures a second while the start scrolls, a visual opens, or it's pulled. The app sends 100 KB of letters less | A look on an iPhone: the browsers on GitHub have neither its blur nor its letters | Read `docs/design.md` again, because letters, buttons and cards have changed. The rest of a page never covers a dialog that lies inside it: a pull on the sheet reached the page behind it too, until the page was told to leave dialogs alone |
 | 17 The Checker’s tools | Done | `feature/day17-check-tools` | One form for a test, `TestSheet`, and `checks.py`, which runs it and says who is at fault. Tests by hand for four concepts, and cache clearing among the known ones | 15 of 15 planted mistakes caught with 100 random examples each, and 4 more in cache clearing. Nine correct methods pass 1,000 each. A minute on the server is enough for 242 to 1,000. Known counts 9, 10 and 7 | | `check(sheet, code)` gives `passed`, `failed` with at most three complaints, or `broken` if the test itself is wrong. The Checker of Day 19 only has to write a `TestSheet`. `tests/known-concepts/*/tests.js` shows what good ones look like |
-| 18 The one place that talks to AI models | Not started | `feature/day18-model-client` | | |  | |
+| 18 The one place that talks to AI models | Done | `feature/day18-model-client` | `models.py` with the table of models, the second try, the backup and three ceilings, `quoted.py` for papers, and a log without texts or keys. `live.yml` for a few real requests | 46 tests, one for each way a request can end. LIVE | | `await models.ask(Question(job, system, prompt, sources), read)` gives the checked value or raises `Stopped`. Paid use is off until `Ceilings(rupees=…)` is set, which Day 20 connects to a setting. Haiku was only tested with saved answers |
 | 19 The Checker agent | Not started | `feature/day19-checker` | | |  | |
 | 20 Planted bugs and settings, release v0.3.0 | Not started | `feature/day20-planted-bugs` | | | The release | |
 | 21 The database | Not started | `feature/day21-database` | | | Neon, Langfuse and OpenAlex accounts, with their keys | |

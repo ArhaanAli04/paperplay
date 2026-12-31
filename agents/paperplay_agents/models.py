@@ -1,0 +1,272 @@
+"""The only place that talks to AI models. Every agent asks here, with Models.ask().
+
+It picks the model for the job, checks the answer with plain code, asks once more if it's broken, and then turns to the
+backup model if paid use is allowed. It stops at three ceilings, and says in one plain sentence why.
+"""
+
+import asyncio
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field, replace
+from typing import Literal, NamedTuple
+
+import httpx2
+
+from paperplay_agents.formats import NotRight
+from paperplay_agents.providers import MOST_OUT, Back, Keys, Model, free_requests_today, send
+from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
+from paperplay_agents.request_log import Entry, Log, written
+
+FREE = Model("nvidia/nemotron-3-ultra-550b-a55b:free")
+HAIKU = Model("claude-haiku-5-5", price=(0.1, 0.5), long_price=(0.5, 2.5), long_from=MOST_TOKENS)
+
+Job = Literal["find", "decide", "read", "write", "test", "draw"]
+# Which model does which job. To change one, change its line. Reading, writing and drawing were compared in trial/, and
+# the owner chose the free model first. The other three start with it too, and are looked at when they're built
+JOBS: dict[Job, Model] = {
+    "find": FREE,
+    "decide": FREE,
+    "read": FREE,
+    "write": FREE,
+    "test": FREE,
+    "draw": FREE,
+}
+# Takes over when a free model can't do it, and only if paid use is allowed
+BACKUP = HAIKU
+
+RUPEES_FOR_A_DOLLAR = 93
+# OpenRouter allows 20 free requests a minute
+PAUSE = 3.5
+# Seconds for a busy model to calm down, or as long as it asks for, up to five minutes
+BUSY = 60
+LONGEST_WAIT = 300
+# Characters of a broken answer that are shown to the model again
+MOST_SHOWN = 20_000
+
+Why = Literal["concept", "day", "month", "paid is off", "no key", "too long", "unreachable", "broken", "not free"]
+
+
+class Stopped(Exception):
+    """No answer, and why, in a sentence that the app can show. It never means that a method or a drawing is wrong."""
+
+    def __init__(self, why: Why, says: str) -> None:
+        super().__init__(says)
+        self.why = why
+        self.says = says
+
+
+@dataclass(frozen=True)
+class Question:
+    """What an agent asks. A text from outside goes into "sources", never into the prompt, so it's always quoted."""
+
+    job: Job
+    system: str
+    prompt: str
+    sources: tuple[Source, ...] = ()
+
+
+class Answered[T](NamedTuple):
+    value: T
+    model: str
+    # What the answer cost, with everything that was tried on the way
+    rupees: float
+    requests: int
+
+
+@dataclass(frozen=True)
+class Ceilings:
+    """Requests for one concept, free ones in one day, and rupees for Haiku in one month. With 0, Haiku is off."""
+
+    concept: int = 40
+    # OpenRouter allows 50. The rest is for whatever else the owner uses the key for
+    day: int = 45
+    rupees: float = 0
+
+
+@dataclass(frozen=True)
+class Outside:
+    """The clock and the internet, so that a test can bring its own."""
+
+    transport: httpx2.AsyncBaseTransport | None = None
+    now: Callable[[], float] = time.time
+    wait: Callable[[float], Awaitable[None]] = asyncio.sleep
+
+
+@dataclass
+class Models:
+    """The models for one concept. Agents that work at the same time share one of these."""
+
+    run: str
+    keys: Keys
+    log: Log
+    ceilings: Ceilings = field(default_factory=Ceilings)
+    outside: Outside = field(default_factory=Outside)
+    # A run that goes on after a restart says how many requests it had already
+    requests: int = 0
+    _held: float = 0
+    _next: float = 0
+    _today: tuple[str, int] = ("", 0)
+    _one: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
+        """Asks until "read" accepts the answer. It gives back the value, or raises NotRight with what's wrong."""
+        first = JOBS[question.job]
+        bill = _Bill()
+        reasons: list[Stopped] = []
+        for model in [first] if first == BACKUP else [first, BACKUP]:
+            if reasons and not self._may_pay():
+                break
+            try:
+                value = await self._with(model, question, read, bill)
+                return Answered(value, model.id, bill.rupees, bill.requests)
+            except Stopped as reason:
+                reasons.append(reason)
+                # These hold for every model
+                if reason.why in {"concept", "too long", "not free"}:
+                    break
+        raise Stopped(reasons[-1].why, " ".join(reason.says for reason in reasons))
+
+    async def _with[T](self, model: Model, question: Question, read: Callable[[str], T], bill: "_Bill") -> T:
+        """One model gets two tries, and the second one with what was wrong."""
+        again = trouble = ""
+        for _ in range(2):
+            back, value = await self._send(model, question, again, read, bill)
+            if back.result == "ok" and value:
+                return value[0]
+            if back.result in {"busy", "error", "missing"}:
+                raise Stopped("unreachable", f"{_name(model)} can't be reached. {back.trouble}")
+            trouble = {
+                "empty": "It was empty.",
+                "cut": "It was too long and broke off. Answer in fewer words.",
+                "refused": "The model refused to answer.",
+            }.get(back.result, back.trouble)
+            if back.result == "refused":
+                break
+            shown = f"Your last answer was this:\n\n{back.text[:MOST_SHOWN]}"
+            again = f"\n\n{shown}\n\nIt can't be used. {trouble}\n\nWrite the whole answer again."
+        raise Stopped("broken", f"{_name(model)} gave no answer that can be used. {trouble}")
+
+    async def _send[T](
+        self, model: Model, question: Question, again: str, read: Callable[[str], T], bill: "_Bill"
+    ) -> tuple[Back, tuple[T] | None]:
+        """One question, read at once. If the model is only busy, it's sent once more."""
+        system, prompt = _put_together(question, again)
+        for last in (False, True):
+            held = await self._allowed(model, system, prompt)
+            bill.requests += 1
+            started = self.outside.now()
+            value: tuple[T] | None = None
+            # This stands if somebody stops the run while the request is on its way
+            back = Back("error", trouble="It was stopped on the way.", dollars=None)
+            try:
+                back = await send(model, system, prompt, self.keys, self.outside.transport)
+                if back.result == "ok":
+                    value = (read(back.text),)
+            except NotRight as wrong:
+                back = replace(back, result="wrong form", trouble=" ".join(wrong.problems))
+            finally:
+                # Nobody knows what a paid request cost that broke off, so the most is counted
+                cost = held if back.dollars is None else back.dollars * RUPEES_FOR_A_DOLLAR
+                self._held -= held
+                bill.rupees += cost
+                self._write(model, question, back, cost, self.outside.now() - started)
+            if cost and not model.paid:
+                raise Stopped("not free", f"{_name(model)} should be free, but it cost money. Nothing more is sent.")
+            # An error without a price was trouble on the way. One with a price was turned away for good
+            if last or not (back.result == "busy" or (back.result == "error" and back.dollars is None)):
+                break
+            await self.outside.wait(min(back.wait or BUSY, LONGEST_WAIT))
+        return back, value
+
+    async def _allowed(self, model: Model, system: str, prompt: str) -> float:
+        """Raises Stopped, or counts the request and gives back the rupees that it may cost at most."""
+        async with self._one:
+            if self.requests >= self.ceilings.concept:
+                says = f"This concept has used its {self.ceilings.concept} AI requests."
+                raise Stopped("concept", says)
+            if not (self.keys.anthropic if model.paid else self.keys.openrouter):
+                raise Stopped("no key", f"{_name(model)} has no key.")
+            if tokens(system + prompt) > MOST_TOKENS:
+                raise Stopped(
+                    "too long", f"The question is longer than {MOST_TOKENS:,} tokens, even without its papers."
+                )
+            held = self._pay(model, system + prompt) if model.paid else await self._free()
+            self.requests += 1
+            self._held += held
+            return held
+
+    async def _free(self) -> float:
+        day = written(self.outside.now())[:10]
+        said = await free_requests_today(self.keys, self.outside.transport)
+        if said is None:
+            raise Stopped("day", "OpenRouter doesn't say how many free requests are left today, so none is sent.")
+        # OpenRouter may count a moment later than we do
+        counted = self._today[1] if self._today[0] == day else 0
+        used = max(said, counted)
+        if used >= self.ceilings.day:
+            raise Stopped(
+                "day", f"Today's {self.ceilings.day} free AI requests are used up. New ones come at midnight UTC."
+            )
+        self._today = (day, used + 1)
+        pause = self._next - self.outside.now()
+        if pause > 0:
+            await self.outside.wait(pause)
+        self._next = self.outside.now() + PAUSE
+        return 0
+
+    def _may_pay(self) -> bool:
+        return self.ceilings.rupees > 0
+
+    def _pay(self, model: Model, text: str) -> float:
+        """Checked before sending, with the most that it could cost, because afterwards it's too late."""
+        if not self._may_pay():
+            raise Stopped("paid is off", f"{_name(model)} costs money, and paid use is switched off.")
+        most = model.dollars(tokens(text), MOST_OUT) * RUPEES_FOR_A_DOLLAR
+        spent = self.log.rupees_in(written(self.outside.now())[:7]) + self._held
+        if spent + most > self.ceilings.rupees:
+            says = (
+                f"{_name(model)} has cost ₹{spent:.2f} this month. The next request could cost up to ₹{most:.2f}, "
+                f"and the limit is ₹{self.ceilings.rupees:g}."
+            )
+            raise Stopped("month", says)
+        return most
+
+    def _write(self, model: Model, question: Question, back: Back, rupees: float, seconds: float) -> None:
+        self.log.add(
+            Entry(
+                at=written(self.outside.now()),
+                run=self.run,
+                job=question.job,
+                model=model.id,
+                result=back.result,
+                seconds=round(seconds, 1),
+                tokens_in=back.tokens_in,
+                tokens_out=back.tokens_out,
+                rupees=round(rupees, 4),
+                # What's wrong with a form may repeat words of the answer, and those don't belong here
+                trouble="" if back.result == "wrong form" else back.trouble,
+            )
+        )
+
+
+@dataclass
+class _Bill:
+    """What one question needed, with everything that was tried on the way."""
+
+    requests: int = 0
+    rupees: float = 0
+
+
+def _name(model: Model) -> str:
+    return "Claude Haiku" if model.paid else "The free model"
+
+
+def _put_together(question: Question, again: str) -> tuple[str, str]:
+    """The papers come first and the question last. All of them together get the room that the rest leaves."""
+    if not question.sources:
+        return question.system, question.prompt + again
+    system = f"{question.system}\n{RULE}"
+    # Each of the pieces is rounded up a little, so there are a few tokens left over
+    room = MOST_TOKENS - tokens(system + question.prompt + again) - 10 * len(question.sources)
+    papers = [quote(source, room // len(question.sources)) for source in question.sources]
+    return system, "\n\n".join([*papers, question.prompt]) + again
