@@ -1,0 +1,121 @@
+{
+  "approach": "first-in",
+  "limits": [
+    {
+      "list": "requests",
+      "least": 1,
+      "most": 40
+    },
+    {
+      "list": "slots",
+      "least": 1,
+      "most": 5
+    }
+  ],
+  "settings": [],
+  "worked": [
+    {
+      "says": "These twelve requests are known from textbooks. With three places, this way loads 9 pages.",
+      "example": {
+        "requests": [
+          1,
+          2,
+          3,
+          4,
+          1,
+          2,
+          5,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "slots": [
+          {
+            "slot": 1
+          },
+          {
+            "slot": 2
+          },
+          {
+            "slot": 3
+          }
+        ]
+      },
+      "settings": {},
+      "result": {
+        "missing": 9
+      }
+    },
+    {
+      "says": "The same twelve requests with four places. This way loads 10 pages.",
+      "example": {
+        "requests": [
+          1,
+          2,
+          3,
+          4,
+          1,
+          2,
+          5,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "slots": [
+          {
+            "slot": 1
+          },
+          {
+            "slot": 2
+          },
+          {
+            "slot": 3
+          },
+          {
+            "slot": 4
+          }
+        ]
+      },
+      "settings": {},
+      "result": {
+        "missing": 10
+      }
+    }
+  ],
+  "rules": [
+    {
+      "says": "It answers every request, in this order, with one step each.",
+      "test": "answersEveryRequest"
+    },
+    {
+      "says": "A page that is there is a hit. Any other page is loaded, into a free place as long as there is one.",
+      "test": "loadsOnlyWhatIsMissing"
+    },
+    {
+      "says": "Only one place changes when a page is loaded, and none with a hit. The step says which places hold which pages after it.",
+      "test": "changesOnePlace"
+    },
+    {
+      "says": "The count is the number of pages loaded so far, and the result is that number at the end.",
+      "test": "countsWhatItLoads"
+    },
+    {
+      "says": "The page that was loaded the longest ago has to make room.",
+      "test": "oldestGoes"
+    }
+  ],
+  "slow": {
+    "says": "The pages stand in a line. A new one goes to its end, and the first one leaves.",
+    "test": "lineOfPages",
+    "upTo": [
+      {
+        "list": "requests",
+        "most": 40
+      }
+    ]
+  }
+}

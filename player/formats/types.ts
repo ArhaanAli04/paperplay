@@ -150,6 +150,70 @@ export interface Rival {
   paper: Paper;
 }
 
+/** The Checker's own tests for one approach, written from the paper. Its code runs only in the sandbox. */
+export interface TestSheet {
+  version: 1;
+  approach: Id;
+  /** How long each list of a random example may be. */
+  limits: Limit[];
+  /** Between which values each setting of a random example lies. */
+  settings: Range[];
+  /** Examples whose answer is known, such as one from the paper. */
+  worked: Worked[];
+  /** What must hold for every example. */
+  rules: Rule[];
+  /** Another way to the same answer, simple and slow, for small examples. */
+  slow?: Slow;
+  /** One script. make(sizes, random) gives a random { example, settings }. The function of a rule gets (record, random), and gives back nothing if the rule holds, or { expected, got }. The function of the slow way gets (example, settings, random), and gives back what the result has to be, or a part of it. */
+  code: string;
+}
+
+export interface Range {
+  /** The name of a setting. */
+  setting: string;
+  least: number;
+  most: number;
+  /** Only whole numbers. */
+  whole: boolean;
+}
+
+export interface Worked {
+  /** Where it comes from, and what it shows. */
+  says: Saying;
+  example: Facts;
+  settings: Facts;
+  /** The number that the method's random numbers start from. Left out, it's 1. */
+  seed?: number;
+  /** What the result has to be, or a part of it. */
+  result: Facts;
+}
+
+export interface Rule {
+  /** The rule in one plain sentence, for whoever wrote the code. */
+  says: Saying;
+  /** The name of its function in the code. */
+  test: Function;
+}
+
+export interface Slow {
+  /** How it gets there, in one plain sentence. */
+  says: Saying;
+  /** The name of its function in the code. */
+  test: Function;
+  /** Only for examples whose lists are at most this long. A list that isn't named here may have any length. */
+  upTo: UpTo[];
+}
+
+export interface UpTo {
+  /** The name of a list in the example. */
+  list: string;
+  most: number;
+}
+
+export type Function = string;
+
+export type Saying = string;
+
 /** Named values in the method's own terms. */
 export type Facts = { [name: string]: Json };
 

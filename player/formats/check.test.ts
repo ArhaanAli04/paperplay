@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { type Checked, fits, readPlan, readRecord, readVisual } from "./check.ts";
+import { type Checked, fits, readPlan, readRecord, readSheet, readVisual } from "./check.ts";
 import { made } from "./make.ts";
 
 const tests = new URL("../../tests/", import.meta.url);
 const file = (path: string) => readFileSync(new URL(path, tests), "utf8");
-const readers = { record: readRecord, plan: readPlan, visual: readVisual };
+const readers = { record: readRecord, plan: readPlan, visual: readVisual, sheet: readSheet };
 
 function good<T>(checked: Checked<T>): T {
   if (!checked.ok) throw new Error(checked.problems.join(" "));
@@ -18,7 +18,7 @@ test("what is made from the definitions is up to date", () => {
 });
 
 describe("good files", () => {
-  test.each(["record", "plan", "visual"] as const)("the four places, %s", (kind) => {
+  test.each(["record", "plan", "visual", "sheet"] as const)("the four places, %s", (kind) => {
     expect(readers[kind](file(`formats/good/four-places.${kind}.json`))).toMatchObject({ ok: true });
   });
 
@@ -27,7 +27,7 @@ describe("good files", () => {
     (concept) => {
       const about: { approaches: { id: string }[] } = JSON.parse(file(`known-concepts/${concept}/about.json`));
       const records = about.approaches.map(({ id }) => good(readRecord(file(`known-concepts/${concept}/${id}.record.json`))));
-      expect(records).toHaveLength(2);
+      expect(records.length).toBeGreaterThan(1);
       expect(fits(good(readPlan(file(`known-concepts/${concept}/plan.json`))), records)).toEqual([]);
     },
   );

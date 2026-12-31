@@ -1,0 +1,122 @@
+{
+  "approach": "a-star",
+  "limits": [
+    {
+      "list": "places",
+      "least": 2,
+      "most": 14
+    },
+    {
+      "list": "roads",
+      "least": 1,
+      "most": 26
+    }
+  ],
+  "settings": [],
+  "worked": [
+    {
+      "says": "The road straight from A to C is 25 long, but the way through B is only 20.",
+      "example": {
+        "places": [
+          {
+            "name": "A",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "name": "B",
+            "x": 10,
+            "y": 0
+          },
+          {
+            "name": "C",
+            "x": 20,
+            "y": 0
+          },
+          {
+            "name": "D",
+            "x": 10,
+            "y": 10
+          }
+        ],
+        "roads": [
+          [
+            "C",
+            "B",
+            10
+          ],
+          [
+            "A",
+            "C",
+            25
+          ],
+          [
+            "B",
+            "A",
+            10
+          ],
+          [
+            "A",
+            "D",
+            15
+          ]
+        ],
+        "from": "A",
+        "to": "C"
+      },
+      "settings": {},
+      "result": {
+        "route": [
+          "A",
+          "B",
+          "C"
+        ],
+        "length": 20
+      }
+    }
+  ],
+  "rules": [
+    {
+      "says": "The last step is \"finish\", and it says the same as the result.",
+      "test": "endsWithTheResult"
+    },
+    {
+      "says": "The route starts at the start, ends at the end, and uses only roads that exist. A road goes both ways.",
+      "test": "joinsStartAndEnd"
+    },
+    {
+      "says": "The length of the result is the sum of the route's roads.",
+      "test": "lengthIsTheRoads"
+    },
+    {
+      "says": "No other route is shorter.",
+      "test": "isTheShortest"
+    },
+    {
+      "says": "Each place is checked at most once, and the count is the number of places checked.",
+      "test": "checksEachPlaceOnce"
+    },
+    {
+      "says": "When a place is checked, its distance is the shortest way from the start to it.",
+      "test": "knowsTheWayThere"
+    },
+    {
+      "says": "The next place is always the one with the smallest sum of its distance and the straight line to the end, and it stops at the end.",
+      "test": "mostPromisingFirst"
+    }
+  ],
+  "slow": {
+    "says": "It walks every route that visits no place twice, and keeps the shortest.",
+    "test": "everyRoute",
+    "upTo": [
+      {
+        "list": "places",
+        "most": 6
+      },
+      {
+        "list": "roads",
+        "most": 9
+      }
+    ]
+  }
+}

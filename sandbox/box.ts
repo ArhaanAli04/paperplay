@@ -1,11 +1,12 @@
 /**
- * Runs one method of AI-written code on one example, inside QuickJS. This file knows no server and no browser: both give it
+ * Runs AI-written code inside QuickJS: a method on one example, or the functions of a test. This file knows no server and no browser: both give it
  * an engine and a clock. The code in the box can reach nothing but its example, its settings, "record" and random numbers.
  *
  * What comes back is still untrusted. Whoever calls this puts the record together and checks it with the rules of
  * player/formats/ before anything reads it.
  */
 import { DefaultIntrinsics, type Disposable, type QuickJSContext, type QuickJSHandle, type QuickJSRuntime, type QuickJSWASMModule, Scope } from "quickjs-emscripten-core";
+import type { Json } from "../player/formats/check.ts";
 import type { Facts } from "../player/formats/types.ts";
 
 export const LIMITS = {
@@ -29,6 +30,17 @@ export interface Case {
   seed: number;
 }
 
+/** Functions of one script, called one after the other. Each gets its own copy of these values, and random numbers from the start. */
+export interface Questions {
+  values: Json[];
+  /** The function's name, and which of the values it gets. */
+  calls: { name: string; takes: number[] }[];
+  seed: number;
+}
+
+/** What one function gave back, or how it broke off. */
+export type Said = { value: Json } | { error: string };
+
 /** Why there's no record. "time", "memory" and "error" are the code's own fault, and "sandbox" is ours. */
 export type Why = "time" | "memory" | "error" | "record" | "sandbox";
 /** The steps and the result as JSON text, or one plain sentence for whoever wrote the code. */
@@ -42,8 +54,8 @@ const NOTHING_SAID = no("memory", "It stopped without a reason, most likely beca
 const TOO_DEEP = no("error", "It called itself too many times inside itself.");
 
 /**
- * Runs before the method, so the method can't change what stands here. It gives back three functions: one that keeps the
- * example ready, one that runs the method, and one that puts an error into a few words.
+ * Runs before the code, so the code can't change what stands here. It gives back a few functions: "job" keeps what the
+ * code gets ready, "run" runs a method, "ask" calls the functions of a test, "lacks" says which ones aren't there, and "say" puts an error into a few words.
  */
 const SET_UP = `(() => {
   const { stringify, parse } = JSON;
@@ -52,10 +64,9 @@ const SET_UP = `(() => {
   const slice = Function.prototype.call.bind(String.prototype.slice);
   // Nothing in here may differ from one run to the next
   for (const name of ["WeakRef", "FinalizationRegistry", "SharedArrayBuffer", "Atomics", "performance"]) delete globalThis[name];
-  const job = (input) => {
-    const { example, settings, seed } = parse(input);
+  // mulberry32: random numbers from 0 up to 1, the same ones every time for the same start
+  const from = (seed) => {
     let state = seed >>> 0;
-    // mulberry32: random numbers from 0 up to 1, the same ones every time for the same start
     const random = () => {
       state = (state + 0x6d2b79f5) >>> 0;
       let mixed = state;
@@ -64,9 +75,13 @@ const SET_UP = `(() => {
       return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
     };
     Math.random = random;
-    return { example, settings, random };
+    return random;
   };
-  const run = ({ example, settings, random }, method) => {
+  const job = (input) => {
+    const given = parse(input);
+    return { given, random: from(given.seed) };
+  };
+  const run = ({ given: { example, settings }, random }, [method]) => {
     if (typeof method !== "function") throw new Wrong("the code has no function called method");
     const steps = [];
     const record = (kind, facts, count) => {
@@ -77,11 +92,31 @@ const SET_UP = `(() => {
     const result = method(example, settings, record, random);
     return stringify({ steps, result: result ?? {} });
   };
+  const ask = ({ given: { values, calls, seed } }, functions) => {
+    const said = [];
+    for (let i = 0; i < calls.length; i++) {
+      const work = functions[i];
+      const given = [];
+      for (let k = 0; k < calls[i].takes.length; k++) given[k] = parse(values[calls[i].takes[k]]);
+      given[given.length] = from(seed);
+      try {
+        said[i] = { value: work(...given) ?? null };
+      } catch (error) {
+        said[i] = { error: say(error) };
+      }
+    }
+    return stringify(said);
+  };
+  const lacks = (_, functions) => {
+    const said = [];
+    for (let i = 0; i < functions.length; i++) said[i] = typeof functions[i] !== "function";
+    return stringify(said);
+  };
   const say = (error) => {
     if (error === null || typeof error !== "object") return slice(text(error), 0, ${LIMITS.error});
     return slice(slice(text(error.name), 0, 60) + ": " + slice(text(error.message), 0, 300) + " " + slice(text(error.stack ?? ""), 0, 200), 0, ${LIMITS.error});
   };
-  return { job, run, say };
+  return { job, run, ask, lacks, say };
 })()`;
 
 /** "clock" gives the milliseconds of work so far. "start" makes a new engine. */
@@ -94,14 +129,35 @@ export class Box {
     [this.start, this.clock] = [start, clock];
   }
 
+  /** Runs a method. The answer has its steps and its result. */
   async run(code: string, one: Case): Promise<Answer> {
+    return this.enter(code, "run", one, ["method"]);
+  }
+
+  /** Calls functions of a test. The answer is a list with what each one said. */
+  async ask(code: string, { values, calls, seed }: Questions): Promise<Answer> {
+    const names = calls.map(({ name }) => name);
+    // As text, so that every function gets a copy of its own
+    return this.enter(code, "ask", { values: values.map((value) => JSON.stringify(value)), calls, seed }, names);
+  }
+
+  /** The code of a test has to start without an error and have all of its functions. Gives back what's wrong, if anything is. */
+  async lacks(code: string, names: string[]): Promise<string | undefined> {
+    const answer = await this.enter(code, "lacks", {}, names);
+    if (!answer.ok) return answer.problem;
+    const missing: boolean[] = JSON.parse(answer.answer);
+    const name = names.find((_, i) => missing[i]);
+    return name === undefined ? undefined : `The code has no function called ${name}.`;
+  }
+
+  private async enter(code: string, tool: Work["tool"], input: unknown, names: string[]): Promise<Answer> {
     this.engine ??= await this.start();
     const runtime = this.engine.newRuntime();
     let box: QuickJSContext | undefined;
     let answer: Answer;
     try {
       box = prepared(runtime);
-      answer = inside(box, runtime, code, one, this.clock);
+      answer = inside(box, runtime, { code, tool, input: JSON.stringify(input), names }, this.clock);
     } catch (error) {
       // The engine itself broke off, not the code in it. A very deep call can do that
       this.engine = undefined;
@@ -125,7 +181,15 @@ function prepared(runtime: QuickJSRuntime): QuickJSContext {
   return runtime.newContext({ intrinsics: { ...DefaultIntrinsics, Date: false } });
 }
 
-const inside = (box: QuickJSContext, runtime: QuickJSRuntime, code: string, one: Case, clock: () => number): Answer =>
+interface Work {
+  code: string;
+  tool: "run" | "ask" | "lacks";
+  input: string;
+  /** The functions of the code that are needed. */
+  names: string[];
+}
+
+const inside = (box: QuickJSContext, runtime: QuickJSRuntime, { code, tool: wanted, input, names }: Work, clock: () => number): Answer =>
   Scope.withScope((scope) => {
     /** Everything taken out of the engine has to be given back to it. */
     const keep = <T extends Disposable>(taken: T): T => scope.manage(taken);
@@ -140,8 +204,8 @@ const inside = (box: QuickJSContext, runtime: QuickJSRuntime, code: string, one:
 
     const tools = script(SET_UP, "sandbox").unwrap();
     const tool = (name: string) => keep(box.getProp(tools, name));
-    const [job, run, say] = [tool("job"), tool("run"), tool("say")];
-    const ready = call(job, keep(box.newString(JSON.stringify(one)))).unwrap();
+    const [job, run, say] = [tool("job"), tool(wanted), tool("say")];
+    const ready = call(job, keep(box.newString(input))).unwrap();
 
     const failed = (error: QuickJSHandle): Answer => {
       const said = late ? undefined : call(say, error);
@@ -155,8 +219,10 @@ const inside = (box: QuickJSContext, runtime: QuickJSRuntime, code: string, one:
 
     const written = script(code, "method.js");
     if (written.error) return failed(written.error);
-    const method = script('typeof method === "function" ? method : undefined', "sandbox").unwrap();
-    const back = call(run, ready, method);
+    const found = script(`[${names.map((name) => `typeof ${name} === "function" ? ${name} : undefined`).join(", ")}]`, "sandbox");
+    // Only a word of the language itself can do that, such as "delete"
+    if (found.error) return no("error", "One of its functions has a name that no function can have.");
+    const back = call(run, ready, found.value);
     if (back.error) return failed(back.error);
     if (box.typeof(back.value) !== "string") return no("record", "What came back isn't a record.");
     // Its length is known without taking the text out of the box

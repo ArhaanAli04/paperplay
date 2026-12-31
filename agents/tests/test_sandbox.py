@@ -97,7 +97,7 @@ def test_nobody_waits_for_code_that_never_ends_on_every_case() -> None:
     assert [one.why for one in ran] == ["time"] * 50
 
 
-@pytest.mark.parametrize("concept", ["route", "next-word", "birds"])
+@pytest.mark.parametrize("concept", ["route", "next-word", "birds", "cache"])
 def test_the_known_code_gives_its_saved_records_again(concept: str) -> None:
     folder = ROOT / "tests" / "known-concepts" / concept
     about = json.loads((folder / "about.json").read_text("utf-8"))

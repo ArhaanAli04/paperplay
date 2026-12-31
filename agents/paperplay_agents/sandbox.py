@@ -9,7 +9,7 @@ import asyncio
 import contextlib
 import json
 from asyncio.subprocess import Process
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
 from typing import Any, Literal, NamedTuple
 
 from paperplay_agents.formats import NotRight, read_record
@@ -27,6 +27,12 @@ SANDBOX = (
     f"--allow-fs-read={ROOT / 'node_modules'}",
     "--disable-warning=ExperimentalWarning",
     str(ROOT / "sandbox" / "server" / "child.ts"),
+)
+# The same, for the Checker's tests. It checks each record by itself, so it also has to read the shared rules
+TESTS = (
+    *SANDBOX[:-1],
+    f"--allow-fs-read={ROOT / 'player' / 'formats'}",
+    str(ROOT / "sandbox" / "server" / "tests.ts"),
 )
 # Real seconds for one example. The free server has a tenth of a processor, so 2 seconds of work are 20 there. This is
 # for the rare code that keeps the engine so busy that it can't stop by itself
@@ -83,6 +89,28 @@ async def run(approach: str, code: str, cases: Sequence[Case]) -> list[Ran]:
         done
         + [Ran(why=done[-1].why, problems=("It wasn't tried, because the case before it stopped the sandbox.",))] * left
     )
+
+
+async def run_tests(job: Facts) -> AsyncGenerator[Facts]:
+    """Runs one approach's code on the examples of its tests, and says for each what happened.
+
+    It stops as soon as nobody asks for the next one. Whoever reads it decides who's at fault: see checks.py.
+    """
+    async with node(*TESTS, longest_line=LONGEST_LINE) as sandbox:
+        await _start(sandbox, json.dumps(job, allow_nan=False))
+        while True:
+            try:
+                # The example is made, the method runs, and then the rules and the slow version look at it
+                async with asyncio.timeout(4 * HARD_STOP):
+                    line = await _line(sandbox)
+            except (TimeoutError, ValueError):
+                raise SandboxBroken("The sandbox didn't answer as it should while it ran the tests.") from None
+            if not line:
+                if await sandbox.wait() == 0:
+                    return
+                raise SandboxBroken("The sandbox ended while it ran the tests.")
+            tested: Facts = json.loads(line)
+            yield tested
 
 
 async def _start(sandbox: Process, job: str) -> None:

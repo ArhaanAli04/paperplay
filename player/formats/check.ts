@@ -1,10 +1,10 @@
 /**
- * Checks the three files of a visual. The shapes are in definitions.json. The rules that a shape can't say are here.
+ * Checks the three files of a visual, and the Checker's tests. The shapes are in definitions.json. The rules that a shape can't say are here.
  * agents/paperplay_agents/formats.py does the same in Python, with the same words. If you change one, change the other:
  * the files in tests/formats/ and scripts/compare_checkers.py show whether both still agree.
  */
 import definitions from "./definitions.json" with { type: "json" };
-import type { DrawingPlan, Part, StepRecord, Visual } from "./types.ts";
+import type { DrawingPlan, Part, StepRecord, TestSheet, Visual } from "./types.ts";
 
 export type Json = null | boolean | number | string | Json[] | { [name: string]: Json };
 type Named = { [name: string]: Json };
@@ -15,6 +15,7 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; problems: string[
 export const readRecord = (text: string) => read<StepRecord>(text, "StepRecord", recordRules);
 export const readPlan = (text: string) => read<DrawingPlan>(text, "DrawingPlan", planRules);
 export const readVisual = (text: string) => read<Visual>(text, "Visual", visualRules);
+export const readSheet = (text: string) => read<TestSheet>(text, "TestSheet", sheetRules);
 
 const MOST_BYTES = 1_000_000;
 const MOST_LEVELS = 50;
@@ -402,6 +403,36 @@ function visualRules(visual: Visual, where: string): string[] {
     if (now === undefined) problems.push(`${here}.setting is ${quote(setting)}, but the records have no such setting.`);
     else if (!values.some((value) => value === now)) problems.push(`${here}.values has to contain the value that the records ran with.`);
     if (values.some((value, n) => n > 0 && value <= (values[n - 1] ?? 0))) problems.push(`${here}.values has to go up.`);
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------- the rules for the Checker's tests
+
+function sheetRules(sheet: TestSheet, where: string): string[] {
+  const problems: string[] = [];
+  const twice = (list: string, values: string[]) => {
+    for (const value of values.filter((one, i) => values.indexOf(one) !== i)) problems.push(`${at(where, list)} needs ${quote(value)} for two things at once.`);
+  };
+  // The maker gets one size for each, by its name
+  twice("limits", sheet.limits.map(({ list }) => list));
+  twice("settings", sheet.settings.map(({ setting }) => setting));
+  // "make" is always there
+  twice("code", ["make", ...sheet.rules.map(({ test }) => test), ...(sheet.slow ? [sheet.slow.test] : [])]);
+  for (const { setting } of sheet.settings) if (sheet.limits.some(({ list }) => list === setting)) problems.push(`${at(where, "settings")} has ${quote(setting)}, and a list has that name too.`);
+  for (const [name, all] of [["limits", sheet.limits], ["settings", sheet.settings]] as const) {
+    for (const [i, { least, most }] of all.entries()) if (least > most) problems.push(`${at(where, name)}[${i}].least can't be larger than "most".`);
+  }
+  for (const [i, { least, most, whole }] of sheet.settings.entries()) {
+    if (whole && !(Number.isInteger(least) && Number.isInteger(most))) problems.push(`${at(where, "settings")}[${i}] is only for whole numbers, so "least" and "most" have to be whole too.`);
+  }
+  for (const [i, { result }] of sheet.worked.entries()) if (Object.keys(result).length === 0) problems.push(`${at(where, "worked")}[${i}].result is empty, so it shows nothing.`);
+  const { upTo = [] } = sheet.slow ?? {};
+  twice("slow.upTo", upTo.map(({ list }) => list));
+  for (const [i, { list, most }] of upTo.entries()) {
+    const limit = sheet.limits.find((one) => one.list === list);
+    if (!limit) problems.push(`${at(where, "slow")}.upTo[${i}].list is ${quote(list)}, but "limits" doesn't have it.`);
+    else if (most < limit.least) problems.push(`${at(where, "slow")}.upTo[${i}] allows no example at all, because ${quote(list)} has at least ${limit.least} entries.`);
   }
   return problems;
 }
