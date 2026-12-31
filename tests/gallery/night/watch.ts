@@ -189,7 +189,7 @@ export const watch: Build = (app, go): Screen => {
 /** Each paper by its year, because that's what differs most. */
 function papers(main: HTMLElement, visual: Visual): void {
   const names = visual.shown.map(({ name }) => name);
-  main.append(html(`<dialog class="sheetup"><button type="button" class="shut" aria-label="Close"></button><ol>${(visual.papers.length > 0 ? visual.papers : [{ year: "By hand", authors: "Made for this design", title: "The app will show its paper here." }]).map(({ year, authors, title }, i) => `<li><strong>${year}</strong><div><b>${names[i] ?? ""}</b><p>${title}</p><small>${authors}</small></div></li>`).join("")}</ol></dialog>`));
+  main.append(html(`<dialog class="sheetup" autofocus><button type="button" class="shut" aria-label="Close"></button><ol>${(visual.papers.length > 0 ? visual.papers : [{ year: "By hand", authors: "Made for this design", title: "The app will show its paper here." }]).map(({ year, authors, title }, i) => `<li><strong>${year}</strong><div><b>${names[i] ?? ""}</b><p>${title}</p><small>${authors}</small></div></li>`).join("")}</ol></dialog>`));
   const sheet = partOf(main, "dialog", HTMLDialogElement);
   sheet.showModal();
   sheet.addEventListener("click", (event) => {

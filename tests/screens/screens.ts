@@ -51,6 +51,41 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(400);
     },
   })),
+  // The way through it, as somebody taps it
+  ...(["check", "visual", "example"] as const).map((end) => ({
+    name: `night-walk-${end}`,
+    open: async (page: Page) => {
+      page.on("pageerror", (error) => {
+        throw error;
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.clock.install();
+      await page.goto("http://127.0.0.1:4174/night.html");
+      await page.getByRole("button", { name: "Continue with Google" }).click();
+      await page.clock.runFor(2000);
+      await page.getByRole("button", { name: "Type a concept" }).click();
+      await page.getByRole("textbox").pressSequentially("Shortest route");
+      await page.getByRole("textbox").press("Enter");
+      await page.clock.runFor(13_500);
+      await page.getByRole("button", { name: "From both ends" }).click();
+      if (end === "check") return;
+      await page.getByRole("button", { name: "Compare three" }).click();
+      await page.clock.runFor(26_000);
+      await page.getByRole("button", { name: "Try yours" }).click();
+      await page.getByText("Drag K or L").waitFor();
+      if (end === "visual") {
+        await page.getByRole("button", { name: "Play it" }).click();
+        await page.clock.runFor(4000);
+        return;
+      }
+      const ring = await page.locator(".handle").nth(1).boundingBox();
+      if (!ring) throw new Error("There is nothing to drag.");
+      await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(ring.x - 20, ring.y + 90, { steps: 8 });
+      await page.mouse.up();
+    },
+  })),
   // The same in a low window, such as a page inside another app
   ...([["home", 2, 9], ["finder", 4, 4.6], ["check", 5, 2], ["two", 7, 5], ["four", 9, 6], ["papers", 8, 6]] as const).map(([name, screen, at]) => ({
     name: `night-low-${name}`,

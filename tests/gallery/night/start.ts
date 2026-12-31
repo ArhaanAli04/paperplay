@@ -38,6 +38,7 @@ export const login: Build = (app) => {
 class Stage {
   private figure: Figure | undefined;
   private since = 0;
+  private gone = false;
   private time = 0;
   private readonly app: App;
   private readonly place: HTMLElement;
@@ -47,6 +48,7 @@ class Stage {
   show(figure: Figure, at?: number): void {
     this.figure = figure;
     this.since = this.time;
+    this.gone = false;
     this.place.replaceChildren(figure.node);
     this.place.style.opacity = "0";
     this.app.form(parts(figure.shapes(at ?? 1), figure.box, () => rect(this.place)), { during: 0.8, spread: 0.3, swing: 0.25 });
@@ -58,6 +60,11 @@ class Stage {
     if (!figure) return;
     const past = time - this.since - 1.05;
     this.place.style.opacity = String(smooth(past / 0.35 + 1));
+    // Once the picture is there, the dust in its form goes
+    if (past > 0 && !this.gone) {
+      this.gone = true;
+      this.app.form(parts(figure.shapes(1), figure.box, () => rect(this.place), { hidden: 1 }), { during: 0.3, spread: 0, swing: 0 });
+    }
     if (!plays) return;
     const [steps, step] = [figure.film.steps, figure.film.step / 1000];
     const round = (steps - 1) * step + 3;

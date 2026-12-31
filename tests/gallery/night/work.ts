@@ -66,7 +66,7 @@ export const working: Build = (app, go) => {
     return { x: within.x + (all.x - within.x) * open, y: within.y + (all.y - within.y) * open, width: within.width + (all.width - within.width) * open, height: within.height + (all.height - within.height) * open };
   };
   const agents: Agent[] = [
-    { name: "Finder", seconds: 7, unit: "papers read", count: upTo(READ, 0.7, 5.4), says: [[0, "Looks for every way to do it."], [1.7, `Found ${WAYS[0]?.name}, 1959.`], [2.9, "Found A*, 1968."], [4, "Found From both ends, 1971."], [6, "Found five ways to do it."]], begin: () => app.form(reading(pad(room(), 14), 7), { during: 1.1, spread: 0.5, swing: 0.6 }) },
+    { name: "Finder", seconds: 7, unit: "papers read", count: upTo(READ, 0.7, 5.4), says: [[0, "Looks for every way to do it."], [1.7, `${WAYS[0]?.name}, 1959.`], [2.9, "A*, 1968."], [4, "From both ends, 1971."], [6, "Found five ways to do it."]], begin: () => app.form(reading(pad(room(), 14), 7), { during: 1.1, spread: 0.5, swing: 0.6 }) },
     { name: "Decider", seconds: 5, unit: "that differ most", count: (time) => (time < 1.6 ? 5 : 2), says: [[0, "Lays them side by side."], [1.6, "Both can run on the same town."]], begin: () => {
         app.form(sheets(() => laid(room(), app.wide), (which, time) => (which < 2 ? 1 : 1 - smooth((time - 1.6) / 0.5))), { during: 1, spread: 0.3 });
         app.dust.over = (pen, time) => {
@@ -86,7 +86,7 @@ export const working: Build = (app, go) => {
     {
       name: "Reviewer",
       seconds: 6,
-      unit: "of 6 looks",
+      unit: "of 6 views checked",
       count: looked,
       says: [[0, "Can you follow it on a phone?"], [2.8, "And on a laptop?"], [4.9, "It shows what the papers say."]],
       begin: () => {
