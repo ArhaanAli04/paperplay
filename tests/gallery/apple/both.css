@@ -22,3 +22,5 @@ html, body { overflow: clip !important; }
 #choice button:focus-visible { outline: 2px solid #9db8ff; outline-offset: 2px; }
 /* The app has these letters in its pictures today */
 .pic svg text, .stage svg text, .art svg text { font-family: Inter, sans-serif; }
+/* In the app, the light never takes a tap away from a button */
+.light { pointer-events: none; }
