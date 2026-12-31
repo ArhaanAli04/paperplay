@@ -71,7 +71,7 @@ export const working: Build = (app, go) => {
         app.form(sheets(() => laid(room(), app.wide), (which, time) => (which < 2 ? 1 : 1 - smooth((time - 1.6) / 0.5))), { during: 1, spread: 0.3 });
         app.dust.over = (pen, time) => {
           pen.textAlign = "center";
-          pen.font = `700 ${app.wide ? 17 : 12.5}px "Archivo Variable"`;
+          pen.font = `700 ${app.wide ? 17 : 12.5}px ${getComputedStyle(document.body).fontFamily}`;
           laid(room(), app.wide).forEach(({ x, y, width, height }, i) => {
             pen.globalAlpha = smooth((time - 0.9) / 0.4) * (i < 2 ? 1 : 1 - 0.55 * smooth((time - 1.6) / 0.5));
             pen.fillStyle = `rgb(${INK.white.join(" ")})`;

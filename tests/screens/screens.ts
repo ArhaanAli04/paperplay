@@ -189,3 +189,24 @@ export const design: typeof screens = [
     },
   })),
 ];
+
+/** What the app doesn't have yet, in the look that it has now. "next screens" in pictures.txt asks for it. */
+export const next: typeof screens = [
+  ...([["home", "screen=home&at=6"], ["finder", "screen=working-0&at=4.6"], ["checker", "screen=working-3&at=3.4"]] as const).map(([name, query]) => ({
+    name: `next-${name}`,
+    open: async (page: Page) => {
+      await page.goto(`http://127.0.0.1:4174/apple.html?${query}`);
+      await page.locator("#app main").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+    },
+  })),
+  {
+    name: "next-agents",
+    open: async (page: Page) => {
+      await page.goto("http://127.0.0.1:4174/apple.html?screen=working-3&at=3.4");
+      await page.getByRole("button", { name: "All six agents" }).click();
+      await page.waitForTimeout(700);
+    },
+  },
+];

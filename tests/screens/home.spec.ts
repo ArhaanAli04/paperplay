@@ -58,3 +58,15 @@ test("with less motion, the picture stands still at its last step", async ({ pag
   await page.waitForTimeout(2500);
   await expect(picture).toHaveAttribute("data-step", step ?? "");
 });
+
+test("the letters are Apple's own on Apple's devices, and Inter anywhere else, never those of Windows", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".card.on svg").waitFor();
+  const letters = await page.locator("h1, .card b, .card .ways").evaluateAll((all) => all.map((one) => getComputedStyle(one).fontFamily));
+  for (const one of letters) expect(one).toMatch(/^-apple-system, BlinkMacSystemFont, Inter, sans-serif$/);
+  await page.goto("/watch/route");
+  await page.locator(".say strong").first().waitFor();
+  expect(await page.locator(".say strong").first().evaluate((one) => getComputedStyle(one).fontFamily)).toMatch(/^ui-rounded, -apple-system, BlinkMacSystemFont, Inter, sans-serif$/);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('600 20px "Inter"'))).toBe(true);
+});
