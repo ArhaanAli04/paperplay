@@ -1,0 +1,22 @@
+/* What the page around the two looks needs. It isn't part of either. */
+:root { --strip: 52px; }
+html, body { overflow: hidden; }
+#app { position: relative; z-index: 1; height: calc(100dvh - var(--strip) - env(safe-area-inset-top, 0px)) !important; margin-top: calc(var(--strip) + env(safe-area-inset-top, 0px)); }
+#room { z-index: 0; }
+#under, #over { position: fixed; inset: 0; pointer-events: none; }
+#under { z-index: 0; }
+#over { z-index: 2; }
+:is(#under, #over) > main { box-sizing: border-box; }
+.grains { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#choice { position: fixed; z-index: 9; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 12px; height: calc(var(--strip) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; background: #000; font: 600 13px/1 -apple-system, Inter, sans-serif; letter-spacing: 0; }
+#choice > div { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 32px; padding: 2px; border-radius: 16px; background: rgb(118 118 128 / 0.32); }
+#choice i { position: absolute; inset: 2px auto 2px 2px; width: calc(50% - 2px); border-radius: 14px; background: #636366; transition: transform 0.32s cubic-bezier(0.3, 1.3, 0.5, 1); }
+#choice button { position: relative; display: grid; place-items: center; min-width: 96px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: #fff; font: inherit; letter-spacing: 0; cursor: pointer; }
+#choice .digits button { min-width: 48px; padding: 0 8px; font-size: 17px; }
+#choice [data-digits="tall"] { font-family: "Archivo Variable"; font-stretch: 62%; font-weight: 780; font-size: 22px !important; }
+#choice [data-digits="round"] { font-family: ui-rounded, -apple-system, Inter, sans-serif; font-weight: 700; }
+[data-look="apple"] #choice .looks i, [data-digits="round"] #choice .digits i { transform: translateX(100%); }
+[data-look="now"] #choice .digits { opacity: 0.35; pointer-events: none; }
+#choice button:focus-visible { outline: 2px solid #9db8ff; outline-offset: 2px; }
+/* The app has these letters in its pictures today */
+.pic svg text, .stage svg text, .art svg text { font-family: Inter, sans-serif; }

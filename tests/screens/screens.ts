@@ -171,3 +171,65 @@ export const design: typeof screens = [
     },
   })),
 ];
+
+/** Two looks to choose between. Only while the choice is open. */
+const two = (name: string, query: string, then?: (page: Page) => Promise<void>): (typeof screens)[number] => ({
+  name: `apple-${name}`,
+  open: async (page: Page) => {
+    page.on("pageerror", (error) => {
+      throw error;
+    });
+    await page.goto(`http://127.0.0.1:4174/apple.html?${query}`);
+    await page.locator("#app main").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    await then?.(page);
+  },
+});
+export const looks: typeof screens = [
+  two("home", "screen=home&at=6"),
+  two("home-now", "screen=home&at=6&look=now"),
+  two("home-down", "screen=home&at=1", async (page) => {
+    await page.locator(".feed").evaluate((feed) => feed.scrollBy(0, 560));
+    await page.waitForTimeout(400);
+  }),
+  two("route", "screen=watch&at=5"),
+  two("route-now", "screen=watch&at=5&look=now"),
+  two("route-found", "screen=watch&at=14"),
+  two("route-round", "screen=watch&at=5&digits=round"),
+  two("birds", "screen=watch-birds&at=9"),
+  two("word", "screen=watch-word&at=3"),
+  two("sorting", "screen=watch-sorting&at=6"),
+  two("three", "screen=watch&at=6&ids=dijkstra,a-star,both"),
+  two("papers", "screen=watch&at=5", (page) => page.getByRole("button", { name: "Papers" }).click()),
+  two("papers-now", "screen=watch&at=5&look=now", (page) => page.getByRole("button", { name: "Papers" }).click()),
+  two("finder", "screen=working-0&at=4.6"),
+  two("finder-now", "screen=working-0&at=4.6&look=now"),
+  two("checker", "screen=working-3&at=3.4"),
+  two("list", "screen=working-3&at=3.4", (page) => page.getByRole("button", { name: "All six agents" }).click()),
+  two("run", "screen=watch", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: "Run it again" }).click();
+    await page.waitForTimeout(1500);
+  }),
+  two("grows", "screen=home", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator(".card").first().click();
+    await page.waitForTimeout(90);
+  }),
+  two("pulled", "screen=watch", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.mouse.move(200, 200);
+    await page.mouse.down();
+    await page.mouse.move(204, 480, { steps: 12 });
+  }),
+  two("back", "screen=watch-birds", async (page) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.mouse.move(200, 200);
+    await page.mouse.down();
+    await page.mouse.move(204, 520, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(1200);
+  }),
+];
