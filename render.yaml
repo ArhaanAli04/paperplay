@@ -18,4 +18,4 @@ services:
     envVars:
       # Only for the memory test of Day 13: the SHA-256 of a one-time code. Empty means that the test call doesn't exist
       - key: MEMORY_TEST_HASH
-        value: ""
+        value: 80f4a5ed4c2d6739de5edeeda04c39ab313bf26469420aaa3f2008b849b8e753
