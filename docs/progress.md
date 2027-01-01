@@ -8,7 +8,7 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 - **Finished:** Days 1 to 22 and both design days. Release v0.2.0 is on `main` and online at the permanent address
 - **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `tests/gallery/apple/`, and `docs/design.md` says which day needs which
 - **Next step:** Day 23 waits for a new yes, because the owner said to go on until Day 22 and to stop there
-- **Waiting for the owner:** the yes to release v0.3.0, whose report is `docs/reports/v0.3.0.md`, and the accounts of Day 21. Until `NEON_AUTH_URL` and `ALLOWED_EMAIL` are set at Cloudflare, the preview address says “Signing in isn’t set up yet.” and shows no visual. The permanent address keeps its three visuals until a release with the login. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
+- **Waiting for the owner:** the yes to release v0.3.0, whose report is `docs/reports/v0.3.0.md`, and the accounts of Day 21. Until `NEON_AUTH_URL` and `ALLOWED_EMAIL` are set at Cloudflare, the preview address says “Signing in isn’t set up yet.” and shows no visual. That is how the tests at the live address find it now, and they pass with the settings too. The permanent address keeps its three visuals until a release with the login. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
 
