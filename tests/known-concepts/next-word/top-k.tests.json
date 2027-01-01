@@ -1,0 +1,130 @@
+{
+  "approach": "top-k",
+  "limits": [
+    {
+      "list": "words",
+      "least": 2,
+      "most": 12
+    }
+  ],
+  "settings": [
+    {
+      "setting": "k",
+      "least": 1,
+      "most": 6,
+      "whole": true
+    },
+    {
+      "setting": "p",
+      "least": 0.3,
+      "most": 0.9805,
+      "whole": false
+    }
+  ],
+  "worked": [
+    {
+      "says": "With k = 2, the two likeliest of four words stay, and 0.5 of 0.8 is 0.625.",
+      "example": {
+        "words": [
+          {
+            "word": "b",
+            "chance": 0.3
+          },
+          {
+            "word": "d",
+            "chance": 0.05
+          },
+          {
+            "word": "a",
+            "chance": 0.5
+          },
+          {
+            "word": "c",
+            "chance": 0.15
+          }
+        ]
+      },
+      "settings": {
+        "k": 2,
+        "p": 0.9
+      },
+      "result": {
+        "kept": [
+          "a",
+          "b"
+        ],
+        "chances": [
+          0.625,
+          0.375
+        ]
+      }
+    },
+    {
+      "says": "With more places than words, all words stay.",
+      "example": {
+        "words": [
+          {
+            "word": "b",
+            "chance": 0.3
+          },
+          {
+            "word": "d",
+            "chance": 0.05
+          },
+          {
+            "word": "a",
+            "chance": 0.5
+          },
+          {
+            "word": "c",
+            "chance": 0.15
+          }
+        ]
+      },
+      "settings": {
+        "k": 6,
+        "p": 0.9
+      },
+      "result": {
+        "kept": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "says": "The last step is \"finish\", and it says the same as the result.",
+      "test": "endsWithTheResult"
+    },
+    {
+      "says": "It keeps exactly the k likeliest words, the likeliest first, or all if there are fewer.",
+      "test": "keepsKWords"
+    },
+    {
+      "says": "The chances of the kept words are scaled so that they add up to 1.",
+      "test": "chancesAddUpToOne"
+    },
+    {
+      "says": "It picks the first word where the sum of the scaled chances is greater than the random number.",
+      "test": "picksByTheDice"
+    },
+    {
+      "says": "There's one step for each word it keeps, the likeliest first, with its chance, the total so far and the count.",
+      "test": "looksAtWhatItKeeps"
+    }
+  ],
+  "slow": {
+    "says": "A word stays if fewer than k words are likelier.",
+    "test": "fewerThanK",
+    "upTo": [
+      {
+        "list": "words",
+        "most": 12
+      }
+    ]
+  }
+}

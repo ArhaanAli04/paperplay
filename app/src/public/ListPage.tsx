@@ -1,98 +1,155 @@
-import { useEffect, useRef, useState } from "react";
-import { Stage } from "../home/stage.ts";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Visual } from "../../../player/formats/types.ts";
+import { type CardPicture, cardPicture } from "../home/play.ts";
 import { Link } from "../Link.tsx";
-import { leave, placeOf } from "../look/fly.ts";
-import { Icon } from "../look/Icon.tsx";
+import { land, leave } from "../look/fly.ts";
 import { useMedia } from "../visual/useMedia.ts";
 import { WIDE } from "../visual/VisualScreen.tsx";
 import { Loading, Problem } from "./Message.tsx";
-import { type Listed, loadList, loadVisual } from "./saved.ts";
+import { known, type Listed, loadList, loadVisual } from "./saved.ts";
 import { useLoaded } from "./useLoaded.ts";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
-/** Milliseconds that a name has to stay chosen before its visual comes. Whoever scrolls past it doesn't want it. */
-const STAYS = 180;
+/** The card that was opened last, and how far the page was scrolled. Whoever comes back finds both as they were. */
+const last = { id: "", scrolled: 0 };
 
-/** Huge names. The chosen one plays on the stage: the one at the top of the list, or on a laptop the one you point at. */
-function Names({ visuals, wide, still }: { visuals: Listed[]; wide: boolean; still: boolean }) {
-  const [chosen, setChosen] = useState(0);
-  const place = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const names = useRef<HTMLUListElement>(null);
-  const stage = useRef<Stage>(null);
-  const id = visuals[chosen]?.id;
+interface Shown {
+  visual: Listed;
+  chosen: boolean;
+  still: boolean;
+}
 
-  useEffect(() => {
-    if (!place.current || !canvas.current) return undefined;
-    const one = new Stage(place.current, canvas.current, still);
-    stage.current = one;
-    return () => one.end();
-  }, [still]);
+/** One visual: its picture, its name, and its approaches. */
+function Card({ visual: { id, concept, approaches }, chosen, still }: Shown) {
+  const room = useRef<HTMLSpanElement>(null);
+  const [visual, setVisual] = useState<Visual | "none" | undefined>(() => known.visuals.get(id));
+  const [picture, setPicture] = useState<CardPicture>();
+  const [found, setFound] = useState(false);
 
   useEffect(() => {
-    const all = names.current;
+    if (!room.current || visual) return undefined;
+    // A long list doesn't load everything at once
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        near.disconnect();
+        void loadVisual(id).then((got) => setVisual(got.ok ? got.value : "none"));
+      },
+      { rootMargin: "50%" },
+    );
+    near.observe(room.current);
+    return () => near.disconnect();
+  }, [id, visual]);
+
+  useLayoutEffect(() => {
+    if (!room.current || !visual) return undefined;
+    const made = visual === "none" ? undefined : cardPicture(visual, still, setFound);
+    if (made) room.current.replaceChildren(made.element);
+    else {
+      // Without the internet, or if it doesn't fit: how it ends, which the app always has
+      const image = new Image();
+      image.alt = "";
+      image.src = `/public/visuals/${id}.svg`;
+      room.current.replaceChildren(image);
+    }
+    setPicture(made);
+    return () => made?.end();
+  }, [id, visual, still]);
+
+  useEffect(() => {
+    if (!chosen || !picture) return undefined;
+    picture.play();
+    return picture.pause;
+  }, [chosen, picture]);
+
+  const leaves = (card: HTMLElement) => {
+    Object.assign(last, { id, scrolled: window.scrollY });
+    const page = card.closest("main");
+    if (page && room.current) leave(page, card, room.current);
+  };
+  return (
+    <Link to={`/watch/${id}`} className={`card${chosen ? " on" : ""}${found ? " done" : ""}`} leaves={leaves}>
+      <i className="light" />
+      <i className="light found" />
+      <span ref={room} className="art" aria-hidden="true" />
+      <b>{concept}</b>
+      <span className="ways">{list.format(approaches)}</span>
+    </Link>
+  );
+}
+
+/** Large cards. One plays: on a phone the one in the middle, and on a laptop the one you point at. */
+function Cards({ visuals }: { visuals: Listed[] }) {
+  const [wide, still] = [useMedia(WIDE), useMedia("(prefers-reduced-motion: reduce)")];
+  const [chosen, setChosen] = useState(() => Math.max(0, visuals.findIndex(({ id }) => id === last.id)));
+  const cards = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, last.scrolled);
+    land([...(cards.current?.querySelectorAll(".card") ?? [])].find((card) => card.getAttribute("href") === `/watch/${last.id}`));
+  }, []);
+
+  useEffect(() => {
+    const all = cards.current;
     if (!all) return undefined;
-    const look = ({ type, target }: Event) => {
-      const rows = [...all.children];
-      const offs = rows.map((row) => Math.abs(row.getBoundingClientRect().top - all.getBoundingClientRect().top));
-      const at = type === "scroll" ? offs.indexOf(Math.min(...offs)) : rows.findIndex((row) => target instanceof Node && row.contains(target));
+    const end = new AbortController();
+    const listens = { signal: end.signal, passive: true };
+    const pointed = ({ target }: Event) => {
+      const at = [...all.children].findIndex((row) => target instanceof Node && row.contains(target));
       if (at >= 0) setChosen(at);
     };
-    const kinds = ["focusin", wide ? "pointerover" : "scroll"];
-    for (const kind of kinds) all.addEventListener(kind, look, { passive: true });
-    return () => {
-      for (const kind of kinds) all.removeEventListener(kind, look);
+    // Coming back scrolls the page too, and then the card that was open stays the chosen one
+    let stood = last.scrolled;
+    const looked = () => {
+      if (Math.abs(window.scrollY - stood) < 2) return;
+      stood = Number.NaN;
+      // The eyes go down with the page: at its top they're on the first card, and at its end on the last one
+      const eyes = (window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * innerHeight;
+      const offs = [...all.children].map((row) => {
+        const { top, height } = row.getBoundingClientRect();
+        return Math.abs(top + height / 2 - eyes);
+      });
+      setChosen(offs.indexOf(Math.min(...offs)));
     };
+    all.addEventListener("focusin", pointed, listens);
+    if (wide) all.addEventListener("pointerover", pointed, listens);
+    else window.addEventListener("scroll", looked, listens);
+    return () => end.abort();
   }, [wide]);
 
-  useEffect(() => {
-    if (id === undefined) return undefined;
-    let wanted = true;
-    const wait = setTimeout(() => {
-      void (async () => {
-        const found = await loadVisual(id);
-        if (wanted && !(found.ok && stage.current?.show(found.value))) stage.current?.picture(`/public/visuals/${id}.svg`);
-      })();
-    }, STAYS);
-    return () => {
-      wanted = false;
-      clearTimeout(wait);
-    };
-  }, [id]);
-
   return (
-    <>
-      <canvas ref={canvas} className="dust" aria-hidden="true" />
-      <div ref={place} className="stage" aria-hidden="true" />
-      <ul ref={names} className="names">
-        {visuals.map((visual, i) => (
-          <li key={visual.id} className={i === chosen ? "on" : undefined}>
-            <Link to={`/watch/${visual.id}`} leaves={() => i === chosen && place.current && leave(placeOf(place.current))}>
-              <b>{visual.concept}</b>
-              <span>
-                <Icon of="play" />
-                {list.format(visual.approaches)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul ref={cards} className="cards">
+      {visuals.map((visual, i) => (
+        <li key={visual.id}>
+          <Card visual={visual} chosen={i === chosen} still={still} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** The start: until there's a login, on Day 22, it holds the three visuals of the trial. */
 export function ListPage() {
-  const { loaded, again } = useLoaded(loadList);
-  const [wide, still] = [useMedia(WIDE), useMedia("(prefers-reduced-motion: reduce)")];
+  const { loaded, again } = useLoaded(loadList, known.list);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The large name goes up with the cards, and a small one takes its place
+    const scrolled = () => bar.current?.classList.toggle("on", window.scrollY > 46);
+    scrolled();
+    window.addEventListener("scroll", scrolled, { passive: true });
+    return () => window.removeEventListener("scroll", scrolled);
+  }, []);
   return (
     <main className="home">
+      <div ref={bar} className="bar" aria-hidden="true">
+        PaperPlay
+      </div>
       <header>
         <h1>PaperPlay</h1>
       </header>
       {!loaded && <Loading />}
       {loaded?.ok === false && <Problem why={loaded.why} again={again} />}
-      {loaded?.ok && <Names key={`${wide} ${still}`} visuals={loaded.value} wide={wide} still={still} />}
+      {loaded?.ok && <Cards visuals={loaded.value} />}
     </main>
   );
 }

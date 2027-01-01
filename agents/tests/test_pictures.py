@@ -2,10 +2,10 @@ import asyncio
 
 import pymupdf
 import pytest
-from server_pictures import CASES, FOLDER, draw, known, name
 
 from paperplay_agents import pictures
 from paperplay_agents.pictures import NoPicture, Wanted
+from tests.server_pictures import CASES, FOLDER, draw, known, name
 
 
 def dots(png: bytes) -> tuple[int, int, bytes]:
@@ -44,10 +44,10 @@ def test_a_picture_without_room_says_why() -> None:
 
 def test_a_player_that_breaks_or_hangs_is_no_silence(monkeypatch: pytest.MonkeyPatch) -> None:
     plan, shown = known("route")
-    monkeypatch.setattr(pictures, "NODE", ("node", "-e", "throw new Error('broken on purpose')"))
+    monkeypatch.setattr(pictures, "PLAYER", ("-e", "throw new Error('broken on purpose')"))
     with pytest.raises(NoPicture, match="broken on purpose"):
         asyncio.run(pictures.pictures(plan, shown, [Wanted(1, "phone")]))
-    monkeypatch.setattr(pictures, "NODE", ("node", "-e", "setTimeout(() => {}, 60000)"))
+    monkeypatch.setattr(pictures, "PLAYER", ("-e", "setTimeout(() => {}, 60000)"))
     monkeypatch.setattr(pictures, "LONGEST", 0.3)
     with pytest.raises(NoPicture, match="more than"):
         asyncio.run(pictures.pictures(plan, shown, [Wanted(1, "phone")]))
@@ -56,7 +56,7 @@ def test_a_player_that_breaks_or_hangs_is_no_silence(monkeypatch: pytest.MonkeyP
 def test_the_player_gets_none_of_the_servers_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MADE_UP_KEY", "made up")
     script = "process.stdout.write(JSON.stringify({ok: false, problems: Object.keys(process.env)}))"
-    monkeypatch.setattr(pictures, "NODE", ("node", "-e", script))
+    monkeypatch.setattr(pictures, "PLAYER", ("-e", script))
     plan, shown = known("route")
     with pytest.raises(NoPicture) as said:
         asyncio.run(pictures.pictures(plan, shown, [Wanted(1, "phone")]))

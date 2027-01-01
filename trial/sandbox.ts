@@ -1,40 +1,40 @@
+/**
+ * The trial runs its methods in the sandbox of the app, which Day 15 built. Only the way back is its own: a trial wants to
+ * see a record that breaks a rule of its shape too, with the words that its results already use.
+ */
 import { spawn } from "node:child_process";
-import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Answer } from "../sandbox/box.ts";
 import type { Example, Step, StepRecord } from "./types.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export type Outcome = { ok: true; record: StepRecord } | { ok: false; error: string };
 
 /** Runs AI-written code on some examples, and never outside QuickJS. */
 export async function runMethod(approach: string, code: string, examples: Example[]): Promise<Outcome[]> {
-  const output = await inChild(JSON.stringify({ code, examples }), 5000 + examples.length * 2500);
-  if (output === null) return examples.map(() => ({ ok: false, error: "The sandbox was stopped from outside." }));
-  const answers = JSON.parse(output) as ({ ok: true; record: string } | { ok: false; error: string })[];
-  return answers.map((answer, i) => {
-    if (!answer.ok) return answer;
-    const example = examples[i];
-    if (!example) throw new Error("the sandbox answered more often than it was asked");
-    return shape(approach, example, answer.record);
+  const cases = examples.map(({ input, settings, seed }) => ({ example: input, settings, seed }));
+  const [ready, ...lines] = await inChild(JSON.stringify({ code, cases }), 5000 + examples.length * 2500);
+  if (ready !== '"ready"') throw new Error("the sandbox didn't start");
+  return examples.map((example, i) => {
+    const line = lines[i];
+    if (!line) return { ok: false, error: "The sandbox was stopped from outside." };
+    const said: Answer = JSON.parse(line);
+    return said.ok ? shape(approach, example, said.answer) : { ok: false, error: said.problem };
   });
 }
 
-function inChild(input: string, limitMs: number): Promise<string | null> {
+function inChild(input: string, limitMs: number): Promise<string[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      process.execPath,
-      ["--permission", `--allow-fs-read=${dirname(here)}`, "--disable-warning=ExperimentalWarning", join(here, "sandbox-child.ts")],
-      { env: {}, stdio: ["pipe", "pipe", "pipe"], timeout: limitMs, killSignal: "SIGKILL" },
-    );
-    let out = "";
-    let errors = "";
-    child.stdout.on("data", (part: Buffer) => (out += part.toString("utf8")));
-    child.stderr.on("data", (part: Buffer) => (errors += part.toString("utf8")));
+    const walls = ["--permission", `--allow-fs-read=${at("../sandbox")}`, `--allow-fs-read=${at("../node_modules")}`, "--disable-warning=ExperimentalWarning"];
+    const child = spawn(process.execPath, [...walls, at("../sandbox/server/child.ts")], { env: {}, stdio: ["pipe", "pipe", "pipe"], timeout: limitMs, killSignal: "SIGKILL" });
+    let [out, errors] = ["", ""];
+    child.stdout.setEncoding("utf8").on("data", (part: string) => (out += part));
+    child.stderr.setEncoding("utf8").on("data", (part: string) => (errors += part));
     child.on("error", reject);
     child.on("close", (code) => {
-      if (code === 0) resolve(out);
-      else if (code === null) resolve(null);
+      // Only whole lines count. Without a code, it was stopped from outside
+      if (code === 0 || code === null) resolve(out.split("\n").slice(0, -1));
       else reject(new Error(`the sandbox process failed: ${errors.slice(0, 500)}`));
     });
     child.stdin.on("error", () => {});
@@ -71,6 +71,7 @@ function shape(approach: string, example: Example, text: string): Outcome {
       approach,
       example: example.input,
       settings: example.settings,
+      seed: example.seed,
       steps: steps as Step[],
       result: (result ?? null) as StepRecord["result"],
     },

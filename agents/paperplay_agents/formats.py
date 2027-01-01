@@ -1,4 +1,4 @@
-"""Checks the three files of a visual: the step record, the drawing plan and the finished visual.
+"""Checks the three files of a visual (the step record, the drawing plan, the finished visual), and the Checker's tests.
 
 The shapes are in definitions.json, which player/formats/make.ts copies from the player. The rules that a shape can't
 say are here. player/formats/check.ts does the same in TypeScript, with the same words. If you change one, change the
@@ -48,6 +48,10 @@ def read_plan(text: str) -> Named:
 
 def read_visual(text: str) -> Named:
     return _read(text, "Visual", _visual_rules)
+
+
+def read_sheet(text: str) -> Named:
+    return _read(text, "TestSheet", _sheet_rules)
 
 
 def _read(text: str, definition: str, rules: Callable[[Named, str], list[str]]) -> Named:
@@ -542,7 +546,61 @@ def _visual_rules(visual: Named, where: str) -> list[str]:
             problems.append(f"{this}.values has to contain the value that the records ran with.")
         if any(later <= earlier for earlier, later in pairwise(values)):
             problems.append(f"{this}.values has to go up.")
+        wins = movable["wins"]
+        if len(wins) != len(values):
+            problems.append(f"{this}.wins needs one entry for each value.")
+        ids = [approach["id"] for approach in approaches]
+        problems += [
+            f"{this}.wins has {_quote(one)}, but no approach has that id." for one in wins if one and one not in ids
+        ]
+        if len({one for one in wins if one}) < 2:
+            problems.append(f"{this} has the same winner at every value, so it doesn't belong here.")
     return problems
+
+
+# ---------------------------------------------------------------- the rules for the Checker's tests
+
+
+def _sheet_rules(sheet: Named, where: str) -> list[str]:
+    limits, settings, rules = sheet["limits"], sheet["settings"], sheet["rules"]
+    slow = [sheet["slow"]] if "slow" in sheet else []
+    up_to = [one for way in slow for one in way["upTo"]]
+    # The maker gets one size for each, by its name
+    problems = _twice(_at(where, "limits"), [one["list"] for one in limits])
+    problems += _twice(_at(where, "settings"), [one["setting"] for one in settings])
+    # "make" is always there
+    problems += _twice(_at(where, "code"), ["make", *(one["test"] for one in [*rules, *slow])])
+    problems += _twice(_at(where, "slow.upTo"), [one["list"] for one in up_to])
+    lists = {one["list"]: one for one in limits}
+    for one in settings:
+        if one["setting"] in lists:
+            problems.append(f"{_at(where, 'settings')} has {_quote(one['setting'])}, and a list has that name too.")
+    for name in ("limits", "settings"):
+        for i, one in enumerate(sheet[name]):
+            if one["least"] > one["most"]:
+                problems.append(f'{_at(where, name)}[{i}].least can\'t be larger than "most".')
+    for i, one in enumerate(settings):
+        if one["whole"] and not (_is_whole(one["least"]) and _is_whole(one["most"])):
+            this = f"{_at(where, 'settings')}[{i}]"
+            problems.append(f'{this} is only for whole numbers, so "least" and "most" have to be whole too.')
+    for i, one in enumerate(sheet["worked"]):
+        if not one["result"]:
+            problems.append(f"{_at(where, 'worked')}[{i}].result is empty, so it shows nothing.")
+    for i, one in enumerate(up_to):
+        this, name = f"{_at(where, 'slow')}.upTo[{i}]", _quote(one["list"])
+        if one["list"] not in lists:
+            problems.append(f'{this}.list is {name}, but "limits" doesn\'t have it.')
+        elif one["most"] < lists[one["list"]]["least"]:
+            least = f"{lists[one['list']]['least']:g}"
+            problems.append(f"{this} allows no example at all, because {name} has at least {least} entries.")
+    return problems
+
+
+def _twice(where: str, values: list[str]) -> list[str]:
+    return [
+        f"{where} needs {_quote(one)} for two things at once."
+        for one in {one for one in values if values.count(one) > 1}
+    ]
 
 
 # ---------------------------------------------------------------- small helpers

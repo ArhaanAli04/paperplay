@@ -2,138 +2,171 @@
 
 :is(.home, .page) {
   position: relative;
-  isolation: isolate;
-  height: 100dvh;
-  min-height: 480px;
-  overflow: hidden;
-}
-
-/* The light in the room */
-.home::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(75% 52% at 50% 28%, rgb(127 159 245 / 0.34), transparent 72%);
+  min-height: 100dvh;
 }
 
 .home {
-  display: grid;
-  grid-template-rows: auto minmax(0, 48%) minmax(0, 1fr);
+  padding-bottom: calc(40px + var(--bottom));
 }
 
-:is(.home, .page) > header:has(h1:first-child) {
-  grid-template-columns: 0 1fr;
-  column-gap: 0;
-  padding-left: var(--edge);
+/* The large name goes up with the page, and then the small one comes */
+.home > header {
+  display: block;
+  padding: calc(20px + var(--top)) var(--edge) 14px;
 }
 
-.dust {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.home h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  text-align: left;
+}
+
+.bar {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(60px + var(--top));
+  padding-top: calc(13px + var(--top));
+  background: linear-gradient(var(--night) 45%, transparent);
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transition: opacity 0.25s;
   pointer-events: none;
 }
 
-.stage {
-  min-height: 0;
-  margin: 0 10px;
-}
-
-.stage > * {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.stage img {
-  object-fit: contain;
-}
-
-/* The name at the top of the list is the one that plays, so the last one can get there too */
-.names {
-  margin-top: 18px;
-  padding: 0 var(--edge) 78%;
-  overflow: hidden auto;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-  mask-image: linear-gradient(#000 60%, transparent);
-}
-
-.names::-webkit-scrollbar {
-  display: none;
-}
-
-.names li {
-  padding-bottom: 12px;
-  scroll-snap-align: start;
-}
-
-.names a {
-  display: block;
-  text-decoration: none;
-  touch-action: manipulation;
-}
-
-.names b {
-  display: block;
-  color: var(--dim);
-  font-size: clamp(30px, 10vw, 43px);
-  line-height: 0.96;
-  text-wrap: balance;
-  overflow-wrap: break-word;
-  transition: color 0.25s;
-}
-
-.names span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  color: var(--soft);
-  opacity: 0;
-  transition: opacity 0.25s;
-}
-
-.names .icon {
-  width: 15px;
-  height: 15px;
-  color: var(--ink);
-}
-
-.names .on b {
-  color: var(--ink);
-}
-
-.names .on span {
+.bar.on {
   opacity: 1;
 }
 
-/* What can't be shown, and what to do about it */
-.message {
+/* ---------------------------------------------------------------- the cards */
+
+.cards {
   display: grid;
-  align-content: end;
-  justify-items: start;
-  gap: 28px;
-  height: calc(100% - 56px);
-  padding: 0 var(--edge) calc(40px + var(--bottom));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 16px;
 }
 
-.home > .message {
-  grid-row: 2 / 4;
-  height: auto;
+.card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  height: min(410px, 64dvh);
+  min-height: 260px;
+  padding: 22px 22px 20px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--card);
+  text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: transform 0.55s var(--give);
+}
+
+.card:active {
+  transform: scale(0.965);
+}
+
+.card:focus-visible {
+  outline-offset: 3px;
+  border-radius: 32px;
+}
+
+.card .art {
+  position: relative;
+  min-height: 0;
+}
+
+.card .art > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card .art > svg {
+  overflow: visible;
+}
+
+.card b {
+  margin-top: 14px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.card .ways {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Low on every card, and bright on the one that plays: it works, and then it's found */
+.card .light {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(70% 62% at 50% 42%, rgb(255 143 82 / 0.42), transparent 78%);
+  opacity: 0.3;
+  transition: opacity 0.8s;
+}
+
+.card .light.found {
+  background: radial-gradient(70% 62% at 50% 42%, rgb(127 159 245 / 0.44), transparent 78%);
+  opacity: 0;
+}
+
+.card.on .light {
+  opacity: 1;
+}
+
+.card.on .light.found,
+.card.done .light {
+  opacity: 0;
+}
+
+.card.done .light.found {
+  opacity: 0.3;
+}
+
+.card.on.done .light.found {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- what can't be shown, and what to do about it */
+
+.message {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: calc(100dvh - 180px - var(--top) - var(--bottom));
+  padding: 0 32px;
+  text-align: center;
 }
 
 .message p {
-  max-width: 13em;
-  font-size: clamp(29px, 8.4vw, 40px);
-  font-stretch: 125%;
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.045em;
+  max-width: 14em;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.014em;
   text-wrap: balance;
 }
 
@@ -144,43 +177,77 @@ output.message {
 }
 
 @media (min-width: 1000px) {
-  .home::before {
-    background: radial-gradient(50% 72% at 68% 46%, rgb(127 159 245 / 0.34), transparent 74%);
-  }
-
-  .home {
-    grid-template: auto minmax(0, 1fr) / 47% 1fr;
-  }
-
   .home > header {
-    grid-area: 1 / 1 / 2 / 3;
+    max-width: 1368px;
+    margin: 0 auto;
+    padding-top: calc(34px + var(--top));
+    padding-bottom: 20px;
   }
 
-  .stage {
-    grid-area: 1 / 2 / 3 / 3;
-    margin: 44px 56px 44px 0;
+  .home h1 {
+    font-size: 44px;
   }
 
-  .names {
-    grid-area: 2 / 1;
-    align-self: end;
-    max-height: 100%;
-    margin: 0;
-    padding: 0 var(--edge) 48px;
-    scroll-snap-type: none;
-    mask-image: none;
+  .bar {
+    height: calc(72px + var(--top));
+    padding-top: calc(18px + var(--top));
+    font-size: 18px;
   }
 
-  .names li {
-    padding-bottom: 4px;
+  /* The first one is the largest, and the others stand beside it and below it */
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(220px, 36dvh, 330px);
+    max-width: 1368px;
+    padding: 0 48px;
   }
 
-  .names b {
-    font-size: clamp(44px, 4.6vw, 72px);
-    line-height: 0.94;
+  .cards li:first-child {
+    grid-area: 1 / 1 / 3 / 3;
+  }
+
+  /* As long as there are only a few, each of them gets the width of two */
+  .cards:not(:has(li:nth-child(5))) li {
+    grid-column-end: span 2;
+  }
+
+  .card {
+    height: 100%;
+    min-height: 0;
+    padding: 20px 22px 18px;
+  }
+
+  .card:hover {
+    transform: scale(1.015);
+  }
+
+  .card:active {
+    transform: scale(0.985);
+  }
+
+  .card b {
+    margin-top: 10px;
+    font-size: 21px;
+  }
+
+  .card .ways {
+    margin-top: 2px;
+  }
+
+  .cards li:first-child .card {
+    padding: 36px 32px 28px;
+  }
+
+  .cards li:first-child b {
+    margin-top: 16px;
+    font-size: 34px;
+  }
+
+  .cards li:first-child .ways {
+    font-size: 17px;
   }
 
   .message p {
-    font-size: 64px;
+    font-size: 40px;
   }
 }

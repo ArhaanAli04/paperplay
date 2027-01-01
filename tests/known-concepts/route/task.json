@@ -1,0 +1,26 @@
+{
+  "problem": "Find the shortest route between two places on a map of roads.",
+  "oneStep": "One step is one place checked: the method takes that place as settled, and won't look at it again.",
+  "form": "The example is { places: [{ name, x, y }], roads: [[name, name, length]], from, to }.\n- A road can be used in both directions. A road's length is never shorter than the straight line between its two places. x, y and the lengths use the same unit. There is always a route.\n- There are no settings.\n\nRecord these steps:\n- \"check\", each time a place is settled, with the facts { place, distance }. \"distance\" is the length of the shortest way from the start to that place. The start is the first place settled. The end is the last one: stop as soon as the end itself is settled, not when it is first seen.\n- \"finish\", once, as the last step, with the facts { route, length }. \"route\" is the list of names from the start to the end.\n\n\"count\" is the number of places settled so far. The last step repeats it.\nReturn the same object as the facts of \"finish\".",
+  "facts": {
+    "dijkstra": "",
+    "a-star": "For the estimate of what is left, use the straight line to the end."
+  },
+  "papers": {
+    "dijkstra": "dijkstra-1959",
+    "a-star": "hart-1968"
+  },
+  "limits": [
+    {
+      "list": "places",
+      "least": 2,
+      "most": 14
+    },
+    {
+      "list": "roads",
+      "least": 1,
+      "most": 26
+    }
+  ],
+  "settings": []
+}

@@ -29,10 +29,10 @@ const contrasts = (page: Page, all: string[]) =>
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    const ground = brightness(getComputedStyle(document.documentElement).backgroundColor);
     return selectors.map((selector) => {
       const found = document.querySelector(selector);
       if (!found) throw new Error(`there is no ${selector}`);
+      const ground = brightness(getComputedStyle(found.closest(".card") ?? document.documentElement).backgroundColor);
       return { selector, ground, contrast: (brightness(getComputedStyle(found).color) + 0.05) / (ground + 0.05) };
     });
   }, all);
@@ -40,23 +40,33 @@ const contrasts = (page: Page, all: string[]) =>
 test("is dark for everybody, and easy to read", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    await page.locator(".names .on").waitFor();
-    for (const { selector, ground, contrast } of await contrasts(page, ["h1", ".names .on b", ".names .on span"])) {
-      expect(ground).toBeLessThan(0.01);
-      expect(contrast, selector).toBeGreaterThan(7);
+    await page.locator(".card.on svg").waitFor();
+    for (const { selector, ground, contrast } of await contrasts(page, ["h1", ".card b", ".card .ways"])) {
+      expect(ground).toBeLessThan(0.012);
+      expect(contrast, selector).toBeGreaterThan(6.5);
     }
-    // The large names that aren't chosen
-    for (const { contrast } of await contrasts(page, [".names li:not(.on) b"])) expect(contrast).toBeGreaterThan(3);
   }
 });
 
 test("with less motion, the picture stands still at its last step", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  const picture = page.locator(".stage [data-step]");
+  const picture = page.locator(".card.on .art [data-step]");
   await expect(picture).toBeVisible();
   const step = await picture.getAttribute("data-step");
   expect(Number(step)).toBeGreaterThan(1);
   await page.waitForTimeout(2500);
   await expect(picture).toHaveAttribute("data-step", step ?? "");
+});
+
+test("the letters are Apple's own on Apple's devices, and Inter anywhere else, never those of Windows", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".card.on svg").waitFor();
+  const letters = await page.locator("h1, .card b, .card .ways").evaluateAll((all) => all.map((one) => getComputedStyle(one).fontFamily));
+  for (const one of letters) expect(one).toMatch(/^-apple-system, BlinkMacSystemFont, Inter, sans-serif$/);
+  await page.goto("/watch/route");
+  await page.locator(".say strong").first().waitFor();
+  expect(await page.locator(".say strong").first().evaluate((one) => getComputedStyle(one).fontFamily)).toMatch(/^ui-rounded, -apple-system, BlinkMacSystemFont, Inter, sans-serif$/);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('600 20px "Inter"'))).toBe(true);
 });

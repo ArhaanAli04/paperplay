@@ -47,12 +47,14 @@ const wrongs = (page: Page) =>
     // In a low window, the page scrolls behind the controls
     const low = document.documentElement.scrollHeight > window.innerHeight;
     const around = [...document.querySelectorAll(`.visual > header h1, .question, .legend${low ? "" : ", .line"}`)];
+    // The slider in the line may be larger than what can be seen of it, for fingers
+    const place = (one: Element) => (one.className === "line" ? [box(one)] : letters(one));
     for (const [i, one] of around.entries()) {
-      const lines = one.className === "line" ? [box(one)] : letters(one);
+      const lines = place(one);
       for (const line of lines) {
         if (!inside(line, paper, 0)) wrong.push(`"${one.textContent}" leaves the page`);
         for (const room of rooms) if (meet(line, box(room))) wrong.push(`"${one.textContent}" lies on an approach`);
-        for (const other of around.slice(i + 1)) if (letters(other).some((there) => meet(line, there))) wrong.push(`"${one.textContent}" lies on "${other.textContent}"`);
+        for (const other of around.slice(i + 1)) if (place(other).some((there) => meet(line, there))) wrong.push(`"${one.textContent}" lies on "${other.textContent}"`);
       }
     }
     if (document.documentElement.scrollWidth > window.innerWidth) wrong.push("the page scrolls sideways");
@@ -91,6 +93,42 @@ for (const [width, height] of [[360, 600], [844, 390], [1024, 600]] as const) {
     }
   });
 }
+
+test("while the code runs, nothing lies on anything, and the pictures stay where they are", async ({ page }) => {
+  const rooms = () => page.locator(".pic").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, width, height }) => [x, y, width, height].map(Math.round).join(" ")));
+  for (const [concept, count] of [["route", 1], ["route", 2], ["next-word", 2], ["birds", 3], ["birds", 4]] as const) {
+    await open(page, concept, count, "no-preference");
+    await press(page, "Pause").click();
+    const before = await rooms();
+    await press(page, "Run it again").click();
+    for (const words of ["Runs on this device.", "Ran here in"]) {
+      await expect(page.locator(".say").first()).toContainText(words, { timeout: 15_000 });
+      expect(await wrongs(page), `${count} of ${concept}: ${words}`).toEqual([]);
+      expect(await rooms(), `${count} of ${concept}: ${words}`).toEqual(before);
+      await expect(press(page, "Run it again")).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
+test("a run that takes long can be stopped, and one that fails says so", async ({ page }) => {
+  await open(page, "route");
+  let letGo: (() => void) | undefined;
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  await page.route("**/*.wasm", async (route) => {
+    await held;
+    await route.abort();
+  }, { times: 1 });
+  await press(page, "Run it again").click();
+  await press(page, "Stop").click();
+  await expect(page.locator(".say").first()).toContainText("1place checked");
+  await expect(press(page, "Run it again")).toBeVisible();
+  await press(page, "Run it again").click();
+  letGo?.();
+  await expect(page.locator(".say").first()).toContainText("No internet to run it.");
+  await expect(page.locator(".say").first()).toContainText("places checked");
+});
 
 test("a visual starts by itself, unless somebody wants less motion", async ({ page }) => {
   await open(page, "sorting", undefined, "no-preference");

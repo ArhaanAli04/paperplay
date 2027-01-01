@@ -19,7 +19,26 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 
 ## 2. Start
 
-**Until Day 18, tests use `trial/`.** Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
+**A few requests through the agents' own function** run with `live.yml`. Change `.github/ask/live.json` on the day's branch and push it alone, after the checks of the commit before are green:
+
+```json
+{
+  "run": "day19-1",
+  "what": "checker",
+  "requests": 5
+}
+```
+
+`requests` is the most that it may send. `run` only makes the file different, so that it starts again. It only gets the key for free models.
+
+| `what` | Does |
+| --- | --- |
+| `small` | Three small requests with `scripts/live.py`. What came back is in the log of the job `ask`, and nothing is committed |
+| `checker` | Runs each Checker with its saved answers, asks the model what is still missing, and commits the answers to `tests/saved-answers/checker/`. Do it again until nothing is missing. To see what's next without asking, run `uv run python ../scripts/live_checker.py questions ../out/questions.json` in `agents/` |
+
+A changed instruction makes all its saved answers out of date, and asking for them again costs requests. So change several things at once.
+
+**A whole trial with the known concepts** uses `trial/`. Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
 
 ```json
 {

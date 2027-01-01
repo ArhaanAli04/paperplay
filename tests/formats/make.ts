@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
-type File = "record" | "plan" | "visual";
+type File = "record" | "plan" | "visual" | "sheet";
 type Json = null | boolean | number | string | Json[] | { [name: string]: Json };
 /** Where in the file, and what goes there. Undefined takes it out. */
 type Change = [path: string, value: Json | undefined];
@@ -68,8 +68,21 @@ const BROKEN: { name: string; file: File; change: Change[] | string; says: strin
   { name: "amount-shown-as-percentage", file: "visual", change: [["plan.number", { from: "count", percent: "checked" }]], says: ['"a-star": the count isn\'t a percentage, so "number" needs "one" and "many".', '"dijkstra": the count isn\'t a percentage, so "number" needs "one" and "many".'] },
   { name: "percentage-shown-as-amount", file: "visual", change: [["approaches.0.record.units", { count: "percent" }]], says: ['"dijkstra": the count is a percentage, so "number" needs "percent".'] },
   { name: "limit-too-small", file: "visual", change: [["limits.0.most", 3]], says: ['limits[0] doesn\'t allow the example itself, which has 4 entries in "places".'] },
-  { name: "setting-that-is-not-there", file: "visual", change: [["movable", [{ setting: "speed", name: "Speed", values: [1, 2, 3], line: "The winner changes." }]]], says: ['movable[0].setting is "speed", but the records have no such setting.'] },
+  { name: "setting-that-is-not-there", file: "visual", change: [["movable", [{ setting: "speed", name: "Speed", values: [1, 2, 3], wins: ["dijkstra", "", "a-star"], line: "The winner changes." }]]], says: ['movable[0].setting is "speed", but the records have no such setting.'] },
+  { name: "winner-that-never-changes", file: "visual", change: [["approaches.0.record.settings", { bends: 1 }], ["approaches.1.record.settings", { bends: 1 }], ["movable", [{ setting: "bends", name: "Bends", values: [0, 1, 2], wins: ["a-star", "", "a-star"], line: "The winner changes." }]]], says: ["movable[0] has the same winner at every value, so it doesn't belong here."] },
+  { name: "winner-from-elsewhere", file: "visual", change: [["approaches.0.record.settings", { bends: 1 }], ["approaches.1.record.settings", { bends: 1 }], ["movable", [{ setting: "bends", name: "Bends", values: [0, 1, 2], wins: ["a-star", "somebody", "dijkstra", ""], line: "The winner changes." }]]], says: ['movable[0].wins has "somebody", but no approach has that id.', "movable[0].wins needs one entry for each value."] },
   { name: "public-left-out", file: "visual", change: [["public", GONE]], says: ['The file needs "public".'] },
+
+  // The Checker's tests
+  { name: "no-rule-at-all", file: "sheet", change: [["rules", []]], says: ["rules has 0 entries, and it needs at least 1."] },
+  { name: "no-code", file: "sheet", change: [["code", GONE]], says: ['The file needs "code".'] },
+  { name: "function-with-a-space", file: "sheet", change: [["rules.0.test", "starts right"]], says: ['rules[0].test can\'t be "starts right", because it has another form.'] },
+  { name: "two-rules-in-one", file: "sheet", change: [["rules.1.test", "startsRight"], ["slow.test", "make"]], says: ['code needs "make" for two things at once.', 'code needs "startsRight" for two things at once.'] },
+  { name: "list-and-setting-alike", file: "sheet", change: [["settings.0.setting", "roads"]], says: ['settings has "roads", and a list has that name too.'] },
+  { name: "limits-upside-down", file: "sheet", change: [["limits.1.least", 27], ["settings.0.least", 0.7]], says: ['limits[1].least can\'t be larger than "most".', 'settings[0].least can\'t be larger than "most".'] },
+  { name: "whole-with-a-fraction", file: "sheet", change: [["settings.0.whole", true]], says: ['settings[0] is only for whole numbers, so "least" and "most" have to be whole too.'] },
+  { name: "worked-without-an-answer", file: "sheet", change: [["worked.0.result", {}]], says: ["worked[0].result is empty, so it shows nothing."] },
+  { name: "slow-for-nothing", file: "sheet", change: [["slow.upTo", [{ list: "places", most: 1 }, { list: "cars", most: 3 }]]], says: ['slow.upTo[0] allows no example at all, because "places" has at least 2 entries.', 'slow.upTo[1].list is "cars", but "limits" doesn\'t have it.'] },
 ];
 
 function put(value: Json, [first = "", ...rest]: string[], wanted: Json | undefined): Json {

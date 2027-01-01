@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "problem": "A small memory holds only 3 pages. Which one has to make room?",
+  "shapes": "Each frame is a place in the memory, and the number in it is a page.",
+  "parts": [
+    {
+      "id": "slot-{slot}",
+      "for": "example.slots",
+      "type": "box"
+    },
+    {
+      "id": "page-{page}",
+      "for": "step.held",
+      "type": "box",
+      "label": "{page}",
+      "inside": "slot-{slot}"
+    }
+  ],
+  "layout": {
+    "type": "row",
+    "shared": true
+  },
+  "looks": {
+    "load": [
+      {
+        "part": "slot-{slot}",
+        "colour": "active"
+      },
+      {
+        "part": "page-{page}",
+        "colour": "active"
+      }
+    ],
+    "swap": [
+      {
+        "part": "slot-{slot}",
+        "colour": "active"
+      },
+      {
+        "part": "page-{page}",
+        "colour": "active"
+      }
+    ],
+    "hit": [
+      {
+        "part": "page-{page}",
+        "colour": "active"
+      }
+    ]
+  },
+  "say": {
+    "load": "{page} goes into a free place.",
+    "swap": "{page} takes the place of {old}.",
+    "hit": "{page} is already there."
+  },
+  "number": {
+    "from": "count",
+    "one": "page loaded",
+    "many": "pages loaded"
+  }
+}

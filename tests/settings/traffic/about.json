@@ -1,0 +1,47 @@
+{
+  "id": "traffic",
+  "title": "Traffic lights",
+  "mode": "compare",
+  "seed": 1,
+  "problem": "Cars come from two sides of a crossing, and only one side can have green.",
+  "number": {
+    "one": "second waited for each car",
+    "many": "seconds waited for each car",
+    "better": "less"
+  },
+  "rightAnswer": "Compare. With a shortest green of 5 seconds the fixed plan wins, and from 8 seconds on the longest queue does.",
+  "approaches": [
+    {
+      "id": "planned",
+      "name": "Fixed plan",
+      "paper": {
+        "title": "Traffic Signal Settings",
+        "authors": "F. V. Webster",
+        "year": 1958
+      }
+    },
+    {
+      "id": "longest-queue",
+      "name": "Longest queue first",
+      "paper": {
+        "title": "Max pressure control of a network of signalized intersections",
+        "authors": "P. Varaiya",
+        "year": 2013
+      }
+    }
+  ],
+  "tries": [
+    {
+      "setting": "shortestGreen",
+      "name": "Shortest green light",
+      "unit": "seconds",
+      "values": [
+        5,
+        8,
+        10,
+        15,
+        20
+      ]
+    }
+  ]
+}

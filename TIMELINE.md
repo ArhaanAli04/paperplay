@@ -57,7 +57,7 @@ This part is for the Claude sessions that do the work. A session knows nothing f
 
 - **One main agent runs each day.** It splits the day into parts, uses subagents where they help, answers their questions, then checks and joins their work. It does small days alone.
 - **It answers from the plan.** If the plan doesn’t say, it writes the options and a recommendation in the day’s brief, takes the recommended one, and adds a line to `docs/decisions.md`, so that you can see it and change it.
-- **It merges a day into `develop`** once every test passes, then starts the next one.
+- **It merges a day into `develop`** once every test passes, then starts the next one. The day becomes one commit in the owner’s name, and Claude is never its author or co-author (the owner, Dec 31, 2026).
 - **It never decides three things alone:** spending money, changing something you decided, or releasing to `main`. Those wait for you, and the work goes on with whatever doesn’t depend on them.
 - **You start each build with a message,** such as “build tonight”. From then on it needs nothing from you. The aim is at least one day each time. While there’s room for another whole day, the next one starts straight away. In the morning you get one short message.
 
@@ -116,7 +116,7 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 
 - Build only what the day lists. A new idea goes into `docs/later.md`.
 - Anything a person can see ships with its screen on the same day, in both layouts.
-- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen follows `docs/design.md`, and it’s always dark. A day whose screen is designed already has a line “Design”, with the names of the pictures in `docs/design/`.
+- **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen follows `docs/design.md`, and it’s always dark. A day whose screen is designed already has a line “Design”. Names of pictures there are in `docs/design/`, and those that begin with `next` are in `docs/pictures/day16c/`. Letters, buttons, cards and movement are always those of the second design day.
 - Write tests along with the code. Tests use saved AI answers in `tests/saved-answers/`, so they’re free and always give the same result.
 - Packages named in the plan or in this timeline are fine to add. Any other package is written in the day’s brief with a reason, goes into `docs/decisions.md`, and has to be widely used.
 - If the same problem has beaten three different fixes, give it to a subagent that hasn’t seen them. If that fails too, merge what works, give the stuck part a day of its own, such as 12b, mark it Waiting for you with what was tried, and go on with days that don’t need it.
@@ -452,7 +452,7 @@ Focus: AI-written code can’t do harm, and wrong code gets caught.
 - **Build, in `sandbox/`:**
   - QuickJS in its own Node process, which the Python server starts. That process gets no keys at all in its settings.
   - What method code can use: the example, the settings, a way to record a step, and random numbers from a fixed starting point. There’s no internet, no files and no clock.
-  - The limits: 64 MB of memory and 2 seconds. Render’s processor is about a tenth of a normal one, so count work done and not time passed. Otherwise the same code would pass on a laptop and fail on the server. Set the count so that it equals 2 seconds on the cloud computer, and add a hard stop at 20 real seconds.
+  - The limits: 64 MB of memory and 2 seconds. Render’s processor is about a tenth of a normal one, so count work done and not time passed. Otherwise the same code would pass on a laptop and fail on the server. The count is the time that the processor really worked on it. Add a hard stop from outside at 60 real seconds, because 2 seconds of work already take 22 with a tenth of a processor.
   - What comes back is treated as untrusted. Its size and shape are checked with Day 7’s rules before anything reads it.
 - **Tests:** an endless loop, a huge memory grab, a try at reaching the internet, a try at reading a file or a key, a result of 100 MB, and a result in the wrong shape. All are stopped with a plain reason, and the server keeps running.
 - **Verify:** the correct trial code gives exactly the records it gave on Day 6.
@@ -466,6 +466,19 @@ Focus: AI-written code can’t do harm, and wrong code gets caught.
   - Load the engine only when it’s needed, so that the app still opens fast.
 - **Tests:** Day 15’s bad code again, in both browser engines. The page stays usable while a loop is being stopped.
 - **Verify:** the server, a phone-sized browser and a laptop browser give the same record, character for character, for all three trial concepts.
+
+### Second design day — Apple-like, with round numbers
+
+It comes right after Day 16 and has no number either.
+
+- **Needs you:** look at it on your iPhone, because its blur and its letters can’t be seen anywhere else.
+- **Meanwhile:** Days 17 to 21 can go ahead, because they build no screen.
+- **Branch:** `feature/day16c-apple-look`
+- **Before it:** you compared Night with an Apple-like version of it on a page of its own, and chose the second one with round numbers.
+- **Build:** the dark room, the light and the moving pictures stay. Everything around them changes: Apple’s own letters where a device has them, large cards on the start page that open into their visual, buttons of glass, papers on a sheet, and visuals that you pull down to close.
+- **What stays:** very little text, the visual as the main thing, easy reading, “reduce motion”, and quick on a normal phone. Glass gets a plain ground where a device can’t blur.
+- **Later screens:** `docs/design.md` says for every day how its screen looks in this version.
+- **Verify:** all tests pass, a slow phone still moves smoothly, and you’ve looked at it at the preview address.
 
 ### Day 17 — The Checker’s tools
 
@@ -545,7 +558,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day22-login`
 - **Read:** plan part 7 (“Your keys and data stay private”).
-- **Design:** `login` and `first`: the login, and the first start with nothing saved.
+- **Design:** `login` and `first`: the login, and the first start with nothing saved. One sentence in the middle, and one white capsule near the thumb.
 - **Build:**
   - Sign in with Google through Neon Auth, with a sign-in screen in both layouts.
   - Render checks the token’s signature, its end time and your email on every call. A token lasts 15 minutes, so the app renews it quietly.
@@ -559,7 +572,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day23-run-engine`
 - **Read:** plan part 5 (calls, stages of a run) and part 3 (rules for all six).
-- **Design:** `working`: one agent at a time fills the screen, with its name, a huge number and one sentence. This replaces the short list of six.
+- **Design:** `working`: one agent at a time fills the screen, with its name, a huge number and one sentence. `next-finder`, `next-checker` and `next-agents`: the six agents are one capsule of glass at the bottom that opens into a list.
 - **Build:**
   - The whole run in LangGraph, with all nine stages: `finding`, `deciding`, `waiting_for_you`, `building`, `checking`, `drawing`, `reviewing`, `ready`, `stopped`. Simple stand-ins play each agent for now.
   - The calls `POST /runs`, `GET /runs/{id}` and `POST /runs/{id}/cancel`, plus `GET /runs` to list the unfinished ones. That last one is how you come back to a run hours later.
@@ -572,7 +585,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day24-builders`
 - **Read:** plan part 3 (Builders and Checker).
-- **Design:** `builders` and `checker`: one column of code for each approach. What the numbers show has to have happened.
+- **Design:** `builders` and `checker`: one column of code for each approach, in the frame of Day 23. What the numbers show has to have happened.
 - **Build:**
   - One Builder for each approach, all at the same time. Each sees only its own approach, its passages, the example and what counts as one step.
   - The loop with the Checker: up to three tries in all, each with the exact complaint. Every version and complaint goes into `attempts`.
@@ -645,7 +658,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day30-saved-visuals`
 - **Read:** plan part 5 (saved visual, calls) and part 10.
-- **Design:** Home is in the app since the Design day, with huge names on both sizes instead of a list or a grid. Deleting still needs a design.
+- **Design:** Home is in the app since the second design day, with large cards that open into their visual. A long press or a right click on a card offers Delete, which asks once.
 - **Build:**
   - The small Cloudflare service in `worker/`, with `GET /visuals`, `GET /visuals/{id}` and `DELETE /visuals/{id}`. It checks your token and email itself, as Render does.
   - Saving goes through this service with `VISUALS_SAVE_KEY`. It can reach that one store and nothing else, so the agent server never holds a wider Cloudflare key.
@@ -701,7 +714,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day34-finder`
 - **Read:** plan part 3 (Finder).
-- **Design:** `home` and `typing`: the bar “Type a concept”, and letters made of dust.
+- **Design:** `next-home` and `typing`: the bar “Type a concept” is a capsule of glass over the cards, and the letters are made of dust.
 - **Build:**
   - Turn a concept into search phrases, search, read the summaries, and return up to eight candidates. Each has a name, the problem it solves, one plain sentence, its paper, and the passage that describes its steps.
   - A candidate counts only if its source could be read. A name that the AI only remembers is thrown out by plain code.
@@ -716,7 +729,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day35-decider`
 - **Read:** plan part 3 (Decider) and part 2 (“When to compare, and when not to”).
-- **Design:** `cannot`: one sentence, and one concept to try instead.
+- **Design:** `cannot`: one large sentence in the middle, and one capsule with a concept to try instead.
 - **Build:**
   - Is it one method or a problem? One method is explained, and its rivals are saved for the Compare button. For a problem, the three tests decide: real rivals with readable sources, the same problem, and the same example.
   - At most four approaches, the ones that differ most. Never a weak rival to fill a second panel.
@@ -731,7 +744,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day36-your-check`
 - **Read:** plan part 2 (screens) and part 5 (notes on the pause).
-- **Design:** `check`: every approach that was found stands in one list, and a tap takes it in or out, up to four. So Remove and Swap are the same tap.
+- **Design:** `check`: every approach that was found stands in one list, and a tap takes it in or out, up to four. So Remove and Swap are the same tap. Each row has a round tick at its right, and one white capsule under the list goes on.
 - **Build:**
   - The pause, with LangGraph’s interrupt. The paused step starts again from its beginning when the run resumes, so it holds no AI request.
   - The “Your check” screen in both layouts: each approach with one plain line and its paper, the example, and Remove, Swap and Go ahead. Swap offers the candidates that weren’t picked.
@@ -746,7 +759,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day37-compare`
 - **Read:** plan part 2 (“When you tap Compare”).
-- **Design:** `one`: a visual with one approach and its Compare button.
+- **Design:** `one`: a visual with one approach. Its Compare button is a capsule of glass beside the controls.
 - **Build:**
   - Compare on a visual that explains one method, and `POST /runs/{id}/compare`.
   - The approach you already have keeps its code and its example, so only the rivals are built. The saved list of rivals is used first.
@@ -776,7 +789,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day39-pdf-upload`
 - **Read:** plan part 2 (PDF upload) and part 7 (your data).
-- **Design:** `home`: the paper sign in the bar opens the upload.
+- **Design:** `next-home`: the round paper button beside the bar opens the upload.
 - **Build:**
   - A button on Home and dropping a file on the laptop. PDF only, at most 20 MB, checked on the server too.
   - The text is read out straight away and the file is deleted at once. Render’s disk is wiped when it sleeps, so a file can’t wait there. The text stays with the run and is deleted when the run ends.
@@ -791,7 +804,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day40-own-example-1`
 - **Read:** plan part 2 (“When you change the example”).
-- **Design:** `example`: your example isn’t a screen of its own. “Try yours” stands on the visual, and you change its parts right there.
+- **Design:** `example`: your example isn’t a screen of its own. “Try yours” is a capsule of glass on the visual, and you change its parts right there.
 - **Build:**
   - “Try your own example” opens only on a visual that has passed review.
   - Editing lists, words, numbers and grids, within the limits that the Decider set. It has its own screen on the phone and sits beside the visual on the laptop.
@@ -805,7 +818,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 
 - **Branch:** `feature/day41-own-example-2`
 - **Read:** plan part 4 (“Settings can change the winner”).
-- **Design:** `example`: a ring around the start and the goal, and the numbers change while you drag.
+- **Design:** `example`: a ring around the start and the goal that follows your finger, and the numbers change while you drag.
 - **Build:**
   - Editing networks and free positions: tap or drag on the phone, drag with the mouse on the laptop. Move a place, add or remove a road, change the start and the end.
   - The one line when a setting changes the winner, such as “With a longer green light, the other one wins”, and a slider for it. The slider offers only values that the Checker has tried.
@@ -816,7 +829,7 @@ Focus: everything that’s left in the plan, then a week of real use.
 ### Day 42 — Every way it can go wrong
 
 - **Branch:** `feature/day42-states`
-- **Design:** Every message looks like the ones that the app has: one large sentence, and at most one button.
+- **Design:** Every message looks like the ones that the app has: one large sentence in the middle, and at most one white capsule.
 - **Build:**
   - Go through every screen and every call. Each one needs a loading state, an empty state and an error state, in both layouts, in plain words that say what to do next.
   - Check each of these by causing it: no internet, Render asleep, Render down, Neon asleep, free requests used up, 40 requests reached, monthly limit reached, signed out in the middle of a run, no paper found, can’t be drawn, one approach dropped, all dropped, drawing failed, and a save that failed.

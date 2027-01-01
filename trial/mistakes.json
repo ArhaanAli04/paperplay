@@ -1,0 +1,171 @@
+[
+  {
+    "concept": "route",
+    "approach": "dijkstra",
+    "what": "keeps the first way it finds to a place, even if a shorter one turns up",
+    "change": [
+      [
+        "(!best.has(other) || distance < best.get(other))",
+        "!best.has(other)"
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "dijkstra",
+    "what": "uses roads in one direction only",
+    "change": [
+      [
+        "roads.get(b).push([a, length]);",
+        ""
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "dijkstra",
+    "what": "checks a place again each time a road leads to it",
+    "change": [
+      [
+        "if (!checked.has(other) && (!best.has(other) || distance < best.get(other))) {",
+        "if (checked.has(other)) record(\"check\", { place: other, distance: best.get(other) }, checked.size);\n      else if (!best.has(other) || distance < best.get(other)) {"
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "a-star",
+    "what": "trusts its estimate twice as much, so it can miss the shortest route",
+    "change": [
+      [
+        "const total = distance + straight(place);",
+        "const total = distance + 2 * straight(place);"
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "a-star",
+    "what": "leaves the estimate out, so it's Dijkstra under another name",
+    "change": [
+      [
+        "const total = distance + straight(place);",
+        "const total = distance;"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "top-k",
+    "what": "keeps one word too many",
+    "change": [
+      [
+        "if (kept.length === settings.k) break;",
+        "if (kept.length === settings.k + 1) break;"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "top-k",
+    "what": "takes the list as it comes, without sorting it",
+    "change": [
+      [
+        "[...example.words].sort((a, b) => b.chance - a.chance)",
+        "[...example.words]"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "nucleus",
+    "what": "leaves out the word that reaches the target",
+    "change": [
+      [
+        "kept.push({ word, chance });",
+        "if (kept.length > 0 && total + chance >= settings.p) break;\n    kept.push({ word, chance });"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "nucleus",
+    "what": "doesn't scale the chances up again",
+    "change": [
+      [
+        "kept.map((item) => item.chance / total)",
+        "kept.map((item) => item.chance)"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "nucleus",
+    "what": "always picks the most likely word",
+    "change": [
+      [
+        "if (sum > point) {",
+        "if (sum > 0) {"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "vicsek",
+    "what": "a bird forgets to count itself",
+    "change": [
+      [
+        "if (Math.hypot(apart",
+        "if (other.id === me.id && birds.length > 1) continue;\n        if (Math.hypot(apart"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "vicsek",
+    "what": "averages the angles as plain numbers, so 179 and -179 degrees give 0",
+    "change": [
+      [
+        "angle: Math.atan2(y, x) +",
+        "angle: birds.filter((o) => Math.hypot(apart(me.x, o.x), apart(me.y, o.y)) <= settings.near)\n          .reduce((sum, o, i, all) => sum + o.angle / all.length, 0) +"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "vicsek",
+    "what": "birds decide one after the other instead of at the same time",
+    "change": [
+      [
+        "birds = birds.map((me) => {",
+        "birds = birds.map((bird) => ({ ...bird }));\n    birds.forEach((me, index) => {\n      birds[index] = ((me) => {"
+      ],
+      [
+        "+ (random() - 0.5) * settings.noise,\n      };\n    });",
+        "+ (random() - 0.5) * settings.noise,\n      };\n      })(me);\n    });"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "reynolds",
+    "what": "doesn't see neighbours across the edge of the area",
+    "change": [
+      [
+        "wrap(to - from + size / 2) - size / 2",
+        "to - from"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "reynolds",
+    "what": "flies away from the middle of the flock instead of towards it",
+    "change": [
+      [
+        "centre[axis] *= 0.05 / near;",
+        "centre[axis] *= -0.05 / near;"
+      ]
+    ]
+  }
+]

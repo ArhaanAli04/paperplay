@@ -1,0 +1,110 @@
+{
+  "approach": "vicsek",
+  "limits": [
+    {
+      "list": "birds",
+      "least": 1,
+      "most": 22
+    }
+  ],
+  "settings": [
+    {
+      "setting": "moves",
+      "least": 1,
+      "most": 12,
+      "whole": true
+    },
+    {
+      "setting": "noise",
+      "least": 0,
+      "most": 0.5,
+      "whole": false
+    }
+  ],
+  "worked": [
+    {
+      "says": "Two birds fly nearly the same way, at 179 and -179 degrees. After one move they fly exactly the same way, and not back.",
+      "example": {
+        "size": 20,
+        "birds": [
+          {
+            "id": 0,
+            "x": 10,
+            "y": 10,
+            "angle": 3.12
+          },
+          {
+            "id": 1,
+            "x": 11,
+            "y": 10,
+            "angle": -3.12
+          }
+        ]
+      },
+      "settings": {
+        "near": 4,
+        "tooClose": 1.2,
+        "speed": 0.4,
+        "topSpeed": 0.6,
+        "noise": 0,
+        "moves": 1
+      },
+      "result": {
+        "aligned": 100
+      }
+    },
+    {
+      "says": "Two birds that are too far apart to see each other keep their opposite ways.",
+      "example": {
+        "size": 20,
+        "birds": [
+          {
+            "id": 0,
+            "x": 5,
+            "y": 5,
+            "angle": 0
+          },
+          {
+            "id": 1,
+            "x": 15,
+            "y": 15,
+            "angle": 3.141592653589793
+          }
+        ]
+      },
+      "settings": {
+        "near": 4,
+        "tooClose": 1.2,
+        "speed": 0.4,
+        "topSpeed": 0.6,
+        "noise": 0,
+        "moves": 3
+      },
+      "result": {
+        "aligned": 0
+      }
+    }
+  ],
+  "rules": [
+    {
+      "says": "It records every move with all birds, inside the area, and the last step says the same as the result.",
+      "test": "movesAllBirds"
+    },
+    {
+      "says": "The count says how much the birds fly the same way, from 0 to 100.",
+      "test": "countsHowAligned"
+    },
+    {
+      "says": "A bird flies as far as its speed says, and comes back on the other side when it leaves the area.",
+      "test": "fliesAsFastAsItSays"
+    },
+    {
+      "says": "Each bird takes the average direction of all birds near it before the move, itself included, plus the noise.",
+      "test": "turnsLikeItsNeighbours"
+    },
+    {
+      "says": "The noise is as strong as the setting says.",
+      "test": "hasNoise"
+    }
+  ]
+}

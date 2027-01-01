@@ -17,11 +17,11 @@ from typing import Any
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "agents"))
 
-from paperplay_agents.formats import NotRight, read_plan, read_record, read_visual  # noqa: E402
+from paperplay_agents.formats import NotRight, read_plan, read_record, read_sheet, read_visual  # noqa: E402
 
 Json = Any
 
-READERS = {"record": read_record, "plan": read_plan, "visual": read_visual}
+READERS = {"record": read_record, "plan": read_plan, "visual": read_visual, "sheet": read_sheet}
 WORDS = ["", "A", "place-A", "{place}", "{", "constructor", "__proto__", "toString", "ä" * 45, "😀", "count", "step.x"]
 WORDS += ["movement", "percent", "free", "arrow", "box", "0", "1", "a\n", "example.roads", "{0}", "{value}", "place-*"]
 VALUES: list[Json] = [None, True, False, 0, 1, -1, 2.5, 1.0, 1e21, -0.0, 101, 10**400, [], {}, [1], ["A"], *WORDS]

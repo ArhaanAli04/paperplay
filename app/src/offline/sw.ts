@@ -16,11 +16,14 @@ declare const self: {
   clients: { claim: () => Promise<void> };
   location: Location;
 };
-/** The build writes both in. */
+/** The build writes all three in. */
 declare const FILES_OF_BUILD: string[];
+declare const ENGINE_OF_BUILD: string[];
 declare const NAME_OF_BUILD: string;
 
 const FILES = new Set(FILES_OF_BUILD);
+/** The sandbox and its engine. They're kept once somebody has used them, and not before, because they're large. */
+const ENGINE = new Set(ENGINE_OF_BUILD);
 const NAME = `app-${NAME_OF_BUILD}`;
 /** So long a bad connection may take before the page opens from its copy. */
 const PATIENCE = 4000;
@@ -41,6 +44,16 @@ self.addEventListener("activate", (event) => {
 
 const copy = (address: string) => caches.open(NAME).then((cache) => cache.match(address));
 
+async function keep(request: Request): Promise<Response> {
+  const fresh = await fetch(request);
+  if (fresh.ok) {
+    const cache = await caches.open(NAME);
+    // A full disk is no reason not to run it
+    await cache.put(request, fresh.clone()).catch(() => undefined);
+  }
+  return fresh;
+}
+
 /** The newest page, or the copy if the internet or the server isn't there. */
 async function page(request: Request): Promise<Response> {
   const kept = await copy("/");
@@ -59,4 +72,5 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin || pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") event.respondWith(page(request));
   else if (FILES.has(pathname)) event.respondWith(copy(pathname).then((kept) => kept ?? fetch(request)));
+  else if (ENGINE.has(pathname)) event.respondWith(copy(pathname).then((kept) => kept ?? keep(request)));
 });

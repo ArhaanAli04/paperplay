@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The one definition of PaperPlay's three files. After a change, run: node player/formats/make.ts",
+  "$comment": "The one definition of PaperPlay's four files. After a change, run: node player/formats/make.ts",
   "$defs": {
     "StepRecord": {
       "description": "Everything a method did, one step at a time. Facts only, nothing about looks.",
@@ -12,6 +12,7 @@
         "approach": { "$ref": "#/$defs/Id" },
         "example": { "$ref": "#/$defs/Facts" },
         "settings": { "description": "The values that the method ran with. Empty if it has none.", "$ref": "#/$defs/Facts" },
+        "seed": { "description": "The number that all random numbers of this run started from. With it, the same code gives the same record again. Left out, it's 1.", "type": "integer", "minimum": 0 },
         "units": {
           "description": "What a number means when it isn't a plain amount. The name is a fact, or \"count\".",
           "type": "object",
@@ -166,11 +167,18 @@
     "Movable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["setting", "name", "values", "line"],
+      "required": ["setting", "name", "values", "wins", "line"],
       "properties": {
         "setting": { "description": "The name of a setting in every record.", "type": "string", "minLength": 1, "maxLength": 40 },
         "name": { "description": "What it's called on the slider.", "$ref": "#/$defs/Word" },
         "values": { "type": "array", "minItems": 3, "maxItems": 5, "items": { "type": "number" } },
+        "wins": {
+          "description": "Who wins at each of these values: the id of an approach, or nothing if it's even.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": { "type": "string", "maxLength": 80 }
+        },
         "line": { "description": "Says that this setting changes the winner.", "$ref": "#/$defs/Line" }
       }
     },
@@ -183,6 +191,75 @@
         "paper": { "$ref": "#/$defs/Paper" }
       }
     },
+    "TestSheet": {
+      "description": "The Checker's own tests for one approach, written from the paper. Its code runs only in the sandbox.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "approach", "limits", "settings", "worked", "rules", "code"],
+      "properties": {
+        "version": { "const": 1 },
+        "approach": { "$ref": "#/$defs/Id" },
+        "limits": { "description": "How long each list of a random example may be.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/Limit" } },
+        "settings": { "description": "Between which values each setting of a random example lies.", "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/Range" } },
+        "worked": { "description": "Examples whose answer is known, such as one from the paper.", "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/Worked" } },
+        "rules": { "description": "What must hold for every example.", "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/Rule" } },
+        "slow": { "description": "Another way to the same answer, simple and slow, for small examples.", "$ref": "#/$defs/Slow" },
+        "code": { "description": "One script. make(sizes, random) gives a random { example, settings }. The function of a rule gets (record, random), and gives back nothing if the rule holds, or { expected, got }. The function of the slow way gets (example, settings, random), and gives back what the result has to be, or a part of it.", "type": "string", "minLength": 1, "maxLength": 100000 }
+      }
+    },
+    "Range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["setting", "least", "most", "whole"],
+      "properties": {
+        "setting": { "description": "The name of a setting.", "type": "string", "minLength": 1, "maxLength": 40 },
+        "least": { "type": "number" },
+        "most": { "type": "number" },
+        "whole": { "description": "Only whole numbers.", "type": "boolean" }
+      }
+    },
+    "Worked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "example", "settings", "result"],
+      "properties": {
+        "says": { "description": "Where it comes from, and what it shows.", "$ref": "#/$defs/Saying" },
+        "example": { "$ref": "#/$defs/Facts" },
+        "settings": { "$ref": "#/$defs/Facts" },
+        "seed": { "description": "The number that the method's random numbers start from. Left out, it's 1.", "type": "integer", "minimum": 0 },
+        "result": { "description": "What the result has to be, or a part of it.", "$ref": "#/$defs/Facts" }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "test"],
+      "properties": {
+        "says": { "description": "The rule in one plain sentence, for whoever wrote the code.", "$ref": "#/$defs/Saying" },
+        "test": { "description": "The name of its function in the code.", "$ref": "#/$defs/Function" }
+      }
+    },
+    "Slow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "test", "upTo"],
+      "properties": {
+        "says": { "description": "How it gets there, in one plain sentence.", "$ref": "#/$defs/Saying" },
+        "test": { "description": "The name of its function in the code.", "$ref": "#/$defs/Function" },
+        "upTo": { "description": "Only for examples whose lists are at most this long. A list that isn't named here may have any length.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/UpTo" } }
+      }
+    },
+    "UpTo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["list", "most"],
+      "properties": {
+        "list": { "description": "The name of a list in the example.", "type": "string", "minLength": 1, "maxLength": 40 },
+        "most": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "Function": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+    "Saying": { "type": "string", "minLength": 1, "maxLength": 200 },
     "Facts": { "description": "Named values in the method's own terms.", "type": "object" },
     "Id": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "Kind": { "type": "string", "maxLength": 20, "pattern": "^[a-z][a-zA-Z0-9]*$" },

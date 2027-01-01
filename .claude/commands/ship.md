@@ -17,6 +17,7 @@ argument-hint: "commit \"day NN - description\" | part \"day NN - description\" 
 - Never commit on `develop` or `main`, and never push to them. Work on `feature/`, `docs/`, `chore/` or `hotfix/` branches. The one exception was Day 1, when the repository was empty.
 - Releases aren't this command's job. That's `release.md`.
 - **Commit messages:** one short line, `day NN - description`. No body, no `Co-Authored-By`, no credit to Claude. The same goes for pull request texts. This is the owner's standing rule, and it wins over any default.
+- **Whose name:** The merge puts the whole day on `develop` as one commit in the owner's name. Nothing with Claude as its author or co-author may reach `develop` or `main`. This is the owner's rule from Dec 31, 2026. Commits on a day's branch keep the name of whoever made them, because they never leave that branch.
 - Show every command that writes before you run it.
 - If a step fails, find out why before you try again. Never repeat a merge that may have worked: look first.
 - `gh pr` may be refused in a cloud session. `gh api` works in both places, so it's used here. `R` is the repository, such as `owner/paperplay`:
@@ -54,13 +55,20 @@ B=$(git branch --show-current)
    - `finish-day.md` is done up to its merge step
 
    If one isn't, put it right first. If it can't be put right tonight, don't merge: leave the day In progress and write why. Nobody has to say yes, and nobody can say yes in place of a green check.
-2. **Merge** with a merge commit, never squashed or rebased. `<message>` is the day's line, `day NN - description`:
+2. **Merge** squashed into one commit, never with a merge commit and never rebased. GitHub makes this commit, in the name of the pull request's owner. The empty `commit_message` matters: without it, GitHub can add lines with co-authors. `<message>` is the day's line, `day NN - description`:
 
    ```bash
-   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=merge -f sha="$(git rev-parse HEAD)" -f commit_title="<message>" -f commit_message=""
+   gh api -X PUT "repos/$R/pulls/<N>/merge" -f merge_method=squash -f sha="$(git rev-parse HEAD)" -f commit_title="<message>" -f commit_message=""
    ```
-3. **Tidy up.** `git checkout develop`, `git pull`, then `git branch -d <branch>` for the day's branch and its part branches. `-d` refuses a branch that isn't merged. If it does, find out why. A cloud session may not delete a branch on GitHub, so leave it there and never reuse its name.
-4. **Check** that the tests on `develop` go green too. If they don't, fixing that comes before anything else.
+3. **Look at the commit** right away: its author has to be the owner, and its message exactly the one line.
+
+   ```bash
+   gh api "repos/$R/commits/develop" --jq '.commit | [.author.name, .committer.name, .message] | @json'
+   ```
+
+   If it says anything else, merge nothing more, and tell the owner. Never rewrite `develop`.
+4. **Tidy up.** `git checkout develop` and `git pull`. Start the next branch from there, never from the old one: its commits aren't on `develop`, only their content is. That's also why `git branch -d` refuses the old branch. Leave it. A cloud session may not delete a branch on GitHub either, so never reuse its name.
+5. **Check** that the tests on `develop` go green too. If they don't, fixing that comes before anything else.
 
 ## If a key was already pushed
 
