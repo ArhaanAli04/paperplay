@@ -106,7 +106,7 @@ def test_what_is_settled_stays_settled() -> None:
     ("answer", "says"),
     [
         ("I can't do that.", "no JSON object"),
-        ("```json\n{worked}\n```\n```js\nfunction make() {}\n```", "isn't valid JSON"),
+        ('```json\n{"worked": 1/3}\n```', "isn't valid: Expecting ',' delimiter, near this place: {\"worked\": 1/3}"),
         (form(code="function other() {}"), "function called make"),
         (form(rules=[]), "rules"),
         (form(worked=["2 and 3"]), "worked"),
@@ -190,7 +190,7 @@ def test_a_test_that_stops_with_an_error_needs_no_sentence() -> None:
         (judged("code", "both"), 'has to be "code" or "test"'),
         (judged("code", "test", quote="the limit"), "Complaint 2: the quote doesn't stand"),
         ('{"judged": "code"}', "one entry"),
-        ("{code}", "isn't valid JSON"),
+        ("{code}", "The JSON isn't valid"),
     ],
 )
 def test_a_judgement_is_checked_too(answer: str, says: str) -> None:

@@ -515,6 +515,8 @@ def test_a_question_thats_too_long_by_itself_isnt_sent(tmp_path: Path) -> None:
         'Here it is:\n```json\n{"a": "}"}\n```\nI hope this helps {really}.',
         'Sure. {"a": "}"} That is all.',
         '```\n{"a": "}"}\n```',
+        # Code in a block without a name isn't taken for it
+        '```json\n{"a": "}"}\n```\n```\nfunction make() { return 1; }\n```',
     ],
 )
 def test_json_is_found_wherever_it_is(text: str) -> None:

@@ -80,7 +80,7 @@ async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> int:
         try:
             answered = await models.ask(question, read)
         except Stopped as stopped:
-            print(f"{new['name']}: {stopped.says}")
+            print(f"{new['name']}: {stopped.says}\nThe last answer was:\n{text}\n")
             return False
         saved = {
             "what": WRITTEN,

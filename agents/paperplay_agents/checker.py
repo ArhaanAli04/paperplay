@@ -178,10 +178,7 @@ class ReadTests:
     task: Task
 
     def __call__(self, text: str) -> Named:
-        try:
-            said = json.loads(json_in(text))
-        except ValueError:
-            raise NotRight(["The first block isn't valid JSON."]) from None
+        said = json.loads(json_in(text))
         code = code_in(text, "make")
         sheet: Named = {"version": 1, "approach": self.task.approach}
         sheet |= {"limits": list(self.task.limits), "settings": list(self.task.ranges)}
@@ -190,7 +187,7 @@ class ReadTests:
             if isinstance(one, dict) and isinstance(one.get("settings", {}), dict):
                 # Most often left out because this method doesn't use it. But every method may read it
                 one["settings"] = {**self.task.settings, **one.get("settings", {})}
-        sheet["code"] = fill("checker-help.js", fixed=json.dumps(self.task.fixed)) + "\n" + code
+        sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + code
         read = read_sheet(json.dumps(sheet))
         problems = [
             f"worked[{i}].example needs exactly the names {', '.join(self.task.example)}, as the description says."
@@ -229,10 +226,7 @@ class ReadJudged:
     errors: tuple[bool, ...]
 
     def __call__(self, text: str) -> list[Judged]:
-        try:
-            said = json.loads(json_in(text)).get("judged")
-        except ValueError:
-            raise NotRight(["The answer isn't valid JSON."]) from None
+        said = json.loads(json_in(text)).get("judged")
         entries = [one for one in said if isinstance(one, dict)] if isinstance(said, list) else []
         if [one.get("complaint") for one in entries] != list(range(1, len(self.errors) + 1)):
             count = len(self.errors)

@@ -1,5 +1,6 @@
 """Finds the JSON or the code in what a model wrote. Models often put a sentence before it, or marks around it."""
 
+import json
 import re
 
 from paperplay_agents.formats import NotRight
@@ -11,11 +12,29 @@ def json_in(text: str) -> str:
     """The JSON object, still as text. Whoever asked reads it with the rules of its own form."""
     blocks = [block for language, block in BLOCK.findall(text) if language.lower() in {"", "json"} and "{" in block]
     # The whole answer first, because a text inside the JSON may have marks of its own
-    for place in (text, *blocks[::-1]) if text.lstrip().startswith("{") else (*blocks[::-1], text):
+    places = (text, *blocks[::-1]) if text.lstrip().startswith("{") else (*blocks[::-1], text)
+    trouble = ""
+    for place in places:
         start, end = place.find("{"), place.rfind("}")
-        if 0 <= start < end:
-            return place[start : end + 1]
-    raise NotRight(["There is no JSON object in the answer."])
+        if not 0 <= start < end:
+            continue
+        found = place[start : end + 1]
+        try:
+            json.loads(found)
+        except ValueError as error:
+            # Code can stand in a block without a name too, so the next one may be the right one
+            trouble = trouble or _where(found, error)
+        else:
+            return found
+    raise NotRight([trouble or "There is no JSON object in the answer."])
+
+
+def _where(text: str, error: ValueError) -> str:
+    """A model repairs its JSON much better if it knows the place."""
+    at = error.pos if isinstance(error, json.JSONDecodeError) else 0
+    reason = error.msg if isinstance(error, json.JSONDecodeError) else str(error)
+    around = " ".join(text[max(0, at - 60) : at + 40].split())
+    return f"The JSON isn't valid: {reason}, near this place: {around}"
 
 
 def code_in(text: str, function: str = "method") -> str:
