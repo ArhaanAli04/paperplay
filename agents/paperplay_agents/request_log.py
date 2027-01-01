@@ -1,14 +1,15 @@
 """Writes down every AI request: the job, the model, its size, what it cost, how long it took, and how it went.
 
-No question, no answer and no key is ever in it. Until Day 21 it's a file, and after that the database.
+No question, no answer and no key is ever in it. The server writes to the database, and live tests to a file.
 """
 
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
+from uuid import uuid4
 
 # Keys of both providers, and the numbers of accounts that they put into error messages
 SECRET = re.compile(r"\bsk-[A-Za-z]+-[\w-]{6,}|\b(user|org|key|req)_[A-Za-z0-9]{8,}")
@@ -27,12 +28,14 @@ class Entry:
     tokens_out: int = 0
     rupees: float = 0
     trouble: str = ""
+    # Made here and not by the database, so that a line that is sent twice is still one line
+    id: str = field(default_factory=lambda: str(uuid4()))
 
 
 class Log(Protocol):
-    def add(self, entry: Entry) -> None: ...
+    async def add(self, entry: Entry) -> None: ...
 
-    def rupees_in(self, month: str) -> float:
+    async def rupees_in(self, month: str) -> float:
         """What was spent in a month such as "2027-01"."""
         ...
 
@@ -43,12 +46,12 @@ class FileLog:
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def add(self, entry: Entry) -> None:
+    async def add(self, entry: Entry) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
 
-    def rupees_in(self, month: str) -> float:
+    async def rupees_in(self, month: str) -> float:
         if not self.path.exists():
             return 0
         entries = [json.loads(line) for line in self.path.read_text("utf-8").splitlines() if line]

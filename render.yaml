@@ -15,3 +15,8 @@ services:
     # deploy.yml starts a deploy once every test on develop is green, and only if the server changed.
     # Every build uses some of the free minutes of the month
     autoDeployTrigger: "off"
+    # Only the names. Their values are typed in on Render, under Environment, and never stand here.
+    # Without DATABASE_URL, the server starts all the same and says "database": "not set" at /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false

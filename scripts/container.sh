@@ -1,27 +1,47 @@
 #!/usr/bin/env bash
 # Starts the agent server's container with exactly what Render's free plan gives it, 512 MB of memory and a tenth of a
-# processor. The server has to start, a large PDF and six pictures have to fit, the sandbox has to stop bad code, and the
-# Checker's tools have to try enough examples in a minute.
+# processor, and a Postgres beside it. The server has to start and build its tables, a row has to be there after a
+# restart, a large PDF and six pictures have to fit, the sandbox has to stop bad code, and the Checker's tools have to try
+# enough examples in a minute. Everything is thrown away at the end.
 # Use, after `docker build -t paperplay-agents -f agents/Dockerfile .`:  bash scripts/container.sh [a PDF of your own]
 set -euo pipefail
 pdf="${1:-}"
 name="paperplay-agents-test-$$"
 small=(--memory 512m --memory-swap 512m --cpus 0.1 --read-only --tmpfs /tmp:size=64m)
 
-docker run -d --name "$name" "${small[@]}" -p 127.0.0.1:10000:10000 paperplay-agents > /dev/null
+# The same version as on Neon. It's only reachable from the two containers, and it's gone at the end
+postgres="postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
+database=(--network "$name" -e "DATABASE_URL=postgresql://postgres@postgres/postgres")
+
 finish() {
   status=$?
-  [ "$status" = 0 ] || docker logs --tail 40 "$name"
-  docker rm -f "$name" > /dev/null
+  [ "$status" = 0 ] || docker logs --tail 40 "$name" || true
+  docker rm -f "$name" "$name-postgres" > /dev/null 2>&1 || true
+  docker network rm "$name" > /dev/null
   exit "$status"
 }
+docker network create "$name" > /dev/null
 trap finish EXIT
-started=$SECONDS
-until [ "$(curl -fsS -m 10 http://127.0.0.1:10000/health 2> /dev/null)" = '{"status":"ok"}' ]; do
-  [ $((SECONDS - started)) -lt 120 ] || { echo "the server didn't start"; exit 1; }
-  sleep 1
-done
-echo "the server started in $((SECONDS - started)) seconds"
+docker run -d --name "$name-postgres" --network "$name" --network-alias postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
+  --tmpfs /var/lib/postgresql/data "$postgres" > /dev/null
+docker run -d --name "$name" "${small[@]}" "${database[@]}" -p 127.0.0.1:10000:10000 paperplay-agents > /dev/null
+
+# Waits until the server says this about itself
+until_it_says() {
+  local started=$SECONDS
+  until [[ "$(curl -fsS -m 10 http://127.0.0.1:10000/health 2> /dev/null)" == *"$1"* ]]; do
+    [ $((SECONDS - started)) -lt 120 ] || { echo "the server never said $1"; exit 1; }
+    sleep 1
+  done
+  echo "$1 after $((SECONDS - started)) seconds"
+}
+until_it_says '"status":"ok"'
+until_it_says '"database":"ready"'
+keep() { docker exec -i "$name" python - "$1" < scripts/keep_row.py; }
+keep write
+docker restart "$name" > /dev/null
+until_it_says '"database":"ready"'
+keep read
 
 if [ -z "$pdf" ]; then
   pdf="$(mktemp -d)/large.pdf"
@@ -30,7 +50,7 @@ import runpy, sys
 sys.stdout.buffer.write(runpy.run_path("/make_pdf.py")["make"](20))' > "$pdf"
 fi
 # The container ends when it needs more than its limit, and then this fails too
-docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/memory.py:/test/memory.py:ro" \
+docker run --rm "${small[@]}" "${database[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/memory.py:/test/memory.py:ro" \
   -v "$PWD/tests/known-concepts/birds:/test/birds:ro" -v "$pdf:/test/large.pdf:ro" \
   paperplay-agents python /test/memory.py /test/large.pdf /test/birds
 docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -e MADE_UP_KEY=made-up -v "$PWD/scripts/sandbox.py:/test/sandbox.py:ro" \

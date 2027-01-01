@@ -167,9 +167,10 @@ class Models:
             finally:
                 # Nobody knows what a paid request cost that broke off, so the most is counted
                 cost = held if back.dollars is None else back.dollars * RUPEES_FOR_A_DOLLAR
-                self._held -= held
                 bill.rupees += cost
-                self._write(model, question, back, cost, self.outside.now() - started)
+                # Written down first and let go after that, so that no other request finds the money in neither place
+                await self._write(model, question, back, cost, self.outside.now() - started)
+                self._held -= held
             if cost and not model.paid:
                 raise Stopped("not free", f"{_name(model)} should be free, but it cost money. Nothing more is sent.")
             # An error without a price was trouble on the way. One with a price was turned away for good
@@ -190,7 +191,7 @@ class Models:
                 raise Stopped(
                     "too long", f"The question is longer than {MOST_TOKENS:,} tokens, even without its papers."
                 )
-            held = self._pay(model, system + prompt) if model.paid else await self._free()
+            held = await (self._pay(model, system + prompt) if model.paid else self._free())
             self.requests += 1
             self._held += held
             return held
@@ -217,12 +218,12 @@ class Models:
     def _may_pay(self) -> bool:
         return self.ceilings.rupees > 0
 
-    def _pay(self, model: Model, text: str) -> float:
+    async def _pay(self, model: Model, text: str) -> float:
         """Checked before sending, with the most that it could cost, because afterwards it's too late."""
         if not self._may_pay():
             raise Stopped("paid is off", f"{_name(model)} costs money, and paid use is switched off.")
         most = model.dollars(tokens(text), MOST_OUT) * RUPEES_FOR_A_DOLLAR
-        spent = self.log.rupees_in(written(self.outside.now())[:7]) + self._held
+        spent = await self.log.rupees_in(written(self.outside.now())[:7]) + self._held
         if spent + most > self.ceilings.rupees:
             says = (
                 f"{_name(model)} has cost ₹{spent:.2f} this month. The next request could cost up to ₹{most:.2f}, "
@@ -231,8 +232,8 @@ class Models:
             raise Stopped("month", says)
         return most
 
-    def _write(self, model: Model, question: Question, back: Back, rupees: float, seconds: float) -> None:
-        self.log.add(
+    async def _write(self, model: Model, question: Question, back: Back, rupees: float, seconds: float) -> None:
+        await self.log.add(
             Entry(
                 at=written(self.outside.now()),
                 run=self.run,

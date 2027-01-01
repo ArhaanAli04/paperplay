@@ -5,15 +5,18 @@ container.sh runs it inside the server's container, with Render's limits. It fai
 
 import asyncio
 import json
+import os
 import resource
 import sys
 import time
+from collections.abc import Awaitable
 from pathlib import Path
 
 import pymupdf
 
 # The whole server is loaded too, because it's there while all of this happens
 from paperplay_agents import main as server
+from paperplay_agents.database import Database
 from paperplay_agents.formats import read_plan, read_record
 from paperplay_agents.pictures import Wanted, pictures
 from paperplay_agents.sandbox import Case, run
@@ -35,6 +38,16 @@ def read(path: Path) -> tuple[int, int]:
     return len(lengths), sum(lengths)
 
 
+async def _with_a_database[T](work: Awaitable[T]) -> T:
+    """Its connections are open while the work is done, as on the server."""
+    database = Database(os.environ["DATABASE_URL"])
+    try:
+        await asyncio.gather(*(database.fetch("select pg_sleep(0.5)") for _ in range(4)))
+        return await work
+    finally:
+        await database.close()
+
+
 def main(pdf: Path, concept: Path) -> int:
     def said(what: str, **more: object) -> None:
         print(json.dumps({"after": what, "seconds": round(time.monotonic() - started, 1), **more, "memory": used()}))
@@ -46,10 +59,12 @@ def main(pdf: Path, concept: Path) -> int:
     records = [read_record((concept / f"{name}.record.json").read_text("utf-8")) for name in ("vicsek", "reynolds")]
     last = max(len(record["steps"]) for record in records)
     made = asyncio.run(
-        pictures(
-            read_plan((concept / "plan.json").read_text("utf-8")),
-            [{"name": record["approach"], "record": record} for record in records],
-            [Wanted(step, size) for size in ("phone", "laptop") for step in (1, last // 2, last)],
+        _with_a_database(
+            pictures(
+                read_plan((concept / "plan.json").read_text("utf-8")),
+                [{"name": record["approach"], "record": record} for record in records],
+                [Wanted(step, size) for size in ("phone", "laptop") for step in (1, last // 2, last)],
+            )
         )
     )
     said("the pictures", kilobytes=[len(one) // 1024 for one in made])
