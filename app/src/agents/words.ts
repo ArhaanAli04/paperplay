@@ -1,6 +1,6 @@
 /** What the Working screen says: who works, one number, and one sentence. */
 import { isOver, type Seen } from "./follow.ts";
-import { type Agent, AGENTS, type Run } from "./server.ts";
+import { type Agent, AGENTS, type Approach, type Run } from "./server.ts";
 
 export const NAMES: Record<Agent, string> = { finder: "Finder", decider: "Decider", builders: "Builders", checker: "Checker", artist: "Artist", reviewer: "Reviewer" };
 
@@ -21,13 +21,33 @@ export function stepsDone(run: Run | undefined): number {
   return run.agent ? AGENTS.indexOf(run.agent) : 0;
 }
 
+const TRIES = ["First", "Second", "Third"];
+
+/** What stands under the name of an approach while it's written and tested. */
+export function tryOf({ state, attempt }: Approach): string {
+  const nth = TRIES[attempt - 1] ?? `${attempt}th`;
+  if (state === "waiting") return "";
+  if (state === "dropped") return "Out";
+  if (state === "failed") return `${nth} try was wrong`;
+  if (state === "passed") return attempt > 1 ? `Right on the ${nth.toLowerCase()} try` : "Right";
+  return `${nth} try`;
+}
+
+/** Who had to leave the run, and why. Empty if everybody is still in it. */
+export const leftOut = ({ approaches }: Run): string =>
+  approaches
+    .filter(({ dropped }) => dropped)
+    .map(({ name, dropped }) => `${name} is out. ${dropped}`)
+    .join(" ");
+
 /** "waited" is how many seconds the server has been away. */
 export function wordsFor({ run, away, problem }: Seen, online: boolean, waited: number): Words {
   if (problem) return { title: "That didn’t work", line: problem, tone: "low" };
   if (run && isOver(run)) {
     if (run.stage === "stopped") return { title: "Stopped", line: run.reason, tone: "low" };
-    const many = run.approaches.length;
-    return { title: "Done", number: many, unit: many === 1 ? "approach" : "approaches", line: "Now watch how they work.", tone: "found" };
+    const many = run.approaches.filter(({ dropped }) => !dropped).length;
+    const line = leftOut(run) || (many === 1 ? "Now watch how it works." : "Now watch how they work.");
+    return { title: "Done", number: many, unit: many === 1 ? "approach" : "approaches", line, tone: "found" };
   }
   if (away && !online) return { title: "No internet", line: run ? "Nothing is lost. It goes on once you’re back." : "It starts once you’re back.", tone: "low" };
   if (away) return { title: "Waking up", number: waited, unit: waited === 1 ? "second" : "seconds", line: away.says ?? "About a minute.", tone: "search" };

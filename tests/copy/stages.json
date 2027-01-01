@@ -23,11 +23,19 @@
     "approaches": [
       {
         "name": "A*",
-        "code": ""
+        "code": "",
+        "attempt": 1,
+        "state": "waiting",
+        "tested": 0,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": ""
+        "code": "",
+        "attempt": 1,
+        "state": "waiting",
+        "tested": 0,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -44,11 +52,19 @@
     "approaches": [
       {
         "name": "A*",
-        "code": ""
+        "code": "",
+        "attempt": 1,
+        "state": "waiting",
+        "tested": 0,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": ""
+        "code": "",
+        "attempt": 1,
+        "state": "waiting",
+        "tested": 0,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -61,15 +77,23 @@
     "reason": "",
     "number": 175,
     "unit": "lines of code",
-    "says": "Brings code that was ready.",
+    "says": "The code was ready. A* has a mistake in it, on purpose.",
     "approaches": [
       {
         "name": "A*",
-        "code": "a-star.js"
+        "code": "a-star.js, with its mistake",
+        "attempt": 1,
+        "state": "written",
+        "tested": 0,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": "dijkstra.js"
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "written",
+        "tested": 0,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -80,17 +104,83 @@
     "agent": "checker",
     "mode": "compare",
     "reason": "",
-    "number": 16,
-    "unit": "recorded steps",
-    "says": "Reads the steps that were ready.",
+    "number": 26,
+    "unit": "examples tested",
+    "says": "A* broke a rule: “No other route is shorter.”",
     "approaches": [
       {
         "name": "A*",
-        "code": "a-star.js"
+        "code": "a-star.js, with its mistake",
+        "attempt": 1,
+        "state": "failed",
+        "tested": 13,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": "dijkstra.js"
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "building",
+    "agent": "builders",
+    "mode": "compare",
+    "reason": "",
+    "number": 175,
+    "unit": "lines of code",
+    "says": "A*: second try, now without the mistake.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js",
+        "attempt": 2,
+        "state": "written",
+        "tested": 0,
+        "dropped": ""
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "checking",
+    "agent": "checker",
+    "mode": "compare",
+    "reason": "",
+    "number": 26,
+    "unit": "examples tested",
+    "says": "A* is right.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js",
+        "attempt": 2,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -107,11 +197,19 @@
     "approaches": [
       {
         "name": "A*",
-        "code": "a-star.js"
+        "code": "a-star.js",
+        "attempt": 2,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": "dijkstra.js"
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -128,11 +226,19 @@
     "approaches": [
       {
         "name": "A*",
-        "code": "a-star.js"
+        "code": "a-star.js",
+        "attempt": 2,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": "dijkstra.js"
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       }
     ],
     "visual": null
@@ -149,11 +255,19 @@
     "approaches": [
       {
         "name": "A*",
-        "code": "a-star.js"
+        "code": "a-star.js",
+        "attempt": 2,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       },
       {
         "name": "Dijkstra",
-        "code": "dijkstra.js"
+        "code": "dijkstra.js",
+        "attempt": 1,
+        "state": "passed",
+        "tested": 13,
+        "dropped": ""
       }
     ],
     "visual": "route"

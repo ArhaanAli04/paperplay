@@ -9,7 +9,7 @@ import json
 import math
 import random
 import time
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import aclosing
 from itertools import count
 from typing import Literal, NamedTuple
@@ -27,18 +27,24 @@ CLOSE = 1e-6
 
 
 class Amount(NamedTuple):
-    """How many random examples to try. After the seconds, it stops as soon as there were at least so many."""
+    """How many random examples to try. After the seconds, it stops as soon as there were at least so many.
+
+    After "longest", it stops in any case. The fewest examples have to be done by then, or nobody can say much.
+    """
 
     most: int = 1000
     least: int = 100
     seconds: float = math.inf
+    longest: float = math.inf
+    fewest: int = 20
 
 
 # Code that does nothing, so only the tests themselves can go wrong
 NO_METHOD = "function method() { throw new Error('there is no method yet'); }"
 
 ON_GITHUB = Amount()
-ON_THE_SERVER = Amount(seconds=60)
+# Several approaches wait for each other there, because only one sandbox fits into the memory
+ON_THE_SERVER = Amount(seconds=60, longest=300)
 
 
 class Complaint(NamedTuple):
@@ -84,13 +90,20 @@ class Verdict(NamedTuple):
         return [complaint.text(self.tried) for complaint in self.complaints]
 
 
+type Watch = Callable[[int], Awaitable[None]]
+
+
 class _TestIsWrong(Exception):
     """What's wrong with the test itself, in one plain sentence."""
 
 
-async def check(sheet: Named, code: str, amount: Amount = ON_THE_SERVER, start: int = 1) -> Verdict:
-    """Tests one approach's code. "sheet" has to be read with formats.read_sheet() first."""
-    before = time.monotonic()
+async def check(
+    sheet: Named, code: str, amount: Amount = ON_THE_SERVER, start: int = 1, watch: Watch | None = None
+) -> Verdict:
+    """Tests one approach's code. "sheet" has to be read with formats.read_sheet() first.
+
+    "watch" hears after each example how many there were.
+    """
     worked = sheet["worked"]
     asked = [{"example": one["example"], "settings": one["settings"], "seed": one.get("seed", 1)} for one in worked]
     sizes = _sizes(sheet, start)
@@ -106,13 +119,22 @@ async def check(sheet: Named, code: str, amount: Amount = ON_THE_SERVER, start: 
         job["slow"] = {"test": sheet["slow"]["test"], "upTo": sheet["slow"]["upTo"]}
 
     found = _Found(sheet)
+    began = 0.0
     try:
         async with aclosing(run_tests(job)) as examples:
             async for tested in examples:
+                # Waiting for the sandbox doesn't count. Others may be in it before
+                began = began or time.monotonic() - tested.get("seconds", 0)
                 found.add(tested, asked[found.tried])
-                late = time.monotonic() - before > amount.seconds
+                if watch:
+                    await watch(found.tried)
+                took = time.monotonic() - began
                 # Code that failed already doesn't get better with more examples
-                if late and (found.random >= amount.least or found.complaints):
+                if took > amount.seconds and (found.random >= amount.least or found.complaints):
+                    break
+                if took > amount.longest:
+                    if found.random < amount.fewest:
+                        found.takes_too_long(tested, took, amount.fewest)
                     break
         found.at_the_end()
     except _TestIsWrong as wrong:
@@ -176,6 +198,8 @@ class _Found:
         self.stopped: dict[str, tuple[int, str]] = {}
         self.different: set[str] = set()
         self.tried = self.random = self.compared = 0
+        # Seconds that the method itself needed
+        self.busy = 0.0
 
     def add(self, tested: Named, asked: Named) -> None:
         if "broken" in tested:
@@ -184,6 +208,7 @@ class _Found:
                 # Most often two sizes don't go together, such as two places with ten roads between them
                 says += f" It was asked for {json.dumps(asked['sizes'])}. If that isn't possible, it has to come close."
             raise _TestIsWrong(says)
+        self.busy += tested["seconds"]
         seed = asked["seed"]
         worked = self.sheet["worked"]
         known = worked[self.tried] if self.tried < len(worked) else None
@@ -220,6 +245,17 @@ class _Found:
             raise _TestIsWrong(f"make: only {len(self.different)} of its {self.random} examples are different.")
         if "slow" in self.sheet and self.random >= 20 and self.compared == 0:
             raise _TestIsWrong("make: none of its examples was small enough for the slow version.")
+
+    def takes_too_long(self, tested: Named, took: float, fewest: int) -> None:
+        """Right, but too slow to be tested well, and so for a phone too. Or it's the tests that are slow."""
+        if self.busy < took / 2:
+            raise _TestIsWrong(f"The tests take too long: {self.random} examples in {took:.0f} seconds.")
+        says = (
+            "The code has to be quick, so that many examples can be tried. Look for work that it does again and again."
+        )
+        self._complain(
+            "time", says, f"at least {fewest} examples in that time", f"only {self.random}", tested, self.tried
+        )
 
     def worst(self) -> tuple[Complaint, ...]:
         """The ones with the smallest examples first, because those are the easiest to understand."""

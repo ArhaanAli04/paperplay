@@ -2,28 +2,45 @@
 
 They know one concept, the shortest route, and hand on what is in tests/known-concepts/route: real papers and code that
 passed every test. They ask no model. Whatever number they show is counted, and they don't claim to have done more.
+
+Two things are real already. The Checker's stand-in runs real tests in the sandbox, which a person wrote. And so that
+there is something to find, the first version of A* has a small mistake in it, and the screen says that it's on purpose.
 """
 
 import asyncio
 import json
+import time
+from dataclasses import asdict
 from functools import cache
 from pathlib import Path
 from typing import Any
 
+from paperplay_agents.checks import Amount, Watch, check
 from paperplay_agents.engine import Decision, Stop
+from paperplay_agents.formats import read_sheet
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.runs import Approach, Desk, Paper
+from paperplay_agents.task import Task
 
 KNOWN = ROOT / "tests" / "known-concepts" / "route"
 CONCEPT = "Shortest route"
 LINES = {"dijkstra": "Always checks the nearest place next.", "a-star": "Checks places toward the goal first."}
 # Seconds that each one takes, so that there's time to see it
 PACE = 4.0
+# The sandbox needs some seconds to start on the small server, and nobody should wait for long
+SHORT = Amount(most=200, least=40, seconds=15, longest=60)
+# Whose first version has the mistake: it keeps its first guess for a place, also when a shorter way turns up
+WRONG_AT_FIRST = "a-star"
+RIGHT = "fScore[neighbor] = tentativeG + h(neighbor);"
+MISTAKE = f"if (!(neighbor in fScore)) {RIGHT}"
+# Seconds between two numbers on the screen
+OFTEN = 1.0
 
 
 class StandIns:
-    def __init__(self, pace: float = PACE) -> None:
+    def __init__(self, pace: float = PACE, amount: Amount = SHORT) -> None:
         self.pace = pace
+        self.amount = amount
 
     async def find(self, desk: Desk) -> None:
         if desk.concept.casefold() != CONCEPT.casefold():
@@ -33,7 +50,9 @@ class StandIns:
         await self._says(desk, len(papers), "papers", "Brings two papers that were ready.")
 
     async def decide(self, desk: Desk) -> Decision:
-        approaches = [Approach(one["id"], one["name"], LINES[one["id"]], i) for i, one in enumerate(_about())]
+        approaches = [
+            Approach(one["id"], one["name"], LINES[one["id"]], i, asdict(_task(one))) for i, one in enumerate(_about())
+        ]
         await desk.approaches("compare", approaches)
         await self._says(desk, len(approaches), "approaches", "Takes both. They can run on the same map.")
         return Decision("compare", [approach.slug for approach in approaches])
@@ -42,14 +61,26 @@ class StandIns:
         await self._says(desk, len(approaches), "approaches", "Later, you choose here. For now, it goes on by itself.")
         return approaches
 
-    async def build(self, desk: Desk, approach: str) -> None:
-        await desk.attempt(approach, 1, _read(f"{approach}.js"))
-        await desk.says_lines("Brings code that was ready.")
+    async def build(self, desk: Desk, approach: str, number: int) -> None:
+        planted = approach == WRONG_AT_FIRST and number == 1
+        await desk.attempt(approach, number, wrong_at_first() if planted else _read(f"{approach}.js"))
+        again = "A*: second try, now without the mistake."
+        await desk.says_lines(again if number > 1 else "The code was ready. A* has a mistake in it, on purpose.")
         await asyncio.sleep(self.pace)
 
-    async def check(self, desk: Desk, approaches: list[str]) -> None:
-        steps = sum(len(json.loads(_read(f"{approach}.record.json"))["steps"]) for approach in approaches)
-        await self._says(desk, steps, "recorded steps", "Reads the steps that were ready.")
+    async def check(self, desk: Desk, approach: str, number: int) -> bool:
+        mine = (await desk.tries(approach))[number - 1]
+        if mine["passed"] is None:
+            name = (await desk.approach(approach))["name"]
+            watch = told_to(desk, approach, number, f"Tests {name} with maps that nobody has seen before.")
+            sheet = {**json.loads(_read(f"{approach}.tests.json")), "version": 1, "code": _read("tests.js")}
+            verdict = await check(read_sheet(json.dumps(sheet)), mine["content"], self.amount, watch=watch)
+            found = verdict.complaints
+            says = judged(name, found[0].says if found else "")
+            await desk.judge(approach, number, verdict.tried, "\n".join(verdict.texts()), says)
+            await asyncio.sleep(self.pace)
+            return not found
+        return mine["passed"] is True
 
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
         await desk.attempt(None, 1, _read("plan.json"))
@@ -66,6 +97,24 @@ class StandIns:
         await asyncio.sleep(self.pace)
 
 
+def judged(name: str, rule: str) -> str:
+    """What the app shows once a version was tested."""
+    return f"{name} broke a rule: “{rule}”" if rule else f"{name} is right."
+
+
+def told_to(desk: Desk, approach: str, number: int, sentence: str) -> Watch:
+    """Writes down how many examples were tested, but not after each single one."""
+    last = time.monotonic()
+
+    async def watch(count: int) -> None:
+        nonlocal last
+        if time.monotonic() - last >= OFTEN:
+            last = time.monotonic()
+            await desk.tested(approach, number, count, sentence)
+
+    return watch
+
+
 @cache
 def _read(name: str) -> str:
     return Path(KNOWN, name).read_text("utf-8")
@@ -74,6 +123,14 @@ def _read(name: str) -> str:
 def _about() -> list[dict[str, Any]]:
     approaches: list[dict[str, Any]] = json.loads(_read("about.json"))["approaches"]
     return approaches
+
+
+def _task(approach: dict[str, Any]) -> Task:
+    return Task.read(approach, json.loads(_read("task.json")), json.loads(_read(f"{approach['id']}.record.json")))
+
+
+def wrong_at_first() -> str:
+    return _read(f"{WRONG_AT_FIRST}.js").replace(RIGHT, MISTAKE)
 
 
 def _paper(paper: dict[str, Any]) -> Paper:

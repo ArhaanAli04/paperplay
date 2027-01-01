@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Starts the agent server's container with exactly what Render's free plan gives it, 512 MB of memory and a tenth of a
 # processor, and a Postgres beside it. The server has to start and build its tables, a row has to be there after a
-# restart, a large PDF and six pictures have to fit, the sandbox has to stop bad code, and the Checker's tools have to try
-# enough examples in a minute. Everything is thrown away at the end.
+# restart, a large PDF and six pictures have to fit, the sandbox has to stop bad code, the Checker's tools have to try
+# enough examples in a minute, and four approaches have to be written and tested at once. Everything is thrown away at the
+# end.
 # Use, after `docker build -t paperplay-agents -f agents/Dockerfile .`:  bash scripts/container.sh [a PDF of your own]
 set -euo pipefail
 pdf="${1:-}"
@@ -57,3 +58,7 @@ docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -e MADE_UP_KEY=made-up -
   -v "$PWD/tests/known-concepts:/test/known-concepts:ro" paperplay-agents python /test/sandbox.py /test/known-concepts
 docker run --rm "${small[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/checks.py:/test/checks.py:ro" \
   -v "$PWD/tests/known-concepts:/test/known-concepts:ro" paperplay-agents python /test/checks.py /test/known-concepts
+# Four approaches at once, with the tests' own folders beside the server's code
+docker run --rm "${small[@]}" "${database[@]}" -e PYTHONPATH=/app/agents -v "$PWD/scripts/four.py:/test/four.py:ro" \
+  -v "$PWD/agents/tests:/app/agents/tests:ro" -v "$PWD/tests/known-concepts:/app/tests/known-concepts:ro" \
+  -v "$PWD/tests/saved-answers:/app/tests/saved-answers:ro" paperplay-agents python /test/four.py

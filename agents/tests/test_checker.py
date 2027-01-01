@@ -97,6 +97,20 @@ def test_the_tests_are_written_once_and_without_seeing_the_code() -> None:
         assert words in question.prompt
 
 
+def test_another_one_goes_on_with_what_the_first_has_written_down() -> None:
+    one, _ = checker(form(code=MAKE), form(), plant=3)
+    asyncio.run(one.prepare())
+    # As the database keeps it
+    memory = json.loads(json.dumps(one.memory()))
+    other, said = checker()
+    other.remember(memory)
+    assert other.memory() == one.memory() and other.rewrites == one.rewrites
+    assert other.sheet == one.sheet and other.plant == 3
+    other.plant = 0
+    assert checked(other, RIGHT).verdict.state == "passed"
+    assert said.questions == []
+
+
 def test_what_is_settled_stays_settled() -> None:
     sheet = ReadTests(TASK)(form(limits=[{"list": "numbers", "least": 0, "most": 900}], approach="other"))
     assert (sheet["approach"], sheet["limits"], sheet["settings"]) == ("add", list(TASK.limits), list(TASK.ranges))

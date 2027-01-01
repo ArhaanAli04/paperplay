@@ -1,18 +1,23 @@
 """Plays a model with saved answers, so that a whole agent can be tested for free and always in the same way."""
 
+import asyncio
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
 from paperplay_agents.checks import Amount
-from paperplay_agents.models import Answered, Question
+from paperplay_agents.formats import NotRight
+from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.nodes import ROOT
+from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.task import Task
 
 KNOWN = ROOT / "tests" / "known-concepts"
 ANSWERS = ROOT / "tests" / "saved-answers" / "checker"
+BUILT = ROOT / "tests" / "saved-answers" / "builder"
 # The answers only fit if the code is tested with as many examples as when they were asked for
 AS_MANY = Amount(200)
 # The concepts whose papers can be fetched, each with its approaches
@@ -42,6 +47,42 @@ class Saved:
         if not saved or (self.strict and saved["asked"] != asked(question)):
             raise NotSaved(name, question, read)
         return Answered(read(saved["text"]), saved["model"], 0, 1)
+
+
+def program(concept: str, approach: str) -> str:
+    """What the free model answered when it was asked for the code of an approach."""
+    text: str = json.loads((BUILT / f"{concept}-{approach}-1.json").read_text("utf-8"))["text"]
+    return text
+
+
+class Both:
+    """Plays the models for one approach: these programs for its Builder, and the saved tests for its Checker."""
+
+    def __init__(self, concept: str, approach: str, *programs: str) -> None:
+        self.tests = Saved(f"{concept}-{approach}")
+        self.programs = list(programs)
+        self.questions: list[Question] = []
+
+    async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
+        self.questions.append(question)
+        # Like a real one, it takes a moment, so that the others can begin too
+        await asyncio.sleep(0.01)
+        if question.system == fill("checker-review-system.md"):
+            return Answered(read(the_program_is_wrong(question)), "made-up", 0, 1)
+        if question.job != "write":
+            return await self.tests.ask(question, read)
+        try:
+            return Answered(read(self.programs.pop(0)), "made-up", 0, 1)
+        except NotRight as wrong:
+            # A real one asks once more, and then gives up
+            raise Stopped("broken", " ".join(wrong.problems)) from wrong
+
+
+def the_program_is_wrong(question: Question) -> str:
+    """The tests are right about every complaint."""
+    many = len(re.findall(r"^\d+\. \(", question.prompt, re.MULTILINE))
+    judged = [{"complaint": i, "wrong": "code", "why": "So it is.", "quote": ""} for i in range(1, many + 1)]
+    return json.dumps({"judged": judged})
 
 
 def asked(question: Question) -> str:

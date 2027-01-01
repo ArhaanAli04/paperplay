@@ -9,10 +9,10 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import NamedTuple, Protocol, TypeGuard
+from typing import Any, NamedTuple, Protocol, TypeGuard
 
 from paperplay_agents.answers import code_in, json_in
-from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
+from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, Watch, check, try_out
 from paperplay_agents.formats import Named, NotRight, read_sheet
 from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.mutants import Missed, Sharpness, sharpness
@@ -92,6 +92,8 @@ class Checker:
     amount: Amount = ON_THE_SERVER
     # How many small mistakes are put into the first code that passes. With 0, the tests stay as they are
     plant: int = 24
+    # Hears how many examples were tried
+    watch: Watch | None = None
     sheet: Named | None = None
     rewrites: list[Rewrite] = field(default_factory=list)
     written: int = 0
@@ -103,6 +105,27 @@ class Checker:
     _dropped: bool = False
     # Tests that were looked at again and are right. Nobody has to look at them for the next version
     _holds: set[str] = field(default_factory=set)
+
+    def memory(self) -> Named:
+        """Everything that it has to know for the next version, as JSON. So it can go on after the server was gone."""
+        return {
+            "sheet": self.sheet,
+            "rewrites": [list(one) for one in self.rewrites],
+            "written": self.written,
+            "plant": self.plant,
+            "left": self._left,
+            "last": self._last,
+            "told": self._told,
+            "dropped": self._dropped,
+            "holds": sorted(self._holds),
+        }
+
+    def remember(self, memory: dict[str, Any]) -> None:
+        """Takes up what an earlier one has written down."""
+        self.sheet, self._last = memory["sheet"], memory["last"]
+        self.rewrites = [Rewrite(*one) for one in memory["rewrites"]]
+        self.written, self.plant, self._left = memory["written"], memory["plant"], memory["left"]
+        self._told, self._dropped, self._holds = memory["told"], memory["dropped"], set(memory["holds"])
 
     async def prepare(self) -> Named:
         """Writes the tests, and mends them until they run. That's possible before there's any code."""
@@ -149,7 +172,7 @@ class Checker:
     async def _check(self, code: str) -> Checked:
         while True:
             sheet = await self.prepare()
-            verdict = await check(sheet, code, self.amount)
+            verdict = await check(sheet, code, self.amount, watch=self.watch)
             if verdict.state == "passed":
                 return Checked(verdict, ())
             if verdict.state == "broken":
@@ -214,12 +237,7 @@ def writing(
     before: Sequence[Rewrite] = (),
 ) -> Question:
     """Asks for tests, or for better ones. What was wrong before is told again, or else it comes back."""
-    limits = "\n".join(f'- "{one["list"]}" has {one["least"]} to {one["most"]} entries.' for one in task.limits)
-    ranges = "\n".join(
-        f'- The setting "{one["setting"]}" is {"a whole number" if one["whole"] else "any number"} '
-        f"from {one['least']} to {one['most']}."
-        for one in task.ranges
-    )
+    limits, ranges = limits_of(task)
     sizes = ", ".join([*(one["list"] for one in task.limits), *(one["setting"] for one in task.ranges)])
     prompt = fill(
         "checker-write.md",
@@ -227,7 +245,7 @@ def writing(
         task=task.describe(),
         limits=limits,
         ranges=ranges,
-        example=_short(task.example),
+        example=shortened(task.example),
         settings=json.dumps(task.settings, ensure_ascii=False),
         sizes=sizes,
         fixed=json.dumps(task.fixed, ensure_ascii=False),
@@ -238,6 +256,17 @@ def writing(
         again = f"\n\nEarlier versions had these mistakes. Don't make them again:\n{old}" if old else ""
         prompt += "\n\n" + fill("checker-rewrite.md", tests=_as_blocks(last), reasons=_as_list(reasons) + again)
     return Question("test", fill("checker-write-system.md"), prompt, papers)
+
+
+def limits_of(task: Task) -> tuple[str, str]:
+    """How large an example may be, and between which values a setting may lie, one to a line."""
+    limits = "\n".join(f'- "{one["list"]}" has {one["least"]} to {one["most"]} entries.' for one in task.limits)
+    ranges = "\n".join(
+        f'- The setting "{one["setting"]}" is {"a whole number" if one["whole"] else "any number"} '
+        f"from {one['least']} to {one['most']}."
+        for one in task.ranges
+    )
+    return limits, ranges
 
 
 def _as_list(reasons: Sequence[Rewrite]) -> str:
@@ -406,7 +435,7 @@ def _as_blocks(sheet: Named) -> str:
     return f"```json\n{json.dumps(shown, ensure_ascii=False, indent=1)}\n```\n```js\n{code}\n```"
 
 
-def _short(value: Named) -> str:
+def shortened(value: Named) -> str:
     """Long lists are cut, so that a question stays small."""
     cut = {
         name: [*one[:12], f"and {len(one) - 12} more"] if isinstance(one, list) and len(one) > 14 else one

@@ -28,6 +28,8 @@ export interface Tested {
   settings: Facts;
   /** What the method gave back, or why there's no record. */
   method: { result: Facts } | { why: Why; problems: string[] };
+  /** How long the method itself took. */
+  seconds: number;
   /** One for each rule. There's none if the method has no record. */
   rules: Said[];
   /** What the slow version says the result has to be. */
@@ -57,18 +59,20 @@ export async function testOne(box: Box, tests: Tests, question: Question): Promi
     known.slow = said.value;
   }
 
+  const began = performance.now();
   const answer = await box.run(tests.method, { example, settings, seed });
-  if (!answer.ok) return { ...known, method: { why: answer.why, problems: [answer.problem] }, rules: [] };
+  const seconds = (performance.now() - began) / 1000;
+  if (!answer.ok) return { ...known, seconds, method: { why: answer.why, problems: [answer.problem] }, rules: [] };
   const back: Partial<StepRecord> | null = JSON.parse(answer.answer);
   const record = readRecord(JSON.stringify({ version: 1, approach: tests.approach, example, settings, seed, steps: back?.steps, result: back?.result }));
-  if (!record.ok) return { ...known, method: { why: "record", problems: record.problems }, rules: [] };
+  if (!record.ok) return { ...known, seconds, method: { why: "record", problems: record.problems }, rules: [] };
 
   const { value } = record;
   // The parts of a record are JSON, but its type has names, and JSON's has none
   const plain: Json = JSON.parse(JSON.stringify(value));
   const all = await box.ask(tests.tests, { values: [plain], calls: tests.rules.map((name) => ({ name, takes: [0] })), seed });
   const rules: Said[] = all.ok ? JSON.parse(all.answer) : tests.rules.map(() => ({ error: all.problem }));
-  return { ...known, method: { result: value.result }, rules };
+  return { ...known, seconds, method: { result: value.result }, rules };
 }
 
 async function make(box: Box, tests: Tests, sizes: Facts, seed: number): Promise<{ example: Facts; settings: Facts } | Broken> {

@@ -26,13 +26,13 @@ export function useDust(run: Run | undefined, visual: Visual | undefined): { can
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const takes = useRef<(first: boolean) => void>(undefined);
-  const shown = useRef<{ run: Run | undefined; visual: Visual | undefined; key: string }>({ run: undefined, visual: undefined, key: "" });
-  const key = JSON.stringify([run?.stage, run?.number, run?.approaches.map(({ code }) => code.length), visual?.id]);
+  const shown = useRef<{ run: Run | undefined; before: Run | undefined; visual: Visual | undefined; key: string }>({ run: undefined, before: undefined, visual: undefined, key: "" });
+  const key = JSON.stringify([run?.stage, run?.number, run?.approaches.map(({ code, state, tested }) => [code.length, state, tested]), visual?.id]);
 
   useEffect(() => {
-    const old = shown.current.key;
-    shown.current = { run, visual, key };
-    if (old !== key) takes.current?.(false);
+    const old = shown.current;
+    shown.current = { run, before: old.run, visual, key };
+    if (old.key !== key) takes.current?.(false);
   }, [run, visual, key]);
 
   useEffect(() => {
@@ -42,16 +42,17 @@ export function useDust(run: Run | undefined, visual: Visual | undefined): { can
     const still = lessMotion();
     const began = performance.now();
     const time = () => (performance.now() - began) / 1000;
-    const room = () => {
-      const [{ x, y }, box] = [placeOf(paper), placeOf(place)];
+    const inside = (element: HTMLElement) => {
+      const [{ x, y }, box] = [placeOf(paper), placeOf(element)];
       return new DOMRect(box.x - x, box.y - y, box.width, box.height);
     };
+    const room = () => inside(place);
     let frame = 0;
     takes.current = (first) => {
-      const { run: of, visual: made } = shown.current;
+      const { run: of, before, visual: made } = shown.current;
       const box = room();
       const end = made && endOf(made);
-      const { form, over } = end ? { form: end(() => box) } : formOf(of, box);
+      const { form, over } = end ? { form: end(() => box) } : formOf(of, box, Array.from(place.querySelectorAll<HTMLElement>("[data-cell]"), inside), before);
       dust.to(form, still ? 0 : time(), first || still ? { during: 0 } : { during: 1, spread: 0.5, swing: 0.4 });
       dust.over = over;
       if (still) {

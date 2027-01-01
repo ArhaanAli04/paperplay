@@ -6,10 +6,11 @@ import { Icon } from "../look/Icon.tsx";
 import { lessMotion, SOFT } from "../look/spring.ts";
 import { loadVisual } from "../mine/saved.ts";
 import { begin, isOver, remember, remembered } from "./follow.ts";
+import { hasCells } from "./forms.ts";
 import { AGENTS, type Run } from "./server.ts";
 import { useDust } from "./useDust.ts";
 import { useRun } from "./useRun.ts";
-import { NAMES, stepsDone, wordsFor } from "./words.ts";
+import { leftOut, NAMES, stepsDone, tryOf, wordsFor } from "./words.ts";
 import "./agents.css";
 
 const internet = (changed: () => void) => {
@@ -124,6 +125,23 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
   );
 }
 
+/** The approaches side by side, each with its place for the dust, its name and its try. Or who had to leave. */
+function Each({ run }: { run: Run }) {
+  const out = leftOut(run);
+  if (!hasCells(run)) return out && !isOver(run) ? <p className="out">{out}</p> : null;
+  return (
+    <ul className="each" aria-label="The approaches">
+      {run.approaches.map((approach) => (
+        <li key={approach.name} className={approach.state}>
+          <i data-cell />
+          <b>{approach.name}</b>
+          <span>{tryOf(approach)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** One run while it's made: who works on it, as large as the screen, until the visual is there. */
 export function WorkPage({ id }: { id: string }) {
   const { seen, cancel } = useRun(id);
@@ -182,7 +200,9 @@ export function WorkPage({ id }: { id: string }) {
         </Link>
         <b>{concept}</b>
       </header>
-      <div ref={stage} className="stage" />
+      <div ref={stage} className="stage">
+        {run && !away && <Each run={run} />}
+      </div>
       <section>
         <h1>{words.title}</h1>
         {words.number !== undefined && (

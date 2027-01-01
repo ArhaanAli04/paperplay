@@ -10,9 +10,12 @@ import type { Run } from "../../app/src/agents/server.ts";
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 type Answer = Omit<Run, "id">;
 
-/** What the server says at each stage, with the code of the approaches in it. */
+/**
+ * What the server says at each stage, with the code of the approaches in it. The Builders and the Checker come twice,
+ * because the first code of A* is wrong. That code is never run here, so the right one stands for it.
+ */
 const said: Answer[] = JSON.parse(read("stages.json"));
-for (const one of said.flatMap(({ approaches }) => approaches)) one.code &&= read(`../known-concepts/route/${one.code}`);
+for (const one of said.flatMap(({ approaches }) => approaches)) one.code &&= read(`../known-concepts/route/${one.code.split(",")[0]}`);
 export const STAGES = said;
 export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST" };
 
