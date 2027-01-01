@@ -132,7 +132,8 @@ class Checker:
     async def _review(self, sheet: Named, code: str, verdict: Verdict, new: Sequence[Complaint]) -> list[Rewrite]:
         question = reviewing(self.task, self.papers, sheet, code, verdict, new)
         # A test that stopped with an error can be wrong by itself. No text speaks against that
-        errors = tuple(any(one.startswith(f"{test.test} stopped ") for one in verdict.trouble) for test in new)
+        said = {test.test: one for test in new for one in verdict.trouble if one.startswith(f"{test.test} stopped ")}
+        errors = tuple(test.test in said for test in new)
         try:
             judged = (await self.models.ask(question, ReadJudged(self.task, self.papers, errors))).value
         except Stopped as reason:
@@ -140,7 +141,12 @@ class Checker:
                 raise
             # Without a reason that can be checked, a test isn't taken back
             judged = []
-        wrong = [Rewrite(new[one.complaint - 1].test, one.why, one.quote) for one in judged if one.wrong == "test"]
+        wrong = []
+        for one in judged:
+            test = new[one.complaint - 1].test
+            if one.wrong == "test":
+                # The plain error says more than an opinion about it
+                wrong.append(Rewrite(test, f"{one.why}{_error(said[test]) if test in said else ''}", one.quote))
         self._holds |= {one.test for one in new} - {one.test for one in wrong}
         return wrong
 
@@ -278,6 +284,13 @@ def _looked_for(mistakes: object, sheet: Named) -> None:
 
 def _are_named(value: object) -> TypeGuard[list[Named]]:
     return isinstance(value, list) and all(isinstance(one, dict) for one in value)
+
+
+def _error(said: str) -> str:
+    error = " ".join(said.split())
+    # "near" is also a good name for a setting, and then the helper is hidden
+    hidden = " Does a variable of its own have the name of a helper, such as near?" if "not a function" in error else ""
+    return f" The error was: {error}{hidden}"
 
 
 def _plain(text: str) -> str:

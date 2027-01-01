@@ -194,6 +194,7 @@ def test_a_test_that_stops_with_an_error_needs_no_sentence() -> None:
     one, _ = checker(form(code=f"{MAKE}\n{broken}"), judged("test"), form())
     assert checked(one, RIGHT).verdict.state == "passed"
     assert one.rewrites[0].test == "small"
+    assert "The error was: small stopped 41 times. TypeError: cannot read property" in one.rewrites[0].why
 
 
 @pytest.mark.parametrize(
