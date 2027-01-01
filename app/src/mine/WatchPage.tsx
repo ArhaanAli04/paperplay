@@ -18,7 +18,19 @@ const Back = () => (
   </Link>
 );
 
-/** One finished visual, for anyone. */
+/** An address that isn't a page. */
+export function Nowhere() {
+  return (
+    <main className="page">
+      <header>
+        <Back />
+      </header>
+      <Problem why="nowhere" />
+    </main>
+  );
+}
+
+/** One finished visual. */
 export function WatchPage({ id }: { id: string }) {
   const { loaded, again } = useLoaded(useCallback(() => loadVisual(id), [id]), known.visuals.get(id));
   const concept = loaded?.ok ? loaded.value.concept : undefined;

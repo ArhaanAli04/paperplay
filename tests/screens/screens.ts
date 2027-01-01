@@ -87,12 +87,35 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(words === "Ran" ? 600 : 850);
     },
   })),
-  {
-    name: "needs-login",
-    open: async (page) => {
-      await page.goto("/mine");
-      await page.getByRole("link", { name: "See the visuals" }).waitFor();
+  // The login, what it says to somebody else, and the first start
+  ...([["login", 0], ["login-writes", 1], ["login-stranger", 0], ["login-closed", 0], ["first", 0]] as const).map(([name, writes]) => ({
+    name,
+    open: async (page: Page) => {
+      if (writes) await page.emulateMedia({ reducedMotion: "no-preference" });
+      // Without the service worker, so that the answers can be made-up ones
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
+      if (name !== "first") await page.context().clearCookies();
+      await page.goto("/nowhere");
+      await page.getByText(name === "first" ? "There’s no such page." : "See how").waitFor();
+      await page.evaluate(() => localStorage.removeItem("started"));
+      const [status, text] = name === "login-stranger" ? [403, "can’t open"] : name === "login-closed" ? [503, "isn’t set up"] : [200, name === "first" ? "Pick an idea" : "See how"];
+      if (status !== 200) await page.route("**/api/login", (route) => route.fulfill({ status: 503, json: { problem: "No." } }));
+      if (status === 403) await page.route("**/api/session*", (route) => route.fulfill({ status, json: { problem: "No." } }));
+      await page.goto(status === 403 ? "/?neon_auth_session_verifier=made-up" : "/");
+      if (status === 503) await page.getByRole("button").click();
+      await page.getByText(text).waitFor();
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(writes ? 1700 : 300);
+    },
+  })),
+  {
+    // Who is signed in stands at the end
+    name: "home-end",
+    open: async (page) => {
+      await page.goto("/");
+      await page.locator(".card svg").first().waitFor();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(700);
     },
   },
   ...[["route", 2], ["search", 1], ["memory", 3], ["sorting", 4]].map(([concept, count]) => ({

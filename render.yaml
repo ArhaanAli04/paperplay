@@ -20,3 +20,11 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      # Without these two, nobody gets in, and every call but /health says so
+      - key: NEON_AUTH_URL
+        sync: false
+      - key: ALLOWED_EMAIL
+        sync: false
+      # The app's own addresses, with a space between them. A page from anywhere else can't call the server
+      - key: APP_ADDRESSES
+        sync: false
