@@ -14,7 +14,7 @@ import httpx2
 
 from paperplay_agents import tracking
 from paperplay_agents.formats import NotRight
-from paperplay_agents.providers import MOST_OUT, Back, Keys, Model, free_requests_today, send
+from paperplay_agents.providers import MOST_OUT, Back, Effort, Keys, Model, free_requests_today, send
 from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
 from paperplay_agents.request_log import Entry, Log, written
 
@@ -132,8 +132,9 @@ class Models:
     async def _with[T](self, model: Model, question: Question, read: Callable[[str], T], bill: "_Bill") -> T:
         """One model gets two tries, and the second one with what was wrong."""
         again = trouble = ""
+        effort: Effort = "high"
         for _ in range(2):
-            back, value = await self._send(model, question, again, read, bill)
+            back, value = await self._send(model, question, again, read, bill, effort)
             if back.result == "ok" and value:
                 return value[0]
             if back.result in {"busy", "error", "missing"}:
@@ -145,12 +146,21 @@ class Models:
             }.get(back.result, back.trouble)
             if back.result == "refused":
                 break
+            if back.result == "cut":
+                # It's nearly always the thinking that got too long, and the same once more would break off again
+                effort = "medium"
             shown = f"Your last answer was this:\n\n{back.text[:MOST_SHOWN]}"
             again = f"\n\n{shown}\n\nIt can't be used. {trouble}\n\nWrite the whole answer again."
         raise Stopped("broken", f"{_name(model)} gave no answer that can be used. {trouble}")
 
     async def _send[T](
-        self, model: Model, question: Question, again: str, read: Callable[[str], T], bill: "_Bill"
+        self,
+        model: Model,
+        question: Question,
+        again: str,
+        read: Callable[[str], T],
+        bill: "_Bill",
+        effort: Effort,
     ) -> tuple[Back, tuple[T] | None]:
         """One question, read at once. If the model is only busy, it's sent once more."""
         system, prompt = _put_together(question, again)
@@ -162,7 +172,7 @@ class Models:
             # This stands if somebody stops the run while the request is on its way
             back = Back("error", trouble="It was stopped on the way.", dollars=None)
             try:
-                back = await send(model, system, prompt, self.keys, self.outside.transport)
+                back = await send(model, system, prompt, self.keys, self.outside.transport, effort)
                 if back.result == "ok":
                     value = (read(back.text),)
             except NotRight as wrong:
