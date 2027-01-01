@@ -34,7 +34,8 @@ test("paid use needs a limit first, and the switch turns only once the server ha
   await expect(paid).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByText("Choose a limit first")).toBeVisible();
   await expect(limit).toHaveText("None");
-  await paid.click();
+  // A test would wait until it can be pressed, and a person may press it anyway
+  await paid.click({ force: true });
   expect(server.now().paid).toBe(false);
 
   for (const _ of [1, 2, 3]) await page.getByRole("button", { name: "Raise the limit" }).click();

@@ -132,7 +132,7 @@ def test_with_paid_use_off_not_one_paid_request_can_go_out(monkeypatch: pytest.M
             if switched:
                 await spending.change(True, 50)
                 await spending.change(False, 50)
-            for job in get_args(Job.__value__ if hasattr(Job, "__value__") else Job):
+            for job in get_args(Job):
                 for table in (FREE, HAIKU):
                     monkeypatch.setitem(JOBS, job, table)
                     for used, answer in bad:
