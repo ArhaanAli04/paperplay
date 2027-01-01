@@ -182,10 +182,10 @@ export async function login(request: Request, settings: Settings): Promise<Respo
   const { pathname, origin } = new URL(request.url);
   const call = `${request.method} ${pathname}`;
   if (!["POST /api/login", "GET /api/session", "POST /api/logout"].includes(call)) return undefined;
-  const there = neon(settings);
-  if (!there) return NOT_SET_UP();
   // Another page may not start or end a sign-in here
   if (request.method === "POST" && request.headers.get("Origin") !== origin) return say({ problem: "This only works in PaperPlay." }, 403);
+  const there = neon(settings);
+  if (!there) return NOT_SET_UP();
   try {
     if (pathname === "/api/login") return await start(request, there.base, there.origin);
     return await (pathname === "/api/session" ? session(request, settings, there.base) : end(request, there.base));

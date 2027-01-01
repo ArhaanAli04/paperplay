@@ -114,6 +114,7 @@ test("without its settings, or with an unsafe one, nobody gets in", async () => 
   const token = await neon.token(OWNER);
   for (const settings of [{ NEON_AUTH_URL: undefined }, { ALLOWED_EMAIL: undefined }, { ALLOWED_EMAIL: " " }, { NEON_AUTH_URL: NEON.replace("https", "http") }]) {
     for (const path of ["/api/visuals", "/api/session"]) expect((await ask(path, { token }, settings)).status).toBe(503);
+    for (const [origin, status] of [[APP, 503], ["https://evil.example", 403]] as const) expect((await ask("/api/login", { method: "POST", origin, body: "{}" }, settings)).status).toBe(status);
   }
   expect(settingsOf({ NEON_AUTH_URL: "http://127.0.0.1.example.com/auth", ALLOWED_EMAIL: OWNER })).toBeUndefined();
   expect(settingsOf({ NEON_AUTH_URL: "http://127.0.0.1:4175/auth/", ALLOWED_EMAIL: " Owner@Example.com " })).toEqual({ base: "http://127.0.0.1:4175/auth", origin: "http://127.0.0.1:4175", owner: OWNER });
