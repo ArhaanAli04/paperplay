@@ -5,6 +5,7 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 | File in each folder | Holds |
 | --- | --- |
 | `about.json` | The concept, what a right answer looks like, each approach with its paper, where its code came from, and the number that all random numbers start from |
+| `task.json` | What each approach has to do, in the words that an agent gets, its limits, and the paper that it comes from. Only for the three concepts of the trial |
 | `<approach>.js` | A correct method. It takes an example and records its steps |
 | `<approach>.record.json` | What that code recorded for the example that people see |
 | `plan.json` | A drawing plan written by hand, one for all approaches |

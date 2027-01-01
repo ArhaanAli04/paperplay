@@ -1,0 +1,34 @@
+{
+  "problem": "A language model gives every possible next word a chance. Decide which words may be picked at all, then pick one.",
+  "oneStep": "One step is one word kept, starting with the most likely one.",
+  "form": "The example is { words: [{ word, chance }] }. The list is in no special order. The chances add up to 1, and no two are the same.\nThe settings are { k, p }. Use only the one that this method needs.\n\nRecord these steps:\n- \"look\", for each word that is kept, most likely first, with the facts { word, chance, total }. \"total\" is the sum of the chances kept so far, this word included. Record nothing for words that aren't kept.\n- \"finish\", once, as the last step, with the facts { kept, chances, picked }. \"kept\" is the list of kept words, most likely first. \"chances\" are their chances after they were scaled to add up to 1 again. \"picked\" is the word that was picked.\n\nTo pick, call random() exactly once. Go through the kept words, most likely first, and add up their scaled chances. The first word where the sum is greater than the random number is picked.\nIf there are fewer words than the method would keep, keep them all.\n\"count\" is the number of words kept so far. The last step repeats it.\nReturn the same object as the facts of \"finish\".",
+  "facts": {
+    "top-k": "",
+    "nucleus": ""
+  },
+  "papers": {
+    "top-k": "fan-2018",
+    "nucleus": "holtzman-2019"
+  },
+  "limits": [
+    {
+      "list": "words",
+      "least": 2,
+      "most": 12
+    }
+  ],
+  "settings": [
+    {
+      "setting": "k",
+      "least": 1,
+      "most": 6,
+      "whole": true
+    },
+    {
+      "setting": "p",
+      "least": 0.3,
+      "most": 0.9805,
+      "whole": false
+    }
+  ]
+}

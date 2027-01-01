@@ -1,0 +1,320 @@
+"""The Checker: an agent that writes its own tests for an approach, from the paper, and tests the code with them.
+
+It gets the paper, the task and the code, and never what the Builder thought about it. The tests are written once. If
+the code fails, the Checker looks again at who's wrong. Only if it can quote a sentence that its own test goes against
+are the tests written anew, and the reason is kept. checks.py runs them, without any AI.
+"""
+
+import json
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import NamedTuple, Protocol, TypeGuard
+
+from paperplay_agents.answers import code_in, json_in
+from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
+from paperplay_agents.formats import Named, NotRight, read_sheet
+from paperplay_agents.models import Answered, Question, Stopped
+from paperplay_agents.prompts import fill
+from paperplay_agents.quoted import Source
+from paperplay_agents.task import Task
+
+# How often the tests may be written in all. After that the approach can't be checked
+MOST_WRITTEN = 3
+# Mistakes that the tests have to be made for
+FEWEST_MISTAKES = 5
+# Words that a quote needs, so that it says something
+SHORTEST_QUOTE = 4
+NO_QUOTE = (
+    "the quote doesn't stand in the paper or the description like that. Copy a whole sentence word for word. "
+    "If there's none, then the test doesn't go against anything."
+)
+
+
+class Rewrite(NamedTuple):
+    """Why the tests were written again. Kept with the run, so that a person can look at it."""
+
+    # The test that was wrong, or "make" and the like if the tests didn't even run
+    test: str
+    why: str
+    # What it went against, in the words of the paper or of the description
+    quote: str = ""
+
+
+class Judged(NamedTuple):
+    """What the Checker says about one dispute."""
+
+    complaint: int
+    wrong: str
+    why: str
+    quote: str
+
+
+class Checked(NamedTuple):
+    """The Checker's word on one version of the code."""
+
+    verdict: Verdict
+    # What the Builder gets to read. Nothing if the code passed
+    mistakes: tuple[str, ...]
+
+
+class CantCheck(Exception):
+    """The Checker found no tests that hold. So nobody can say if the code is right, and the approach can't be shown."""
+
+
+class Asks(Protocol):
+    """Whoever gets an answer: models.Models, or saved answers in a test."""
+
+    async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]: ...
+
+
+@dataclass
+class Checker:
+    """One for each approach. It keeps its tests for every version of the code."""
+
+    models: Asks
+    task: Task
+    papers: tuple[Source, ...]
+    amount: Amount = ON_THE_SERVER
+    sheet: Named | None = None
+    rewrites: list[Rewrite] = field(default_factory=list)
+    written: int = 0
+    # The tests before, and how many of the reasons their writer has read
+    _last: Named | None = None
+    _told: int = 0
+    # Tests that were looked at again and are right. Nobody has to look at them for the next version
+    _holds: set[str] = field(default_factory=set)
+
+    async def prepare(self) -> Named:
+        """Writes the tests, and mends them until they run. That's possible before there's any code."""
+        while self.sheet is None:
+            sheet = await self._write()
+            trouble = await try_out(sheet)
+            self._keep(sheet, trouble)
+        return self.sheet
+
+    async def check(self, code: str) -> Checked:
+        """Tests one version of the code."""
+        while True:
+            sheet = await self.prepare()
+            verdict = await check(sheet, code, self.amount)
+            if verdict.state == "passed":
+                return Checked(verdict, ())
+            if verdict.state == "broken":
+                self._keep(sheet, verdict.trouble[0])
+                continue
+            new = [one for one in verdict.complaints if one.test not in self._holds]
+            wrong = await self._review(sheet, code, verdict, new) if new else []
+            if not wrong:
+                return Checked(verdict, tuple(verdict.texts()))
+            self.rewrites += wrong
+            self.sheet = None
+            self._last = sheet
+
+    async def _write(self) -> Named:
+        if self.written >= MOST_WRITTEN:
+            reasons = " ".join(f"{one.test}: {one.why}" for one in self.rewrites[-3:])
+            raise CantCheck(f"The tests for {self.task.name} were wrong {self.written} times. {reasons}")
+        question = writing(self.task, self.papers, self._last, self.rewrites[self._told :])
+        self.written += 1
+        self._told = len(self.rewrites)
+        # New tests are new, so none of them has been looked at
+        self._holds.clear()
+        return (await self.models.ask(question, ReadTests(self.task))).value
+
+    def _keep(self, sheet: Named, trouble: str) -> None:
+        self._last = sheet
+        self.sheet = None if trouble else sheet
+        if trouble:
+            name, _, why = trouble.partition(": ")
+            self.rewrites.append(Rewrite(name, why) if name.isalnum() else Rewrite("the tests", trouble))
+
+    async def _review(self, sheet: Named, code: str, verdict: Verdict, new: Sequence[Complaint]) -> list[Rewrite]:
+        question = reviewing(self.task, self.papers, sheet, code, verdict, new)
+        # A test that stopped with an error can be wrong by itself. No text speaks against that
+        said = {test.test: one for test in new for one in verdict.trouble if one.startswith(f"{test.test} stopped ")}
+        errors = tuple(test.test in said for test in new)
+        try:
+            judged = (await self.models.ask(question, ReadJudged(self.task, self.papers, errors))).value
+        except Stopped as reason:
+            if reason.why != "broken":
+                raise
+            # Without a reason that can be checked, a test isn't taken back
+            judged = []
+        wrong = []
+        for one in judged:
+            test = new[one.complaint - 1].test
+            if one.wrong == "test":
+                # The plain error says more than an opinion about it
+                wrong.append(Rewrite(test, f"{one.why}{_error(said[test]) if test in said else ''}", one.quote))
+        self._holds |= {one.test for one in new} - {one.test for one in wrong}
+        return wrong
+
+
+def writing(
+    task: Task, papers: tuple[Source, ...], last: Named | None = None, reasons: Sequence[Rewrite] = ()
+) -> Question:
+    """Asks for tests, or for better ones."""
+    limits = "\n".join(f'- "{one["list"]}" has {one["least"]} to {one["most"]} entries.' for one in task.limits)
+    ranges = "\n".join(
+        f'- The setting "{one["setting"]}" is {"a whole number" if one["whole"] else "any number"} '
+        f"from {one['least']} to {one['most']}."
+        for one in task.ranges
+    )
+    sizes = ", ".join([*(one["list"] for one in task.limits), *(one["setting"] for one in task.ranges)])
+    prompt = fill(
+        "checker-write.md",
+        name=task.name,
+        task=task.describe(),
+        limits=limits,
+        ranges=ranges,
+        example=_short(task.example),
+        settings=json.dumps(task.settings, ensure_ascii=False),
+        sizes=sizes,
+        fixed=json.dumps(task.fixed, ensure_ascii=False),
+    )
+    if last:
+        told = [f"- {one.test}: {one.why}" + (f' The text says: "{one.quote}"' if one.quote else "") for one in reasons]
+        prompt += "\n\n" + fill("checker-rewrite.md", tests=_as_blocks(last), reasons="\n".join(told))
+    return Question("test", fill("checker-write-system.md"), prompt, papers)
+
+
+@dataclass(frozen=True)
+class ReadTests:
+    """Reads the two blocks. What the plan has settled already, a model can't change."""
+
+    task: Task
+
+    def __call__(self, text: str) -> Named:
+        said = json.loads(json_in(text))
+        code = code_in(text, "make")
+        sheet: Named = {"version": 1, "approach": self.task.approach}
+        sheet |= {"limits": list(self.task.limits), "settings": list(self.task.ranges)}
+        sheet |= {name: said[name] for name in ("worked", "rules", "slow") if said.get(name)}
+        for one in sheet.setdefault("worked", []):
+            if isinstance(one, dict) and isinstance(one.get("settings", {}), dict):
+                # Most often left out because this method doesn't use it. But every method may read it
+                one["settings"] = {**self.task.settings, **one.get("settings", {})}
+        if isinstance(sheet.get("slow"), dict):
+            # Models like to name settings there too, or nothing. Then the slow way has to manage every size
+            limits = {one["list"]: one["most"] for one in self.task.limits}
+            asked = sheet["slow"].get("upTo")
+            known = [one for one in asked if one.get("list") in limits] if _are_named(asked) else []
+            every = [{"list": name, "most": most} for name, most in limits.items()]
+            sheet["slow"] = {**sheet["slow"], "upTo": known or every}
+        sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + _unhidden(code)
+        read = read_sheet(json.dumps(sheet))
+        _looked_for(said.get("mistakes"), read)
+        problems = [
+            f"worked[{i}].example needs exactly the names {', '.join(self.task.example)}, as the description says."
+            for i, one in enumerate(read["worked"])
+            if one["example"].keys() != self.task.example.keys()
+        ]
+        if problems:
+            raise NotRight(problems)
+        return read
+
+
+def reviewing(
+    task: Task, papers: tuple[Source, ...], sheet: Named, code: str, verdict: Verdict, new: Sequence[Complaint]
+) -> Question:
+    """Asks who's wrong, the program or the test."""
+    told = "\n".join(f"{i}. ({one.test}) {one.text(verdict.tried)}" for i, one in enumerate(new, 1))
+    trouble = "".join(f"\n- {one}" for one in verdict.trouble)
+    prompt = fill(
+        "checker-review.md",
+        name=task.name,
+        task=task.describe(),
+        tests=_as_blocks(sheet),
+        code=code,
+        complaints=told + (f"\n\nTests that stopped with an error:{trouble}" if trouble else ""),
+    )
+    return Question("test", fill("checker-review-system.md"), prompt, papers)
+
+
+@dataclass(frozen=True)
+class ReadJudged:
+    """A test is only taken back with a sentence that really stands in the paper or in the description."""
+
+    task: Task
+    papers: tuple[Source, ...]
+    # One for each complaint: did its test stop with an error?
+    errors: tuple[bool, ...]
+
+    def __call__(self, text: str) -> list[Judged]:
+        said = json.loads(json_in(text)).get("judged")
+        entries = [one for one in said if isinstance(one, dict)] if isinstance(said, list) else []
+        if [one.get("complaint") for one in entries] != list(range(1, len(self.errors) + 1)):
+            count = len(self.errors)
+            raise NotRight([f'"judged" has to have one entry for each of the {count} complaints, in their order.'])
+        judged = [Judged(one["complaint"], *(str(one.get(name, "")) for name in Judged._fields[1:])) for one in entries]
+        problems = []
+        for one, error in zip(judged, self.errors, strict=True):
+            if one.wrong not in {"code", "test"}:
+                problems.append(f'Complaint {one.complaint}: "wrong" has to be "code" or "test".')
+            elif one.wrong == "test" and not error and not self.stands(one.quote):
+                problems.append(f"Complaint {one.complaint}: {NO_QUOTE}")
+        if problems:
+            raise NotRight(problems)
+        return judged
+
+    def stands(self, quote: str) -> bool:
+        words = _plain(quote)
+        texts = (self.task.describe(), *(paper.text for paper in self.papers))
+        return len(words.split()) >= SHORTEST_QUOTE and any(words in _plain(text) for text in texts)
+
+
+def _looked_for(mistakes: object, sheet: Named) -> None:
+    """Whoever writes tests has to think of mistakes first. Each one needs a test that is there."""
+    there = {"worked", "slow", *(rule["test"] for rule in sheet["rules"])}
+    named = mistakes if _are_named(mistakes) else []
+    # Names such as "worked 1", or the function of the slow way, mean the same
+    slow = sheet.get("slow", {}).get("test")
+    caught = ["slow" if one.get("caughtBy") == slow else str(one.get("caughtBy", "")).split(" ")[0] for one in named]
+    problems = [
+        f'mistakes[{i}].caughtBy is "{one}", and there is no such test.'
+        for i, one in enumerate(caught)
+        if one not in there
+    ]
+    if len(named) < FEWEST_MISTAKES:
+        problems.append(f'"mistakes" needs at least {FEWEST_MISTAKES} entries, each with "mistake" and "caughtBy".')
+    if problems:
+        raise NotRight(problems)
+
+
+def _are_named(value: object) -> TypeGuard[list[Named]]:
+    return isinstance(value, list) and all(isinstance(one, dict) for one in value)
+
+
+def _unhidden(code: str) -> str:
+    """Calls the helpers by their long names. "near" is a good name for a setting too, and then it hides the helper."""
+    for name in ("differ", "near", "same"):
+        own = rf"\bfunction\s+{name}\b|\b{name}\s*=\s*(function\b|\([^)]*\)\s*=>)"
+        if not re.search(own, code):
+            code = re.sub(rf"(?<![\w.$]){name}\s*\(", f"help.{name}(", code)
+    return code
+
+
+def _error(said: str) -> str:
+    return f" The error was: {' '.join(said.split())}"
+
+
+def _plain(text: str) -> str:
+    """Only letters and digits, because papers have all kinds of line ends, hyphens and quotation marks."""
+    return " ".join(re.findall(r"\w+", re.sub(r"-\s*\n\s*", "", text).lower()))
+
+
+def _as_blocks(sheet: Named) -> str:
+    shown = {name: sheet[name] for name in ("worked", "rules", "slow") if name in sheet}
+    # Without the lines that were put before it, and with the names as they were written
+    code = sheet["code"].split("globalThis.FIXED = ", 1)[-1].partition("\n")[2].replace("help.", "")
+    return f"```json\n{json.dumps(shown, ensure_ascii=False, indent=1)}\n```\n```js\n{code}\n```"
+
+
+def _short(value: Named) -> str:
+    """Long lists are cut, so that a question stays small."""
+    cut = {
+        name: [*one[:12], f"and {len(one) - 12} more"] if isinstance(one, list) and len(one) > 14 else one
+        for name, one in value.items()
+    }
+    return json.dumps(cut, ensure_ascii=False)

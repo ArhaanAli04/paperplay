@@ -29,6 +29,13 @@ describe.concurrent.each(trial)("%s", (id) => {
     for (const { paper } of about.approaches) expect(paper.link).toMatch(/^https:\/\//);
   });
 
+  test("gives an agent the same task as the trial did", () => {
+    const concept = conceptBy(id);
+    const task = JSON.parse(read(`${id}/task.json`));
+    expect([task.problem, task.oneStep, task.form]).toEqual([concept.problem, concept.oneStep, concept.contract]);
+    expect([task.facts, task.papers]).toEqual([Object.fromEntries(concept.approaches.map((one) => [one.id, one.facts])), Object.fromEntries(concept.approaches.map((one) => [one.id, one.paper]))]);
+  });
+
   test.each(about.approaches.map((one) => one.id))("%s is right, and gives the saved record again", { timeout: 30_000 }, async (approach) => {
     const verdict = await judge(conceptBy(id), approach, read(`${id}/${approach}.js`));
     expect(verdict.problems).toEqual([]);

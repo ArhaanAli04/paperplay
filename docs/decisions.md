@@ -86,3 +86,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-01 | 18 | When does Haiku take over? | After two broken answers, a refusal, a model that can't be reached, or a day without free requests. Only if the month's limit is above 0 rupees, and it starts at 0 | `Ceilings` in `agents/paperplay_agents/models.py` |
 | 2027-01-01 | 18 | How is the month's limit kept? | The most that a request could cost is held back before it's sent. One that broke off counts as the most | `_pay` in `agents/paperplay_agents/models.py` |
 | 2027-01-01 | 18 | How is a long paper cut? | Its beginning and the parts that name the method, in their order, by plain code. Never above 100,000 tokens, counted as two bytes each | `shorten` in `agents/paperplay_agents/quoted.py` |
+| 2027-01-01 | 19 | Who decides if a test is wrong? | The Checker, in a second look at each new complaint. It only counts with a sentence that stands word for word in the paper or the task | `ReadJudged` in `agents/paperplay_agents/checker.py` |
+| 2027-01-01 | 19 | How do tests notice small mistakes? | The Checker lists likely mistakes first, and names the test that catches each one | `agents/paperplay_agents/prompts/checker-write.md` |
+| 2027-01-01 | 19 | How does a model give code back? | As a block of its own behind the JSON, never inside it | `ReadTests` in `agents/paperplay_agents/checker.py` |
+| 2027-01-01 | 19 | Where are the instructions for models? | In files of their own, one for each request | `agents/paperplay_agents/prompts/` |

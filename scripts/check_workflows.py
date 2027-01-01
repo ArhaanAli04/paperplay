@@ -21,9 +21,11 @@ KEY = re.compile(r"secrets(\.(?!GITHUB_TOKEN\b)|\[)")
 
 
 def runs_ai_code(steps: list[dict[str, Any]]) -> bool:
-    """The test step of a trial runs what a model wrote."""
+    """The test step of a trial runs what a model wrote, and so does the Checker before its next question."""
     return any(
-        step.get("with", {}).get("command") == "test" or "cli.ts test" in str(step.get("run", "")) for step in steps
+        step.get("with", {}).get("command") == "test"
+        or re.search(r"cli\.ts test|live_checker\.py questions", str(step.get("run", "")))
+        for step in steps
     )
 
 

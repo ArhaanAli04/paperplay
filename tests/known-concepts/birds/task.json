@@ -1,0 +1,34 @@
+{
+  "problem": "Many birds fly as one flock although no bird leads. Find the rule that each single bird follows.",
+  "oneStep": "One step is one move of all birds at the same time.",
+  "form": "The example is { size, birds: [{ id, x, y, angle }] }. The area is a square with sides of the length \"size\", and it wraps around: a bird that leaves on one side comes back on the other. So x and y always stay from 0 up to, but not including, size. The way between two birds is always the shortest one, also across an edge.\nThe settings are { near, tooClose, speed, topSpeed, noise, moves }. Use only the ones that this method needs.\n- \"near\": a bird sees the birds at most this far away, in every direction.\n- \"speed\": at the start, every bird flies this far in one move, in the direction of its angle (in radians).\n\nIn each move, all birds decide at the same time, from where everyone was before the move.\n\nRecord these steps:\n- \"move\", exactly \"moves\" times, with the facts { birds }: the list of all birds after the move, in the same order as in the example.\n- \"finish\", once, as the last step, with the facts { aligned }.\n\n\"aligned\" says how much the birds fly the same way, from 0 to 100: add up the directions of all birds as arrows of length 1, take the length of the sum, divide by the number of birds, times 100, rounded to a whole number.\n\"count\" is that number after the move. The last step repeats it.\nDon't round anything else. Return the same object as the facts of \"finish\".",
+  "facts": {
+    "reynolds": "In \"move\", each bird is { id, x, y, vx, vy, avoid, match, centre }.\n- vx and vy are how far it flies in this move.\n- avoid, match and centre are what each of the paper's three rules adds to the bird's speed in this move, as [x, y], in exactly the size in which you add them. A rule that adds nothing is [0, 0].\n- \"tooClose\": birds closer than this are to be avoided.\n- \"topSpeed\": if a bird would fly farther than this in one move, shorten vx and vy to it, and keep the direction.",
+    "vicsek": "In \"move\", each bird is { id, x, y, angle }.\n- Every bird always flies at \"speed\".\n- \"noise\" is the full width of the random part: a random angle from minus half of it to plus half of it. Call random() for it."
+  },
+  "papers": {
+    "reynolds": "reynolds-1987",
+    "vicsek": "vicsek-1995"
+  },
+  "limits": [
+    {
+      "list": "birds",
+      "least": 1,
+      "most": 22
+    }
+  ],
+  "settings": [
+    {
+      "setting": "moves",
+      "least": 1,
+      "most": 12,
+      "whole": true
+    },
+    {
+      "setting": "noise",
+      "least": 0,
+      "most": 0.5,
+      "whole": false
+    }
+  ]
+}

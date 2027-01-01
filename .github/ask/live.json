@@ -1,4 +1,5 @@
 {
-  "run": "day18-1",
-  "requests": 5
+  "run": "day19-8",
+  "what": "checker",
+  "requests": 2
 }
