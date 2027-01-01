@@ -546,6 +546,15 @@ def _visual_rules(visual: Named, where: str) -> list[str]:
             problems.append(f"{this}.values has to contain the value that the records ran with.")
         if any(later <= earlier for earlier, later in pairwise(values)):
             problems.append(f"{this}.values has to go up.")
+        wins = movable["wins"]
+        if len(wins) != len(values):
+            problems.append(f"{this}.wins needs one entry for each value.")
+        ids = [approach["id"] for approach in approaches]
+        problems += [
+            f"{this}.wins has {_quote(one)}, but no approach has that id." for one in wins if one and one not in ids
+        ]
+        if len({one for one in wins if one}) < 2:
+            problems.append(f"{this} has the same winner at every value, so it doesn't belong here.")
     return problems
 
 

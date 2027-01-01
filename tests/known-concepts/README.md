@@ -12,6 +12,8 @@ Concepts whose right answer is known. Every later part of the build is tested ag
 | `<approach>.tests.json` | The tests for that method, in the form `TestSheet` of `player/formats/definitions.json`, without their code |
 | `tests.js` | The code of these tests: it makes random examples, and holds the rules and the slow ways |
 
+`planted.json` has ten small mistakes for the six methods of the trial, each with the place in the code. `agents/tests/test_planted.py` tries if the Checker notices them. Don't tell it about them in its instructions.
+
 **Where they come from.** The six methods for the route, the next word and the birds were written by a free AI model on Day 5, from the papers. They passed every check in `trial/`, and were read by hand. `trial/hand/` has correct versions of the same methods written without a model. The three methods for cache clearing and all the tests were written without one too.
 
 **They're AI-written code.** Only run them in the sandbox, like any other.

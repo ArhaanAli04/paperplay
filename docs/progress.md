@@ -4,11 +4,11 @@ Every session reads this right after `CLAUDE.md` and keeps it true.
 
 ## Where things stand
 
-- **Day:** Day 19 is done. Day 20 is next
-- **Finished:** Days 1 to 19 and both design days. Release v0.2.0 is on `main` and online at the permanent address
+- **Day:** Day 20 is done. Day 21 is next
+- **Finished:** Days 1 to 20 and both design days. Release v0.2.0 is on `main` and online at the permanent address
 - **Half done:** nothing. The design of the screens that come later is in `tests/gallery/night/` and `tests/gallery/apple/`, and `docs/design.md` says which day needs which
-- **Next step:** Day 20. The owner said to go on until Day 22, and to stop there
-- **Waiting for the owner:** nothing that holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
+- **Next step:** Day 21 with the test copy, because the accounts aren't there yet. The owner said to go on until Day 22, and to stop there
+- **Waiting for the owner:** the yes to release v0.3.0, whose report is `docs/reports/v0.3.0.md`, and the accounts of Day 21. Neither holds up a day. The rule for `develop` and `main` doesn't ask for the job `container` yet, so look at it before every merge. The tags v0.1.0 (`ff480ea`) and v0.2.0 (`e03dabc`) can be added on GitHub, because a cloud session may not push one
 
 ## Docs to refresh
 
@@ -43,12 +43,12 @@ Status is one of: Not started, In progress, Waiting for you, Waiting for request
 | 17 The Checker’s tools | Done | `feature/day17-check-tools` | One form for a test, `TestSheet`, and `checks.py`, which runs it and says who is at fault. Tests by hand for four concepts, and cache clearing among the known ones | 15 of 15 planted mistakes caught with 100 random examples each, and 4 more in cache clearing. Nine correct methods pass 1,000 each. A minute on the server is enough for 242 to 1,000. Known counts 9, 10 and 7 | | `check(sheet, code)` gives `passed`, `failed` with at most three complaints, or `broken` if the test itself is wrong. The Checker of Day 19 only has to write a `TestSheet`. `tests/known-concepts/*/tests.js` shows what good ones look like |
 | 18 The one place that talks to AI models | Done | `feature/day18-model-client` | `models.py` with the table of models, the second try, the backup and three ceilings, `quoted.py` for papers, and a log without texts or keys. `live.yml` for a few real requests | 47 tests, one for each way a request can end. 3 live requests, $0: the right form at the first try, an order hidden in a paper not followed, and a missing model stops at once | | `await models.ask(Question(job, system, prompt, sources), read)` gives the checked value or raises `Stopped`. Paid use is off until `Ceilings(rupees=…)` is set, which Day 20 connects to a setting. Haiku was only tested with saved answers |
 | 19 The Checker agent | Done | `feature/day19-checker` | `checker.py`, which writes tests from the paper, tests the code, and looks again at who is wrong. `task.py` with what an approach has to do, and the instructions in `prompts/` | Its own tests accept the correct code of all six methods. Two of the six sets had to be written twice. 36 live requests, $0 | | `Checker(models, task, papers).check(code)` gives the verdict and the mistakes as text. One `Checker` lives as long as its approach. It needs 1 request to write, 1 for a dispute and 1 for a rewrite. Nothing else may rewrite the prompts without asking for new saved answers: `scripts/live_checker.py` says which ones are out of date |
-| 20 Planted bugs and settings, release v0.3.0 | Not started | `feature/day20-planted-bugs` | | | The release | |
+| 20 Planted bugs and settings, release v0.3.0 | Done | `feature/day20-planted-bugs` | `mutants.py`, which tests the tests, and a Checker that sharpens weak ones. `settings.py` and `wins` in a visual, which say where a setting changes the winner. `docs/reports/v0.3.0.md` | 9 of 10 planted mistakes caught, and all six correct methods accepted. 9 live requests, $0. Traffic lights: the winner changes at 8 seconds | The release v0.3.0 | The three bird rules are the weakest set. The Checker now hears all its earlier mistakes, and that is tested with made-up answers only: run `live.yml` with `checker` once on Day 25 |
 | 21 The database | Not started | `feature/day21-database` | | | Neon, Langfuse and OpenAlex accounts, with their keys | |
 | 22 Login, for you only | Not started | `feature/day22-login` | | |  | |
 | 23 The run: from start to finish with stand-in agents | Not started | `feature/day23-run-engine` | | |  | |
 | 24 The Builders | Not started | `feature/day24-builders` | | |  | When a paper leaves a number open, try a few values and keep one that shows what the paper describes. Haiku's three bird rules were right twice, and once only 21 percent of the birds flew the same way |
-| 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | |
+| 25 Tracking, and Builders on real models | Not started | `feature/day25-tracking-live-builders` | | |  | Ask for the bird tests again, as the note of Day 20 says |
 | 26 What it costs, and the switch | Not started | `feature/day26-cost-and-switch` | | |  | |
 | 27 The Artist | Not started | `feature/day27-artist` | | |  | Read before you start: the end of `docs/briefs/day05.md`. `tests/draw/made.ts` has five drawing plans for very different concepts, good as samples. A picture doesn't explain itself, so the Artist also writes the one line about the problem and the shapes |
 | 28 The Reviewer, part one: plain checks | Not started | `feature/day28-reviewer-checks` | | |  | |

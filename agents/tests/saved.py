@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from paperplay_agents.checks import Amount
 from paperplay_agents.models import Answered, Question
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.quoted import Source
@@ -12,6 +13,8 @@ from paperplay_agents.task import Task
 
 KNOWN = ROOT / "tests" / "known-concepts"
 ANSWERS = ROOT / "tests" / "saved-answers" / "checker"
+# The answers only fit if the code is tested with as many examples as when they were asked for
+AS_MANY = Amount(200)
 # The concepts whose papers can be fetched, each with its approaches
 TRIAL = {"route": ("dijkstra", "a-star"), "next-word": ("top-k", "nucleus"), "birds": ("reynolds", "vicsek")}
 

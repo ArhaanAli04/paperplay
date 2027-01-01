@@ -19,5 +19,5 @@
     { "files": ["trial/**"], "rules": { "typescript/no-unsafe-type-assertion": "off" } },
     { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "unicorn/consistent-function-scoping": "off" } }
   ],
-  "ignorePatterns": ["reference/**", "trial/hand/**", "trial/runs/**", "tests/known-concepts/**", "**/dist/**", "**/node_modules/**"]
+  "ignorePatterns": ["reference/**", "trial/hand/**", "trial/runs/**", "tests/known-concepts/**", "tests/settings/*/*.js", "**/dist/**", "**/node_modules/**"]
 }

@@ -90,3 +90,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-01 | 19 | How do tests notice small mistakes? | The Checker lists likely mistakes first, and names the test that catches each one | `agents/paperplay_agents/prompts/checker-write.md` |
 | 2027-01-01 | 19 | How does a model give code back? | As a block of its own behind the JSON, never inside it | `ReadTests` in `agents/paperplay_agents/checker.py` |
 | 2027-01-01 | 19 | Where are the instructions for models? | In files of their own, one for each request | `agents/paperplay_agents/prompts/` |
+| 2027-01-01 | 20 | Who tests the tests? | Plain code. It puts small mistakes into the first code that passes, and the Checker sharpens its tests once if some get through | `agents/paperplay_agents/mutants.py` |
+| 2027-01-01 | 20 | What does the Checker hear about a missed mistake? | Only what it changes in the record, never the line of code. Otherwise it writes the program a second time and calls it a test | `_told` in `agents/paperplay_agents/mutants.py` |
+| 2027-01-01 | 20 | What happens to sharper tests that are partly wrong? | The old ones stay, and the new rules that were right join them | `_joined` in `agents/paperplay_agents/checker.py` |
+| 2027-01-01 | 20 | How does a visual say that a setting changes the winner? | `wins` in each setting that can be moved: who is best at each value, and nothing for a tie. One setting at a time | `Movable` in `player/formats/definitions.json` |

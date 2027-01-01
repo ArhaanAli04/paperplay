@@ -13,7 +13,7 @@ from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.task import Task
-from tests.saved import KNOWN, TRIAL, Saved, paper_of, task_of
+from tests.saved import AS_MANY, KNOWN, TRIAL, Saved, paper_of, task_of
 
 FEW = Amount(40)
 PAPER = Source("sums", "We add all num-\nbers, one after the other. The sum never grows beyond the limit.")
@@ -72,9 +72,9 @@ class Said:
         raise Stopped("broken", trouble)
 
 
-def checker(*answers: str) -> tuple[Checker, Said]:
+def checker(*answers: str, plant: int = 0) -> tuple[Checker, Said]:
     said = Said(*answers)
-    return Checker(said, TASK, (PAPER,), FEW), said
+    return Checker(said, TASK, (PAPER,), FEW, plant), said
 
 
 def checked(one: Checker, code: str) -> Checked:
@@ -194,6 +194,16 @@ def test_a_wrong_test_is_written_again_and_the_reason_is_kept() -> None:
     assert f'- worked 1: So it is. The text says: "{quote}"' in said.questions[2].prompt
 
 
+def test_what_was_wrong_before_is_told_again() -> None:
+    wrong = judged("test", quote="The sum never grows beyond the limit.")
+    one, said = checker(form(6), wrong, form(code=MAKE), form())
+    assert checked(one, RIGHT).verdict.state == "passed"
+    first, second = said.questions[2].prompt, said.questions[3].prompt
+    assert "Earlier versions" not in first
+    assert "- the tests: The code has no function called small.\n\nEarlier versions had these mistakes." in second
+    assert second.count("- worked 1: So it is. The text says:") == 1
+
+
 def test_without_a_sentence_that_stands_in_the_paper_the_test_stays() -> None:
     made_up = judged("test", quote="The first number never counts for the sum.")
     one, _ = checker(form(), made_up, made_up)
@@ -231,6 +241,97 @@ def test_a_text_for_a_model_needs_exactly_its_values() -> None:
         fill("checker-rewrite.md", tests="T")
 
 
+# ------------------------------------------------ tests that are too weak
+
+# It adds one after the other, so there's something to get wrong
+LOOP = """function method({ numbers }, { most }, record) {
+  let sum = 0;
+  for (const one of numbers) {
+    sum += one;
+  }
+  sum = Math.min(sum, most);
+  record('add', { sum }, 1);
+  return { sum };
+}"""
+SLOW = {"says": "Another way.", "test": "other", "upTo": [{"list": "numbers", "most": 20}]}
+SHARP = """function other({ numbers }, { most }) {
+  return { sum: Math.min(most, numbers.reduce((a, b) => a + b, 0)) };
+}"""
+# Without the worked example that gives most mistakes away
+WEAK = [{"says": "Nothing is 0.", "example": {"numbers": []}, "result": {"sum": 0}}]
+
+
+def test_mistakes_that_nobody_notices_lead_to_sharper_tests() -> None:
+    sharp = form(code=f"{MAKE}\n{RULE}\n{SHARP}", slow=SLOW)
+    one, said = checker(form(worked=WEAK), sharp, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert [reason.test for reason in one.rewrites] == ["all tests together"]
+    again = said.questions[1].prompt
+    assert 'step 1 ("add") is different: facts.sum was 3 and is now' in again
+    # It never sees the program
+    assert "const one of numbers" not in again
+    # Only once, and now they notice it
+    wrong = LOOP.replace("+=", "-=")
+    one.models = Said(judged("code"), judged("code"))
+    assert checked(one, wrong).verdict.state == "failed"
+
+
+def test_sharp_tests_are_left_alone() -> None:
+    one, said = checker(form(code=f"{MAKE}\n{RULE}\n{SHARP}", slow=SLOW), plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert len(said.questions) == 1
+
+
+def test_sharper_tests_that_dont_hold_are_given_up_again() -> None:
+    one, _ = checker(form(worked=WEAK), *[form(code=MAKE)] * 2, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert one.sheet
+    assert one.sheet["worked"][0]["says"] == "Nothing is 0."
+
+
+def test_new_tests_that_arent_sharper_are_given_up_too() -> None:
+    other = [{"says": "Still nothing.", "example": {"numbers": []}, "result": {"sum": 0}}]
+    one, said = checker(form(worked=WEAK), form(worked=other), plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert len(said.questions) == 2
+    assert one.sheet
+    assert one.sheet["worked"][0]["says"] == "Nothing is 0."
+
+
+def test_right_rules_of_a_new_version_join_the_old_tests() -> None:
+    # Both have a helper of the same name that does something else
+    old = form(worked=WEAK, code=f"{MAKE}\n{RULE}\nconst helper = () => 1;")
+    rule = """function oneStep({ steps }) {
+  const helper = () => 2;
+  if (steps.length !== 1) return differ("one step", helper());
+}"""
+    new = form(worked=WEAK, code=f"{MAKE}\n{rule}", rules=[{"says": "There's one step.", "test": "oneStep"}])
+    one, _ = checker(old, new, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert one.sheet
+    assert [rule["test"] for rule in one.sheet["rules"]] == ["small", "oneStep"]
+    one.models = Said(judged("code"))
+    assert checked(one, LOOP.replace("record(", "record('add', { sum }, 1); record(")).mistakes
+
+
+def test_without_a_try_left_only_the_wrong_rule_goes() -> None:
+    # Four rules that say the same, and one that's wrong
+    names = ("small", "low", "tiny", "little")
+    code = "\n".join(
+        [MAKE, *(RULE.replace("small", name) for name in names), 'function odd() { return differ("odd", 1); }']
+    )
+    rules = [{"says": "The sum is never larger than allowed.", "test": name} for name in (*names, "odd")]
+    bad, wrong = form(code=code, rules=rules), judged("test", quote="The sum never grows beyond the limit.")
+    one, said = checker(bad, wrong, bad, wrong, bad, wrong)
+    assert checked(one, RIGHT).verdict.state == "passed"
+    assert len(said.questions) == 6
+    assert one.sheet
+    assert [rule["test"] for rule in one.sheet["rules"]] == list(names)
+    # The reason is kept, as always
+    assert one.rewrites[-1] == Rewrite("odd", "So it is.", "The sum never grows beyond the limit.")
+    assert checked(one, RIGHT).verdict.state == "passed"
+
+
 # ------------------------------------------------ what a real model wrote
 
 REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approach in approaches]
@@ -239,7 +340,7 @@ REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approac
 @pytest.mark.parametrize(("concept", "approach"), REAL)
 def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> None:
     saved = Saved(f"{concept}-{approach}")
-    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), FEW)
+    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), AS_MANY, plant=8)
     found = checked(one, (KNOWN / concept / f"{approach}.js").read_text("utf-8"))
     assert found.verdict.state == "passed"
     # Every answer is used, so none is left from an older question
@@ -251,7 +352,9 @@ def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> 
 
 def test_the_real_checker_took_back_a_test_of_its_own() -> None:
     """Its first bird test measured distances across an edge wrongly. It saw that, and quoted the sentence."""
-    one = Checker(Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), FEW)
+    one = Checker(
+        Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), AS_MANY, plant=8
+    )
     checked(one, (KNOWN / "birds" / "reynolds.js").read_text("utf-8"))
     reasons = {reason.test: reason for reason in one.rewrites}
     assert reasons["simultaneousUpdate"].quote.startswith("The way between two birds is always the shortest one")

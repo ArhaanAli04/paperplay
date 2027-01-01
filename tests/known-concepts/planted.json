@@ -1,0 +1,116 @@
+[
+  {
+    "concept": "route",
+    "approach": "dijkstra",
+    "what": "takes the place that has waited longest, not the nearest one",
+    "change": [
+      [
+        "            if (pq[i].dist < pq[minIdx].dist) minIdx = i;\n",
+        ""
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "a-star",
+    "what": "measures what is left along a grid of streets, not in a straight line",
+    "change": [
+      [
+        "return Math.hypot(c.x - goalCoord.x, c.y - goalCoord.y);",
+        "return Math.abs(c.x - goalCoord.x) + Math.abs(c.y - goalCoord.y);"
+      ]
+    ]
+  },
+  {
+    "concept": "route",
+    "approach": "a-star",
+    "what": "keeps its first guess for a place when a shorter way turns up",
+    "change": [
+      [
+        "fScore[neighbor] = tentativeG + h(neighbor);",
+        "if (!(neighbor in fScore)) fScore[neighbor] = tentativeG + h(neighbor);"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "top-k",
+    "what": "picks the word with the chances from before they were scaled",
+    "change": [
+      [
+        "cum += w.chance;",
+        "cum += w.chance * sum;"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "nucleus",
+    "what": "goes on for one more word after the target is reached",
+    "change": [
+      [
+        "if (cumulative >= p) break;",
+        "if (cumulative - w.chance >= p) break;"
+      ]
+    ]
+  },
+  {
+    "concept": "next-word",
+    "approach": "nucleus",
+    "what": "adds up the chances from the last word when it picks",
+    "change": [
+      [
+        "acc += scaled[i];",
+        "acc += scaled[kept.length - 1 - i];"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "vicsek",
+    "what": "compares the squared distance with how far a bird sees",
+    "change": [
+      [
+        "return Math.sqrt(dx * dx + dy * dy);",
+        "return dx * dx + dy * dy;"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "vicsek",
+    "what": "lets the random part turn a bird only to one side",
+    "change": [
+      [
+        "(random() - 0.5) * noise",
+        "random() * noise"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "reynolds",
+    "what": "adds the speed of the others instead of the difference to it",
+    "change": [
+      [
+        "matchRawX = avgVx - bird.vx;",
+        "matchRawX = avgVx;"
+      ],
+      [
+        "matchRawY = avgVy - bird.vy;",
+        "matchRawY = avgVy;"
+      ]
+    ]
+  },
+  {
+    "concept": "birds",
+    "approach": "reynolds",
+    "what": "keeps away from every bird that it sees, not only from those too close",
+    "change": [
+      [
+        "if (dist < tooClose) {",
+        "if (dist < near) {"
+      ]
+    ]
+  }
+]

@@ -279,6 +279,19 @@
       "movable[0].setting is \"speed\", but the records have no such setting."
     ]
   },
+  "winner-that-never-changes": {
+    "file": "visual",
+    "says": [
+      "movable[0] has the same winner at every value, so it doesn't belong here."
+    ]
+  },
+  "winner-from-elsewhere": {
+    "file": "visual",
+    "says": [
+      "movable[0].wins has \"somebody\", but no approach has that id.",
+      "movable[0].wins needs one entry for each value."
+    ]
+  },
   "public-left-out": {
     "file": "visual",
     "says": [

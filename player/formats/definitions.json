@@ -167,11 +167,18 @@
     "Movable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["setting", "name", "values", "line"],
+      "required": ["setting", "name", "values", "wins", "line"],
       "properties": {
         "setting": { "description": "The name of a setting in every record.", "type": "string", "minLength": 1, "maxLength": 40 },
         "name": { "description": "What it's called on the slider.", "$ref": "#/$defs/Word" },
         "values": { "type": "array", "minItems": 3, "maxItems": 5, "items": { "type": "number" } },
+        "wins": {
+          "description": "Who wins at each of these values: the id of an approach, or nothing if it's even.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": { "type": "string", "maxLength": 80 }
+        },
         "line": { "description": "Says that this setting changes the winner.", "$ref": "#/$defs/Line" }
       }
     },
