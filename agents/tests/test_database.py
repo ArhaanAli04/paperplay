@@ -51,7 +51,7 @@ def test_the_tables_are_built_once() -> None:
 
     with an_empty_database() as url:
         first, done = using(url, shape)
-        assert {row["table_name"] for row in first} == SIX | LANGGRAPH | {"schema_steps"}
+        assert {row["table_name"] for row in first} == SIX | LANGGRAPH | {"schema_steps", "spending"}
         assert [row["number"] for row in done] == list(range(1, len(steps()) + 1))
         # A second start changes nothing, not even the time of a step
         assert using(url, shape) == (first, done)

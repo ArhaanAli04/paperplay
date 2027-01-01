@@ -357,10 +357,10 @@ def test_the_days_requests_are_counted_here_too(tmp_path: Path) -> None:
     world.ask(str)
 
 
-def test_paid_use_is_off_unless_somebody_allows_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_paid_use_is_off_unless_somebody_allows_it(tmp_path: Path) -> None:
     assert Ceilings().rupees == 0
-    monkeypatch.setitem(JOBS, "read", HAIKU)
     world = World([], tmp_path)
+    world.models.only = HAIKU
     stopped = world.stops()
     assert (stopped.why, stopped.says) == ("paid is off", "Claude Haiku costs money, and paid use is switched off.")
     assert world.sent == []

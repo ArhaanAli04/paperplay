@@ -107,6 +107,16 @@ export interface Visual {
   player: string;
   /** Off, unless the owner switches it on. */
   public: boolean;
+  /** What the AI models needed for it. A visual that nobody counted for has none. */
+  cost?: Cost;
+}
+
+export interface Cost {
+  /** All requests to AI models. */
+  requests: number;
+  /** How many of them went to Claude Haiku. The others were free. */
+  paid: number;
+  rupees: number;
 }
 
 export interface Paper {

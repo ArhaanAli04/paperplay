@@ -8,6 +8,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from typing import Literal, NamedTuple
 
 import httpx2
@@ -46,16 +47,26 @@ LONGEST_WAIT = 300
 # Characters of a broken answer that are shown to the model again
 MOST_SHOWN = 20_000
 
+# If the free requests are used up and Haiku can't help for one of these reasons, it's worth waiting for the next day
+WAITS = ("day", "month", "paid is off", "no key", "unreachable")
+
 Why = Literal["concept", "day", "month", "paid is off", "no key", "too long", "unreachable", "broken", "not free"]
 
 
 class Stopped(Exception):
     """No answer, and why, in a sentence that the app can show. It never means that a method or a drawing is wrong."""
 
-    def __init__(self, why: Why, says: str) -> None:
+    def __init__(self, why: Why, says: str, until: datetime | None = None) -> None:
         super().__init__(says)
         self.why = why
         self.says = says
+        # Only if it's worth waiting: then there are free requests again
+        self.until = until
+
+
+def next_free(at: float) -> datetime:
+    """OpenRouter counts the free requests anew at midnight UTC."""
+    return datetime.fromtimestamp(at, UTC).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -96,6 +107,19 @@ class Outside:
 
 
 @dataclass
+class Shared:
+    """What all runs of this server share, so that two of them can't spend the same rupee, or the same free request."""
+
+    # Rupees that requests on their way may cost
+    held: float = 0
+    # When the next free request may go out
+    next: float = 0
+    # The day, and how many free requests it has had as far as we know
+    today: tuple[str, int] = ("", 0)
+    one: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass
 class Models:
     """The models for one concept. Agents that work at the same time share one of these."""
 
@@ -108,18 +132,23 @@ class Models:
     requests: int = 0
     # A live test may try one model in all jobs, and then no other one takes over
     only: Model | None = None
-    _held: float = 0
-    _next: float = 0
-    _today: tuple[str, int] = ("", 0)
-    _one: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # The rupees that Haiku may cost this month, asked anew before each paid request. Without it, the ceiling holds
+    allowed: Callable[[], Awaitable[float]] | None = None
+    shared: Shared = field(default_factory=Shared)
 
     async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
-        """Asks until "read" accepts the answer. It gives back the value, or raises NotRight with what's wrong."""
+        """Asks until "read" accepts the answer. It gives back the value, or raises NotRight with what's wrong.
+
+        Haiku is asked in three cases, and only if the owner allows paid use: a free model gave two broken answers in a
+        row or can't be reached, the free requests of the day are used up, or JOBS says that this job is Haiku's.
+        """
         first = self.only or JOBS[question.job]
+        if first.paid and not self.only and not await self._may_pay():
+            first = FREE
         bill = _Bill()
         reasons: list[Stopped] = []
         for model in [first] if first in (BACKUP, self.only) else [first, BACKUP]:
-            if reasons and not self._may_pay():
+            if reasons and not await self._may_pay():
                 break
             try:
                 value = await self._with(model, question, read, bill)
@@ -129,7 +158,11 @@ class Models:
                 # These hold for every model
                 if reason.why in {"concept", "too long", "not free"}:
                     break
-        raise Stopped(reasons[-1].why, " ".join(reason.says for reason in reasons))
+        says = " ".join(reason.says for reason in reasons)
+        until = next((reason.until for reason in reasons if reason.until), None)
+        if until and reasons[-1].why in WAITS:
+            raise Stopped("day", says, until)
+        raise Stopped(reasons[-1].why, says)
 
     async def _with[T](self, model: Model, question: Question, read: Callable[[str], T], bill: "_Bill") -> T:
         """One model gets two tries, and the second one with what was wrong."""
@@ -189,7 +222,7 @@ class Models:
                 papers = [f"{one.id}, {len(one.text):,} characters" for one in question.sources]
                 asked = {"system": question.system, "papers": papers, "prompt": question.prompt + again}
                 tracking.request(entry, asked, back.text, started, cost / RUPEES_FOR_A_DOLLAR)
-                self._held -= held
+                self.shared.held -= held
             if cost and not model.paid:
                 raise Stopped("not free", f"{_name(model)} should be free, but it cost money. Nothing more is sent.")
             # An error without a price was trouble on the way. One with a price was turned away for good
@@ -200,7 +233,7 @@ class Models:
 
     async def _allowed(self, model: Model, system: str, prompt: str) -> float:
         """Raises Stopped, or counts the request and gives back the rupees that it may cost at most."""
-        async with self._one:
+        async with self.shared.one:
             if self.requests >= self.ceilings.concept:
                 says = f"This concept has used its {self.ceilings.concept} AI requests."
                 raise Stopped("concept", says)
@@ -212,41 +245,45 @@ class Models:
                 )
             held = await (self._pay(model, system + prompt) if model.paid else self._free())
             self.requests += 1
-            self._held += held
+            self.shared.held += held
             return held
 
     async def _free(self) -> float:
         day = written(self.outside.now())[:10]
         said = await free_requests_today(self.keys, self.outside.transport)
         if said is None:
-            raise Stopped("day", "OpenRouter doesn't say how many free requests are left today, so none is sent.")
+            says = "OpenRouter doesn't say how many free requests are left today, so none is sent."
+            raise Stopped("unreachable", says)
         # OpenRouter may count a moment later than we do
-        counted = self._today[1] if self._today[0] == day else 0
+        counted = self.shared.today[1] if self.shared.today[0] == day else 0
         used = max(said, counted)
         if used >= self.ceilings.day:
-            raise Stopped(
-                "day", f"Today's {self.ceilings.day} free AI requests are used up. New ones come at midnight UTC."
-            )
-        self._today = (day, used + 1)
-        pause = self._next - self.outside.now()
+            says = f"Today's {self.ceilings.day} free AI requests are used up. New ones come at midnight UTC."
+            raise Stopped("day", says, next_free(self.outside.now()))
+        self.shared.today = (day, used + 1)
+        pause = self.shared.next - self.outside.now()
         if pause > 0:
             await self.outside.wait(pause)
-        self._next = self.outside.now() + PAUSE
+        self.shared.next = self.outside.now() + PAUSE
         return 0
 
-    def _may_pay(self) -> bool:
-        return self.ceilings.rupees > 0
+    async def _most(self) -> float:
+        return await self.allowed() if self.allowed else self.ceilings.rupees
+
+    async def _may_pay(self) -> bool:
+        return await self._most() > 0
 
     async def _pay(self, model: Model, text: str) -> float:
         """Checked before sending, with the most that it could cost, because afterwards it's too late."""
-        if not self._may_pay():
+        limit = await self._most()
+        if limit <= 0:
             raise Stopped("paid is off", f"{_name(model)} costs money, and paid use is switched off.")
         most = model.dollars(tokens(text), MOST_OUT) * RUPEES_FOR_A_DOLLAR
-        spent = await self.log.rupees_in(written(self.outside.now())[:7]) + self._held
-        if spent + most > self.ceilings.rupees:
+        spent = await self.log.rupees_in(written(self.outside.now())[:7]) + self.shared.held
+        if spent + most > limit:
             says = (
                 f"{_name(model)} has cost ₹{spent:.2f} this month. The next request could cost up to ₹{most:.2f}, "
-                f"and the limit is ₹{self.ceilings.rupees:g}."
+                f"and the limit is ₹{limit:g}."
             )
             raise Stopped("month", says)
         return most

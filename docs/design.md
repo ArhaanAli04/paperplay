@@ -28,6 +28,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 | Signs | Drawn here, with round ends. Apple's own signs may not be used on a website |
 | Cards | For something that opens. Corners of 32 pixels, no frame and no shadow, and its picture is the largest thing on it |
 | Sheets | For something short beside the screen, such as the papers. It floats 8 pixels inside the edge, with corners of 38 pixels, and is pulled down to close it. On the laptop, it stands in the middle |
+| Switches | A capsule that is white when it's on, and has no colour. It turns once the server has it, and not when it's pressed |
 | Lists | Rows on a ground of their own with corners of 24 pixels, a hairline between them, and the whole row can be pressed |
 | Text | As little as possible. If a picture or a number can say it, no sentence does. No text explains the screen itself |
 | Place | On the phone, whatever you press is at the bottom, near your thumb. On the laptop, the picture gets the room, and the words stand at its side or under it |
@@ -69,6 +70,7 @@ The browsers on GitHub don't show everything: Safari's own blur is missing there
 | The login and a first start | `app/src/login/Opening.tsx`, with the dust behind the name |
 | The visual, with its controls | `app/src/visual/` |
 | The sheet | `app/src/visual/Papers.tsx` |
+| A switch, a choice in steps, and a number as a field of grains | `app/src/settings/` |
 
 ## The screens that come later
 

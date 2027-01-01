@@ -14,7 +14,7 @@ import pytest
 from paperplay_agents.crew import Crew, OneForEachRun
 from paperplay_agents.database import Database
 from paperplay_agents.engine import Decision, Engine
-from paperplay_agents.models import Ceilings, Outside
+from paperplay_agents.models import FREE, Ceilings, Outside
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Approach, Desk
@@ -25,7 +25,7 @@ from tests.one_run import FEW
 from tests.postgres import needs_postgres
 from tests.saved import AS_MANY, KNOWN, Saved, task_of
 from tests.test_crew import said
-from tests.test_models import NOON, free
+from tests.test_models import NOON, free, haiku
 from tests.test_run import a_sandbox_of_its_own, go, new, server, until, url
 
 __all__ = ["a_sandbox_of_its_own", "url"]
@@ -171,10 +171,13 @@ def test_many_entries_go_out_in_parts_and_too_many_are_left_out() -> None:
 class Real(Crew):
     """The real Builder and Checker with the real way to the models. Only the internet is made up."""
 
-    def __init__(self, database: Database, tracker_answers: dict[str, list[str]]) -> None:
-        self.answers = tracker_answers
+    def __init__(self, database: Database, answers: dict[str, list[str]]) -> None:
+        self.answers = answers
+        # Free requests that were used today, and who was asked for an answer
+        self.used = 0
+        self.asked: list[str] = []
         outside = Outside(httpx2.MockTransport(self.reply), lambda: NOON, self.wait)
-        keys = Keys(openrouter=SETTINGS["OPENROUTER_API_KEY"])
+        keys = Keys.of(SETTINGS)
         self.for_runs = OneForEachRun(database, keys, Ceilings(), outside)
         super().__init__(self.for_runs, self.paper, AS_MANY, plant=0)
 
@@ -191,12 +194,15 @@ class Real(Crew):
 
     def reply(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/key"):
-            return httpx2.Response(200, json={"data": {"free_model_daily_requests": {"used": 0}}})
-        prompt = json.loads(request.content)["messages"][1]["content"]
+            return httpx2.Response(200, json={"data": {"free_model_daily_requests": {"used": self.used}}})
+        asked = json.loads(request.content)
+        self.asked.append(asked["model"])
+        prompt = asked["messages"][-1]["content"]
         assert PAPER in prompt
         which = "a-star" if "paper-of-a-star" in prompt else "dijkstra"
         kind = "code" if "The program is one function:" in prompt else "tests"
-        return free(self.answers[f"{which} {kind}"].pop(0))(request)
+        text = self.answers[f"{which} {kind}"].pop(0)
+        return (free if asked["model"] == FREE.id else haiku)(text)(request)
 
 
 def sheet_for(approach: str) -> str:

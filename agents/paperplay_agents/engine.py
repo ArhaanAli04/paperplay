@@ -283,6 +283,11 @@ class Engine:
             await asyncio.gather(task, return_exceptions=True)
         await self._tidy(run)
 
+    async def wait_no_longer(self) -> None:
+        """Haiku may help now, so nobody has to wait for free requests."""
+        for row in await self.runs.wait_no_longer():
+            self.wake(row["id"])
+
     async def close(self) -> None:
         """Puts down what it has, so that the next server can go on at once."""
         tasks = self.working
@@ -308,7 +313,12 @@ class Engine:
                     alive.cancel()
         except Lost:
             log.info("A run went to another server, or it was cancelled")
-        except (Stop, Stopped) as why:
+        except Stopped as why:
+            if why.until:
+                await self.runs.wait(run, self.me, why.until)
+            else:
+                await self.runs.stop(run, why.says)
+        except Stop as why:
             await self.runs.stop(run, why.says)
         except OperationalError as trouble:
             log.error("The database is away, so a run waits: %s", type(trouble).__name__)

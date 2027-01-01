@@ -14,8 +14,8 @@ const pulled = (down: number) => ({ transform: down === 0 ? "none" : `translateY
 /** Milliseconds. It goes faster than it comes. */
 const [COMES, GOES] = [520, 360];
 
-/** The papers, one tap away, on a sheet of glass that you pull down to close. "opened" gives back what to do once it's closed. */
-export function Papers({ papers, opened }: { papers: Source[]; opened: () => () => void }) {
+/** The papers and what the visual cost, one tap away, on a sheet of glass that you pull down to close. "opened" gives back what to do once it's closed. */
+export function Papers({ papers, cost, opened }: { papers: Source[]; cost: string; opened: () => () => void }) {
   const [dialog, sheet, veil] = [useRef<HTMLDialogElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const after = useRef<() => void>(undefined);
 
@@ -102,6 +102,7 @@ export function Papers({ papers, opened }: { papers: Source[]; opened: () => () 
               </li>
             ))}
           </ol>
+          {cost && <p className="cost">{cost}</p>}
         </div>
       </dialog>
     </>

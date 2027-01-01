@@ -207,6 +207,31 @@
   align-self: end;
 }
 
+/* What it cost, quietly under the result */
+.working .cost {
+  margin: -8px 0 16px;
+  color: var(--soft);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.waits {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+}
+
+.waits button {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.waits .sure {
+  background: var(--fill);
+}
+
 /* ---------------------------------------------------------------- the six: one piece of glass that opens into a list */
 
 .glass.island {
@@ -515,6 +540,17 @@
   .working footer .solid {
     justify-self: start;
     min-width: 220px;
+  }
+
+  .working .waits {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: end;
+    gap: 12px;
+  }
+
+  .waits button {
+    min-height: 52px;
   }
 
   .glass.island {

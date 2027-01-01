@@ -3,6 +3,7 @@ import type { Approach, DrawingPlan, StepRecord, Visual } from "../../../player/
 import { amount, arrange, linesAbout, sentence } from "../../../player/layout/arrange.ts";
 import { cutOf } from "../../../player/layout/cut.ts";
 import type { SizeName } from "../../../player/layout/sizes.ts";
+import { costSays } from "../agents/words.ts";
 import { arrive } from "../look/fly.ts";
 import { Icon } from "../look/Icon.tsx";
 import { pull } from "../look/pull.ts";
@@ -14,7 +15,7 @@ import { type Rerun, SENTENCES, useRerun } from "./useRerun.ts";
 import "./visual.css";
 
 /** What this screen needs of a finished visual. With the code of every approach, it can also run it again. */
-export type Shows = Pick<Visual, "concept" | "plan" | "papers"> & { approaches: (Pick<Approach, "id" | "name" | "line" | "paper" | "record"> & Partial<Pick<Approach, "code">>)[] };
+export type Shows = Pick<Visual, "concept" | "plan" | "papers" | "cost"> & { approaches: (Pick<Approach, "id" | "name" | "line" | "paper" | "record"> & Partial<Pick<Approach, "code">>)[] };
 
 /** From here on, there's room for the laptop's layout. */
 export const WIDE = "(min-width: 1000px)";
@@ -164,6 +165,7 @@ export function VisualScreen({ visual: given, back, close }: Props) {
       {films && papers.length > 0 && (
         <Papers
           papers={papers}
+          cost={visual.cost ? costSays(visual.cost) : ""}
           opened={() => {
             // Behind glass, nothing moves: that would cost the phone work, and nobody can see it well
             const played = now.playing;
