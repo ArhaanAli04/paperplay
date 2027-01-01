@@ -59,11 +59,11 @@ async def questions() -> list[dict[str, Any]]:
     return open_ones
 
 
-async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> int:
+async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> None:
     log = FileLog(ROOT / "out" / "live.jsonl")
     models = Models("live", Keys.from_environment(), log, Ceilings(concept=most))
 
-    async def one(new: dict[str, Any]) -> bool:
+    async def one(new: dict[str, Any]) -> None:
         task, paper = task_of(new["concept"], new["approach"]), paper_of(new["concept"], new["approach"], texts)
         question = Question("test", new["system"], new["prompt"], (paper,))
         text = ""
@@ -81,7 +81,7 @@ async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> int:
             answered = await models.ask(question, read)
         except Stopped as stopped:
             print(f"{new['name']}: {stopped.says}\nThe last answer was:\n{text}\n")
-            return False
+            return
         saved = {
             "what": WRITTEN,
             "asked": asked(question),
@@ -98,12 +98,10 @@ async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> int:
                 file.unlink()
         (ANSWERS / f"{new['name']}.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", "utf-8")
         print(f"{new['name']}: saved, after {answered.requests} requests")
-        return True
 
-    done = await asyncio.gather(*(one(new) for new in open_ones))
+    await asyncio.gather(*(one(new) for new in open_ones))
     print(f"{models.requests} requests of {most}")
     print(log.path.read_text("utf-8") if log.path.exists() else "")
-    return 0 if all(done) else 1
 
 
 if __name__ == "__main__":
@@ -112,4 +110,5 @@ if __name__ == "__main__":
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(asyncio.run(questions())), "utf-8")
     else:
-        sys.exit(asyncio.run(ask(json.loads(file.read_text("utf-8")), Path(sys.argv[3]), int(sys.argv[4]))))
+        # A model without a good answer isn't a failed run, so nobody gets a mail for it
+        asyncio.run(ask(json.loads(file.read_text("utf-8")), Path(sys.argv[3]), int(sys.argv[4])))

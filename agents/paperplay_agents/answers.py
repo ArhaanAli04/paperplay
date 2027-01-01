@@ -15,17 +15,17 @@ def json_in(text: str) -> str:
     places = (text, *blocks[::-1]) if text.lstrip().startswith("{") else (*blocks[::-1], text)
     trouble = ""
     for place in places:
-        start, end = place.find("{"), place.rfind("}")
-        if not 0 <= start < end:
+        start = place.find("{")
+        if start < 0:
             continue
-        found = place[start : end + 1]
         try:
-            json.loads(found)
+            # Whatever stands behind the object doesn't matter, such as a second block
+            _, end = json.JSONDecoder().raw_decode(place, start)
         except ValueError as error:
             # Code can stand in a block without a name too, so the next one may be the right one
-            trouble = trouble or _where(found, error)
+            trouble = trouble or _where(place, error)
         else:
-            return found
+            return place[start:end]
     raise NotRight([trouble or "There is no JSON object in the answer."])
 
 

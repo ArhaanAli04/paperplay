@@ -109,7 +109,7 @@ async def check(sheet: Named, code: str, amount: Amount = ON_THE_SERVER, start: 
     try:
         async with aclosing(run_tests(job)) as examples:
             async for tested in examples:
-                found.add(tested, asked[found.tried]["seed"])
+                found.add(tested, asked[found.tried])
                 late = time.monotonic() - before > amount.seconds
                 # Code that failed already doesn't get better with more examples
                 if late and (found.random >= amount.least or found.complaints):
@@ -177,9 +177,14 @@ class _Found:
         self.different: set[str] = set()
         self.tried = self.random = self.compared = 0
 
-    def add(self, tested: Named, seed: int) -> None:
+    def add(self, tested: Named, asked: Named) -> None:
         if "broken" in tested:
-            raise _TestIsWrong(str(tested["broken"]))
+            says = str(tested["broken"])
+            if says.startswith("make: ") and "sizes" in asked:
+                # Most often two sizes don't go together, such as two places with ten roads between them
+                says += f" It was asked for {json.dumps(asked['sizes'])}. If that isn't possible, it has to come close."
+            raise _TestIsWrong(says)
+        seed = asked["seed"]
         worked = self.sheet["worked"]
         known = worked[self.tried] if self.tried < len(worked) else None
         self.tried += 1

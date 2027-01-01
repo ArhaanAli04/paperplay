@@ -98,6 +98,16 @@ def test_the_tests_are_written_once_and_without_seeing_the_code() -> None:
 def test_what_is_settled_stays_settled() -> None:
     sheet = ReadTests(TASK)(form(limits=[{"list": "numbers", "least": 0, "most": 900}], approach="other"))
     assert (sheet["approach"], sheet["limits"], sheet["settings"]) == ("add", list(TASK.limits), list(TASK.ranges))
+    # It may only be asked for small lists, and a setting isn't one
+    slow = {
+        "says": "Other way.",
+        "test": "other",
+        "upTo": [{"list": "most", "most": 9}, {"list": "numbers", "most": 3}],
+    }
+    code = f"{MAKE}\n{RULE}\nfunction other() {{}}"
+    assert ReadTests(TASK)(form(code=code, slow=slow))["slow"]["upTo"] == [{"list": "numbers", "most": 3}]
+    del slow["upTo"]
+    assert ReadTests(TASK)(form(code=code, slow=slow))["slow"]["upTo"] == [{"list": "numbers", "most": 20}]
     # Settings that it left out are filled in
     assert sheet["worked"][0]["settings"] == {"most": 30, "pace": 4}
 

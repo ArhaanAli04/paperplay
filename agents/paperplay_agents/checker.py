@@ -9,7 +9,7 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, TypeGuard
 
 from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
@@ -187,6 +187,13 @@ class ReadTests:
             if isinstance(one, dict) and isinstance(one.get("settings", {}), dict):
                 # Most often left out because this method doesn't use it. But every method may read it
                 one["settings"] = {**self.task.settings, **one.get("settings", {})}
+        if isinstance(sheet.get("slow"), dict):
+            # Models like to name settings there too, or nothing. Then the slow way has to manage every size
+            limits = {one["list"]: one["most"] for one in self.task.limits}
+            asked = sheet["slow"].get("upTo")
+            known = [one for one in asked if one.get("list") in limits] if _are_named(asked) else []
+            every = [{"list": name, "most": most} for name, most in limits.items()]
+            sheet["slow"] = {**sheet["slow"], "upTo": known or every}
         sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + code
         read = read_sheet(json.dumps(sheet))
         problems = [
@@ -246,6 +253,10 @@ class ReadJudged:
         words = _plain(quote)
         texts = (self.task.describe(), *(paper.text for paper in self.papers))
         return len(words.split()) >= SHORTEST_QUOTE and any(words in _plain(text) for text in texts)
+
+
+def _are_named(value: object) -> TypeGuard[list[Named]]:
+    return isinstance(value, list) and all(isinstance(one, dict) for one in value)
 
 
 def _plain(text: str) -> str:
