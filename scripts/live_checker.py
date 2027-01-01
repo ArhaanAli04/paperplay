@@ -16,46 +16,14 @@ from typing import Any
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "agents"))
 
-from paperplay_agents.checker import CantCheck, Checker, ReadJudged, ReadTests  # noqa: E402
+from paperplay_agents.checker import ReadJudged, ReadTests  # noqa: E402
 from paperplay_agents.models import Ceilings, Models, Question, Stopped  # noqa: E402
 from paperplay_agents.providers import Keys  # noqa: E402
 from paperplay_agents.request_log import FileLog  # noqa: E402
-from tests.saved import ANSWERS, AS_MANY, KNOWN, TRIAL, NotSaved, Saved, asked, paper_of, task_of  # noqa: E402
+from tests.live import open_checkers  # noqa: E402
+from tests.saved import ANSWERS, asked, paper_of, task_of  # noqa: E402
 
 WRITTEN = "Written by an AI model in a live test. Only run its code in the sandbox."
-
-
-async def questions() -> list[dict[str, Any]]:
-    """The next question of each Checker. Those that have everything they need say how it went."""
-    open_ones = []
-    for concept, approaches in TRIAL.items():
-        for approach in approaches:
-            name = f"{concept}-{approach}"
-            checker = Checker(
-                Saved(name, strict=True), task_of(concept, approach), (paper_of(concept, approach),), AS_MANY
-            )
-            code = (KNOWN / concept / f"{approach}.js").read_text("utf-8")
-            try:
-                found = await checker.check(code)
-                print(f"{name}: the right code {found.verdict.state}, tests written {checker.written} times")
-                for one in (*(reason.test for reason in checker.rewrites), *found.mistakes):
-                    print(f"   {one}")
-            except CantCheck as error:
-                print(f"{name}: {error}")
-            except NotSaved as new:
-                print(f"{new.name}: to be asked. So far: {[reason.test for reason in checker.rewrites]}")
-                errors = list(new.read.errors) if isinstance(new.read, ReadJudged) else None
-                open_ones.append(
-                    {
-                        "name": new.name,
-                        "concept": concept,
-                        "approach": approach,
-                        "system": new.question.system,
-                        "prompt": new.question.prompt,
-                        "errors": errors,
-                    }
-                )
-    return open_ones
 
 
 async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> None:
@@ -106,8 +74,10 @@ async def ask(open_ones: list[dict[str, Any]], texts: Path, most: int) -> None:
 if __name__ == "__main__":
     command, file = sys.argv[1], Path(sys.argv[2])
     if command == "questions":
+        open_ones, said = asyncio.run(open_checkers(ANSWERS))
+        print("\n".join(said))
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(json.dumps(asyncio.run(questions())), "utf-8")
+        file.write_text(json.dumps(open_ones), "utf-8")
     else:
         # A model without a good answer isn't a failed run, so nobody gets a mail for it
         asyncio.run(ask(json.loads(file.read_text("utf-8")), Path(sys.argv[3]), int(sys.argv[4])))

@@ -8,13 +8,13 @@ import httpx2
 import pytest
 
 from paperplay_agents.database import Database
-from paperplay_agents.models import Outside
+from paperplay_agents.models import HAIKU, Outside
 from paperplay_agents.providers import Keys
-from tests.live import RUNS, about, ask, play, questions, requests_in, source_of
+from tests.live import PAID, RUNS, about, ask, play, questions, requests_in, source_of
 from tests.postgres import an_empty_database, needs_postgres
 from tests.saved import KNOWN, Saved
 from tests.test_crew import said
-from tests.test_models import NOON, free
+from tests.test_models import NOON, free, haiku
 from tests.test_run import a_sandbox_of_its_own
 
 __all__ = ["a_sandbox_of_its_own"]
@@ -66,7 +66,7 @@ def test_it_asks_in_turns_until_nothing_is_open(tmp_path: Path) -> None:
     summary = (run / "summary.md").read_text("utf-8")
     assert "## Shortest route: ready, explain" in summary
     assert "A*, try 1: wrong" in summary and "A*, try 2: right, with" in summary
-    assert "5 requests so far, and 0 open questions." in summary and requests_in(run) == 5
+    assert "5 requests so far for $0.0000, and 0 open questions." in summary and requests_in(run) == 5
 
 
 @needs_postgres
@@ -86,6 +86,44 @@ def test_a_changed_question_is_asked_again_and_the_limit_holds(tmp_path: Path) -
 
     with an_empty_database() as url:
         asyncio.run(asyncio.wait_for(work(url), 120))
+
+
+def test_a_paid_run_stops_by_itself_before_its_limit_and_no_other_run_may_pay(tmp_path: Path) -> None:
+    """With answers that are as expensive as they can be, and never in the right form, so that each is asked twice."""
+    sent: list[str] = []
+    paper = tmp_path / f"{source_of('route', 'dijkstra', '').id}.txt"
+    paper.write_text("The shortest way. " * 6_000, "utf-8")
+
+    def reply(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content)["model"])
+        answer = haiku("No.", tokens_in=50_000)(request)
+        return httpx2.Response(200, text=answer.text.replace("1000}", "32000}"), headers=answer.headers)
+
+    async def nobody(_: float) -> None:
+        await asyncio.sleep(0)
+
+    async def work(run: str, most: int) -> float:
+        """Asks five things at once, again and again, for as long as anybody gets an answer."""
+        new = {"concept": "route", "approach": "dijkstra", "job": "write", "system": "", "prompt": "?", "errors": None}
+        outside = Outside(httpx2.MockTransport(reply), lambda: NOON, nobody)
+        keys = Keys(anthropic="sk-ant-made-up-for-a-test")
+        for turn in range(20):
+            open_ones = [new | {"name": f"route-dijkstra{i}-{turn}"} for i in range(5)]
+            await ask(tmp_path / run, open_ones, tmp_path, most, keys, outside)
+        log = tmp_path / run / "requests.jsonl"
+        lines = [json.loads(line) for line in log.read_text("utf-8").splitlines()] if log.exists() else []
+        return float(sum(line["rupees"] for line in lines)) / 93
+
+    (run, allowed), *others = PAID.items()
+    assert not others and allowed == 0.25
+    cost = asyncio.run(work(run, 40))
+    # Each costs $0.021, and the next one would have gone over the limit
+    assert 0.25 - 0.03 < cost <= 0.25
+    assert set(sent) == {HAIKU.id} and len(sent) == requests_in(tmp_path / run) == 11
+    # The number of requests holds too, also when it goes on later
+    assert asyncio.run(work(run, 11)) == cost and len(sent) == 11
+    # A run that nobody allowed never asks Haiku, even if it has the key
+    assert asyncio.run(work("day25-haiku-2", 40)) == 0 and len(sent) == 11
 
 
 @needs_postgres

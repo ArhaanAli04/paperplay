@@ -44,11 +44,16 @@ A changed instruction makes all its saved answers out of date, and asking for th
 {
   "run": "day25-free-1",
   "concepts": ["route", "cache"],
-  "requests": 30
+  "requests": 30,
+  "model": "free"
 }
 ```
 
 `requests` is the most for all concepts of this run together, also when it goes on later. With 0, everything happens but the questions, which is a good rehearsal. Do one before the first real request of a day. It takes up to eight turns: one job plays the run with the answers that are there until somebody has a new question, and the next one asks. The job `save` commits `tests/saved-answers/runs/<run>/`, whose `summary.md` says how it went. If it stopped early, start the same name again. To see the next questions without asking, run `uv run python ../scripts/live_run.py questions <run> ../out/questions.json route cache` in `agents/`, with a Postgres in `DATABASE_FOR_TESTS`.
+
+`"checker"` among the concepts tests the Checker with the right programs of the trial, one answer further than its saved ones.
+
+**With `"model": "haiku"` it costs money.** That only works for a run whose name stands in `PAID` in `agents/tests/live.py` with its limit in dollars. Add a name there only after the owner said yes to that run and that amount. Before each request, the most that it could cost is added to what was spent, and if that goes over the limit, it isn’t sent.
 
 A concept can be used here if its folder in `tests/known-concepts/` has a `task.json`, and its papers are in `trial/papers.json`.
 

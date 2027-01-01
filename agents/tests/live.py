@@ -5,18 +5,19 @@ scripts/live_run.py asks those on GitHub. The code in the answers is AI-written,
 
 import asyncio
 import json
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from paperplay_agents.builder import read_program
-from paperplay_agents.checker import Asks, ReadJudged, ReadTests
+from paperplay_agents.checker import Asks, CantCheck, Checker, ReadJudged, ReadTests
 from paperplay_agents.checks import Amount
 from paperplay_agents.crew import Crew
 from paperplay_agents.database import Database, Row
 from paperplay_agents.engine import Decision, Engine
-from paperplay_agents.models import Answered, Ceilings, Models, Outside, Question, Stopped
+from paperplay_agents.models import HAIKU, RUPEES_FOR_A_DOLLAR, Answered, Ceilings, Models, Outside, Question, Stopped
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
@@ -24,11 +25,15 @@ from paperplay_agents.request_log import FileLog
 from paperplay_agents.runs import OVER, Approach, Desk, Mode
 from paperplay_agents.stand_ins import paper_from
 from paperplay_agents.task import Task
-from tests.saved import AS_MANY, KNOWN, NotSaved, Saved, asked, task_of
+from tests.saved import ANSWERS, AS_MANY, KNOWN, TRIAL, NotSaved, Saved, asked, task_of
 
 RUNS = ROOT / "tests" / "saved-answers" / "runs"
 
 
+# The runs that the owner has allowed to cost money, and the most dollars for each in all. All others use the free model
+PAID = {"day25-haiku-1": 0.25}
+# Not a concept: the Checker with the right programs of the trial, one answer further than its saved ones
+CHECKER = "checker"
 # Seconds for playing all answers that are there. The sandbox tests every version again each time
 LONGEST = 900
 WRITTEN = "Written by an AI model in a live test. Only run its code in the sandbox."
@@ -42,6 +47,12 @@ def about(concept: str) -> dict[str, Any]:
 def source_of(concept: str, approach: str, text: str) -> Source:
     paper = json.loads((KNOWN / concept / "task.json").read_text("utf-8"))["papers"][approach]
     return Source(paper, text, tuple(task_of(concept, approach).name.split()))
+
+
+def quoted_in(folder: Path, name: str) -> str:
+    """Only the sentences that an answer has quoted. The papers themselves are never saved."""
+    files = sorted(folder.glob(f"{name}-*.json"))
+    return "\n".join(quote for file in files for quote in json.loads(file.read_text("utf-8"))["quotes"])
 
 
 class Waits:
@@ -80,10 +91,7 @@ class Live(Crew):
         return self.models_of[approach]
 
     async def paper(self, _: Desk, approach: str) -> tuple[Source, ...]:
-        """Only the sentences that an answer has quoted. The papers themselves are never saved."""
-        files = sorted(self.folder.glob(f"{self.concept}-{approach}-*.json"))
-        quotes = [quote for file in files for quote in json.loads(file.read_text("utf-8"))["quotes"]]
-        return (source_of(self.concept, approach, "\n".join(quotes)),)
+        return (source_of(self.concept, approach, quoted_in(self.folder, f"{self.concept}-{approach}")),)
 
     async def find(self, desk: Desk) -> None:
         await desk.papers([paper_from(one["paper"]) for one in self.about["approaches"]])
@@ -151,6 +159,27 @@ async def play(database: Database, folder: Path, concept: str, *, strict: bool =
     return row, tries, crew
 
 
+async def open_checkers(folder: Path) -> tuple[list[dict[str, Any]], list[str]]:
+    """The next question of each Checker that has a right program to test, and how the others went."""
+    open_ones, said = [], []
+    for concept, approaches in TRIAL.items():
+        for approach in approaches:
+            name = f"{concept}-{approach}"
+            paper = source_of(concept, approach, quoted_in(folder, name))
+            answers = Saved(name, strict=True, folder=folder)
+            checker = Checker(answers, task_of(concept, approach), (paper,), AS_MANY)
+            try:
+                found = await checker.check((KNOWN / concept / f"{approach}.js").read_text("utf-8"))
+                said.append(f"- {name}: the right code {found.verdict.state}, tests written {checker.written} times")
+                said += [f"  - {one}" for one in (*(reason.test for reason in checker.rewrites), *found.mistakes)]
+            except CantCheck as error:
+                said.append(f"- {name}: {error}")
+            except NotSaved as new:
+                said.append(f"- {new.name}: to be asked. So far: {[reason.test for reason in checker.rewrites]}")
+                open_ones.append(as_question(new.name, concept, approach, new))
+    return open_ones, said
+
+
 def as_question(name: str, concept: str, approach: str, new: NotSaved) -> dict[str, Any]:
     """Written down for the job that has the key. What reads the answer is only named."""
     errors = list(new.read.errors) if isinstance(new.read, ReadJudged) else None
@@ -212,6 +241,13 @@ async def questions(url: str, folder: Path, concepts: list[str]) -> list[dict[st
     summary = [f"# {folder.name}", ""]
     try:
         for concept in concepts:
+            if concept == CHECKER:
+                if not (folder / CHECKER).exists():
+                    shutil.copytree(ANSWERS, folder / CHECKER)
+                new_ones, said = await open_checkers(folder / CHECKER)
+                open_ones += [one | {"folder": CHECKER} for one in new_ones]
+                summary += ["## The Checker with the right programs", "", *said, ""]
+                continue
             row, tries, crew = await play(database, folder, concept)
             how = f"{row['stage']}, {row['mode']}. {row['reason']}".strip(" .")
             summary += [f"## {about(concept)['title']}: {how}", ""]
@@ -227,7 +263,10 @@ async def questions(url: str, folder: Path, concepts: list[str]) -> list[dict[st
                 print(f"{new.name}: to be asked ({new.question.job})")
     finally:
         await database.close()
-    summary += [f"{requests_in(folder)} requests so far, and {len(open_ones)} open questions.", ""]
+    lines = [json.loads(line) for line in text_of(folder / "requests.jsonl").splitlines()]
+    cost = sum(line["rupees"] for line in lines)
+    dollars = f"${cost / RUPEES_FOR_A_DOLLAR:.4f}"
+    summary += [f"{len(lines)} requests so far for {dollars}, and {len(open_ones)} open questions.", ""]
     save(folder / "summary.md", "\n".join(summary))
     print("\n".join(summary))
     return open_ones
@@ -238,7 +277,10 @@ async def ask(
 ) -> int:
     """Asks the open questions, and says how many of them have an answer now. It never runs what came back."""
     log = FileLog(folder / "requests.jsonl")
-    models = Models(folder.name, keys, log, Ceilings(concept=most), outside or Outside(), requests=requests_in(folder))
+    # Checked before each request with the most that it could cost, and a request that broke off counts as that
+    ceilings = Ceilings(concept=most, rupees=PAID.get(folder.name, 0) * RUPEES_FOR_A_DOLLAR)
+    paid = HAIKU if folder.name in PAID else None
+    models = Models(folder.name, keys, log, ceilings, outside or Outside(), requests_in(folder), paid)
 
     async def one(new: dict[str, Any]) -> bool:
         paper = source_of(new["concept"], new["approach"], "")
@@ -260,15 +302,17 @@ async def ask(
             saved |= {"model": answered.model, "requests": answered.requests, "quotes": answered.value}
         except Stopped as stopped:
             print(f"{new['name']}: {stopped.why}. {stopped.says}")
-            if stopped.why not in {"broken", "too long"}:
-                # Nobody was asked, so this question is still open
+            if stopped.why not in {"broken", "too long"} or new.get("folder"):
+                # Nobody was asked, or nobody is waiting to hear that there's no answer. So this question is still open
                 return False
             saved |= {"model": "", "stopped": {"why": stopped.why, "says": stopped.says}}
-        forget_from(folder, new["name"])
-        save(folder / f"{new['name']}.json", json.dumps(saved, ensure_ascii=False, indent=2) + "\n")
+        place = folder / new.get("folder", "")
+        forget_from(place, new["name"])
+        save(place / f"{new['name']}.json", json.dumps(saved, ensure_ascii=False, indent=2) + "\n")
         print(f"{new['name']}: saved")
         return True
 
     done = await asyncio.gather(*(one(new) for new in open_ones))
-    print(f"{models.requests} requests of {most}")
+    spent = sum(json.loads(line)["rupees"] for line in text_of(folder / "requests.jsonl").splitlines())
+    print(f"{models.requests} requests of {most}, and ₹{spent:.2f} of ₹{ceilings.rupees:.2f}")
     return sum(done)

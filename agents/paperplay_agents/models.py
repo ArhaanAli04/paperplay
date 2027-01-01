@@ -104,6 +104,8 @@ class Models:
     outside: Outside = field(default_factory=Outside)
     # A run that goes on after a restart says how many requests it had already
     requests: int = 0
+    # A live test may try one model in all jobs, and then no other one takes over
+    only: Model | None = None
     _held: float = 0
     _next: float = 0
     _today: tuple[str, int] = ("", 0)
@@ -111,10 +113,10 @@ class Models:
 
     async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
         """Asks until "read" accepts the answer. It gives back the value, or raises NotRight with what's wrong."""
-        first = JOBS[question.job]
+        first = self.only or JOBS[question.job]
         bill = _Bill()
         reasons: list[Stopped] = []
-        for model in [first] if first == BACKUP else [first, BACKUP]:
+        for model in [first] if first in (BACKUP, self.only) else [first, BACKUP]:
             if reasons and not self._may_pay():
                 break
             try:
