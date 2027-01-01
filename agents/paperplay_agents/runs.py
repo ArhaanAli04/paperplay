@@ -271,6 +271,12 @@ class Desk:
             self._id("approach", slug),
         )
 
+    async def drawings(self) -> list[Row]:
+        """Every drawing plan so far, the first one first."""
+        return await self.database.fetch(
+            "select * from attempts where run_id = %s and kind = 'drawing' order by number", self.run
+        )
+
     async def begin(self, slug: str, number: int) -> None:
         """A Builder begins with a new version."""
         await self.write(

@@ -1,4 +1,4 @@
-"""The real agents, as far as they're built: the Builders and the Checker. Everybody else is still a stand-in.
+"""The real agents, as far as they're built: the Builders, the Checker and the Artist. The others are still stand-ins.
 
 It isn't in the live run yet. The real agents need the papers' texts, and the Finder that brings them comes on Day 34.
 """
@@ -7,12 +7,13 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 
+from paperplay_agents.artist import MOST_TRIES, Approved, Plan, draw
 from paperplay_agents.builder import Version, build
 from paperplay_agents.checker import Asks, CantCheck, Checker
 from paperplay_agents.checks import ON_THE_SERVER, Amount
 from paperplay_agents.costs import Spending
 from paperplay_agents.database import Database, DatabaseLog
-from paperplay_agents.engine import Drop
+from paperplay_agents.engine import Drop, Stop
 from paperplay_agents.models import Ceilings, Models, Outside, Shared, Stopped
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
@@ -22,6 +23,9 @@ from paperplay_agents.task import Task
 
 NTH = {2: "second", 3: "third"}
 NO_ANSWER = "No model gave an answer that can be used."
+NO_PICTURE = "The code is tested and right, but nobody found a picture that shows it clearly."
+# In the place of an approach, when somebody asks for the models
+ARTIST = "artist"
 NO_TESTS = "Nobody found tests for it that hold, so nobody can say if it's right."
 
 
@@ -63,7 +67,10 @@ class OneForEachRun:
 
 
 class Crew(StandIns):
-    """ "models" gives whoever answers the questions about an approach, and "papers" the text that it comes from."""
+    """ "models" gives whoever answers the questions about an approach, and "papers" the text that it comes from.
+
+    The Artist works for all approaches together, so it asks for the models with a name of its own.
+    """
 
     def __init__(
         self,
@@ -124,6 +131,33 @@ class Crew(StandIns):
         rule = verdict.complaints[0].says if found.mistakes else ""
         await desk.judge(approach, number, verdict.tried, "\n".join(found.mistakes), judged(name, rule))
         return not found.mistakes
+
+    async def draw(self, desk: Desk, approaches: list[str]) -> None:
+        """Goes on until nothing is wrong with the newest plan. Whoever finds something later sends it back here."""
+        approved = []
+        for approach in approaches:
+            one, tries = await desk.approach(approach), await desk.tries(approach)
+            approved.append(Approved(Task(**one["task"]), tries[-1]["record"]))
+        steps = sum(len(record["steps"]) for _, record in approved)
+        # Plans from before the server went away are still there
+        plans = [Plan(row["content"], row["complaint"]) for row in await desk.drawings()]
+        while not plans or plans[-1].complaint:
+            if len(plans) == MOST_TRIES:
+                raise Stop(NO_PICTURE)
+            number = len(plans) + 1
+            await desk.says(steps, "steps to show", _draws(number))
+            try:
+                made = await draw(await self.models(desk, ARTIST), approved, plans)
+            except Stopped as reason:
+                raise (Stop(NO_PICTURE) if reason.why == "too long" else reason) from reason
+            await desk.attempt(None, number, made.text, complaint=made.complaint)
+            plans.append(made)
+
+
+def _draws(number: int) -> str:
+    if number == 1:
+        return "Decides what stands for what, and how it moves."
+    return f"Plans the picture a {NTH[number]} time. The last plan didn't fit."
 
 
 def _begins(name: str, number: int) -> str:

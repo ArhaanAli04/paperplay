@@ -6,4 +6,6 @@ The ones in `checker/` are real answers of the free model from a live test, one 
 
 The ones in `runs/` are whole runs of real Builders and the real Checker, one folder for each live run, with `summary.md` and a line for every request in `requests.jsonl`. `scripts/live_run.py` makes them, and `agents/tests/test_live.py` plays them again.
 
+The ones in `artist/` are drawing plans of the free model for the three trial concepts, with what was found in each. They come from `live.yml`, and `agents/tests/test_artist.py` checks that they're still judged the same.
+
 The ones in `builder/` are real programs of the free model from Day 5, one for each approach. They hold AI-written code too.

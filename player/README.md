@@ -23,6 +23,8 @@ It also holds the definitions of the step record and the drawing plan. Nobody co
 | `draw/element.ts` | A picture as plain data, and as an SVG file |
 | `draw/page.ts` | Puts a picture into a web page, and changes it into the next one |
 | `draw/canvas.ts` | Paints the same picture on a canvas, for hundreds of moving parts |
+| `server/draw.ts` | Draws pictures for the agent server |
+| `server/try.ts` | Tries a drawing plan at every step on both sizes, and says what doesn't fit and which kind of step nobody would see |
 | `play/between.ts` | The picture between two steps: parts slide, appear and fade |
 | `play/film.ts` | Any moment of a visual as a picture, and how fast it goes |
 | `play/clock.ts` | Play, pause, step, restart and speed, without a screen |

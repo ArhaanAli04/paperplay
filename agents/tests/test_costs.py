@@ -25,6 +25,7 @@ from paperplay_agents.stand_ins import StandIns
 from tests.four import GOOD
 from tests.one_run import FEW
 from tests.postgres import an_empty_database, needs_postgres
+from tests.saved import KNOWN
 from tests.test_login import OWNER, SETTINGS, Neon, neon
 from tests.test_models import KEYS, NOON, Answer, free, haiku, number, says
 from tests.test_run import a_sandbox_of_its_own, go, new, server, until, url
@@ -221,6 +222,7 @@ def crew(engine: Engine) -> Real:
             "a-star tests": [sheet_for("a-star")],
             "dijkstra code": [GOOD["dijkstra"]],
             "dijkstra tests": [sheet_for("dijkstra")],
+            "drawing": [(KNOWN / "route" / "plan.json").read_text("utf-8")],
         },
     )
 
@@ -266,11 +268,11 @@ def test_a_run_without_free_requests_waits_and_then_goes_on_where_it_was(url: st
                 engine.wake(run)
             row = await until(engine, run, "ready", "stopped")
             assert (row["stage"], row["waits_until"]) == ("ready", None)
-            # Nothing was asked twice: two programs and two sets of tests
-            assert len(real.asked) == 4 and not any(real.answers.values())
-            assert real.asked[2:] == [HAIKU.id if way == "Haiku" else FREE.id] * 2
+            # Nothing was asked twice: two programs, two sets of tests and a drawing
+            assert len(real.asked) == 5 and not any(real.answers.values())
+            assert real.asked[2:] == [HAIKU.id if way == "Haiku" else FREE.id] * 3
             cost = await cost_of(engine.database, run)
-            assert (cost.requests, cost.paid, cost.rupees > 0) == (4, 2 * (way == "Haiku"), way == "Haiku")
+            assert (cost.requests, cost.paid, cost.rupees > 0) == (5, 3 * (way == "Haiku"), way == "Haiku")
             await Spending(engine.database).change(False, 100)
 
     go(work)

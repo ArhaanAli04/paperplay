@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+from paperplay_agents.artist import Approved
 from paperplay_agents.checks import Amount
 from paperplay_agents.formats import NotRight
 from paperplay_agents.models import Answered, Question, Stopped
@@ -78,6 +79,24 @@ class Both:
             raise Stopped("broken", " ".join(wrong.problems)) from wrong
 
 
+class Gives:
+    """Plays a model with these answers, one after the other. Like a real one, it gets a second try if one is broken."""
+
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+        self.questions: list[Question] = []
+
+    async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
+        trouble = ""
+        for _ in range(2):
+            self.questions.append(question)
+            try:
+                return Answered(read(self.answers.pop(0)), "made-up", 0, 1)
+            except NotRight as wrong:
+                trouble = " ".join(wrong.problems)
+        raise Stopped("broken", f"The free model gave no answer that can be used. {trouble}")
+
+
 def the_program_is_wrong(question: Question) -> str:
     """The tests are right about every complaint."""
     many = len(re.findall(r"^\d+\. \(", question.prompt, re.MULTILINE))
@@ -95,6 +114,14 @@ def task_of(concept: str, approach: str) -> Task:
     one = next(one for one in about["approaches"] if one["id"] == approach)
     shown = json.loads((KNOWN / concept / f"{approach}.record.json").read_text("utf-8"))
     return Task.read(one, plan, shown)
+
+
+def approved_of(concept: str) -> list[Approved]:
+    """All approaches of a known concept, with what their right code recorded."""
+    about = json.loads((KNOWN / concept / "about.json").read_text("utf-8"))
+    names = [one["id"] for one in about["approaches"]]
+    records = [json.loads((KNOWN / concept / f"{one}.record.json").read_text("utf-8")) for one in names]
+    return [Approved(task_of(concept, one), record) for one, record in zip(names, records, strict=True)]
 
 
 def paper_of(concept: str, approach: str, texts: Path | None = None) -> Source:

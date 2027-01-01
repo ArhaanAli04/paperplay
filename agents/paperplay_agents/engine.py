@@ -173,8 +173,11 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
 
     async def artist(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("drawing")
-        async with tracked(runtime.context, "Artist"):
+        async with tracked(runtime.context, "Artist") as said:
             await agents.draw(runtime.context, state["passed"])
+            if tracker:
+                plans = await runtime.context.drawings()
+                said.output = [{name: plan[name] for name in ("content", "complaint")} for plan in plans]
         return {}
 
     async def reviewer(state: State, runtime: Runtime[Desk]) -> State:
