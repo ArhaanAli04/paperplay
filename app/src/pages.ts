@@ -1,11 +1,8 @@
-/**
- * Every page of the app, and who may see it. A page that isn't here for anyone needs the login.
- * Pages for anyone are in public/, and pages of the owner in mine/. The two never import from each other.
- */
-export type Page = { for: "anyone"; name: "list" } | { for: "anyone"; name: "watch"; id: string } | { for: "owner" };
+/** Every page of the app. All of them are behind the login, so App.tsx shows the sign-in screen first, at any address. */
+export type Page = { name: "list" } | { name: "watch"; id: string } | { name: "nowhere" };
 
 export function pageAt(path: string): Page {
-  if (path === "/") return { for: "anyone", name: "list" };
+  if (path === "/") return { name: "list" };
   const id = /^\/watch\/([a-z0-9-]{1,40})\/?$/.exec(path)?.[1];
-  return id ? { for: "anyone", name: "watch", id } : { for: "owner" };
+  return id ? { name: "watch", id } : { name: "nowhere" };
 }

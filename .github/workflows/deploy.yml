@@ -52,7 +52,7 @@ jobs:
         run: bash scripts/send-app.sh "$BRANCH"
 
   look:
-    # The same tests as before the merge, now on what's online. Without any key
+    # What everybody can see, and that the rest is closed. No test can sign in there. Without any key
     needs: app
     if: needs.app.outputs.address != ''
     runs-on: ubuntu-24.04
@@ -86,7 +86,7 @@ jobs:
             sleep 5
           done
           echo "the new version didn't show up"; exit 1
-      - run: npx playwright test app.spec home.spec --project=phone --project=laptop
+      - run: npx playwright test online.spec --project=phone --project=laptop
         env:
           ADDRESS: ${{ needs.app.outputs.address }}
 

@@ -149,6 +149,25 @@
   opacity: 1;
 }
 
+/* Who is signed in, quietly at the end */
+.home > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 6px;
+  padding: 28px var(--edge) 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.home > footer button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- what can't be shown, and what to do about it */
 
 .message {

@@ -1,6 +1,6 @@
-/** The dust in the form of a picture, and of the code behind it: that's how one becomes the other. The forms of later screens are in tests/gallery/night. */
+/** The dust in the form of a picture, and of the code behind it: that's how one becomes the other. The login uses the last two. The forms of later screens are in tests/gallery/night. */
 import type { Box, Meaning, Shape } from "../../../player/layout/shapes.ts";
-import { type Formation, GRAINS, INK, type Ink } from "./dust.ts";
+import { chance, type Formation, GRAINS, INK, type Ink } from "./dust.ts";
 
 const middle = ({ x, y, width, height }: Box) => ({ x: x + width / 2, y: y + height / 2 });
 
@@ -75,4 +75,58 @@ export function code(text: string, room: Box, done: boolean): Formation {
     const ink = lit ? INK.active : done ? INK.result : word.known ? INK.white : INK.soft;
     return { x: (from + to) / 2, y: top + (word.at + 0.5) * high, w: Math.max(1.6, to - from - letter * 0.5), h: Math.max(1.8, high * 0.36), round: 0.7, ink, a: 1, glow: lit && since < 1.2 ? 0.7 : 0 };
   };
+}
+
+/** Loose in the dark. With more "stir", it's brighter and pulled towards one point. */
+export const loose = (room: Box, stir: () => { much: number; x: number; y: number } = () => ({ much: 0, x: 0, y: 0 })): Formation => (i, time) => {
+  const { much, x, y } = stir();
+  const [far, slow] = [chance(i + 77), 0.08 + chance(i + 5) * 0.2];
+  const at = { x: room.x + chance(i) * room.width + Math.sin(time * slow + i) * 14, y: room.y + chance(i + 500) * room.height + Math.cos(time * slow * 1.3 + i) * 14 };
+  const pull = much * 0.22 * far;
+  const size = 1.4 + far * far * 3;
+  return { x: at.x + (x - at.x) * pull, y: at.y + (y - at.y) * pull, w: size, h: size, ink: i % 9 === 0 ? INK.active : INK.soft, a: i > 300 ? 0 : 0.16 + far * 0.4 + much * 0.35, glow: i % 27 === 0 ? 0.35 + much * 0.4 : 0 };
+};
+
+/** The words of an element, made of dust. */
+export function letters(element: Element, ink: Ink = INK.white, glow = 0): Formation {
+  const words: { word: string; at: DOMRect }[] = [];
+  const range = document.createRange();
+  const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const style = getComputedStyle(element);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    for (const found of (node.textContent ?? "").matchAll(/[^\s\u200b]+/g)) {
+      range.setStart(node, found.index);
+      range.setEnd(node, found.index + found[0].length);
+      words.push({ word: found[0], at: range.getBoundingClientRect() });
+    }
+  }
+  const inks = words.map(({ word, at }) => ({ at, full: inked(word, at, style) }));
+  // As close together as there are grains for
+  let gap = 2.5;
+  let places: { x: number; y: number }[] = [];
+  do {
+    gap += 0.5;
+    places = [];
+    for (const { at, full } of inks) for (let y = gap / 2; y < at.height; y += gap) for (let x = gap / 2; x < at.width; x += gap) if (full(x, y)) places.push({ x: at.x + x, y: at.y + y });
+  } while (places.length > GRAINS);
+  const mixed = places.map((place, i) => ({ place, by: chance(i + 1) })).toSorted((a, b) => a.by - b.by);
+  return (i) => {
+    const place = mixed[i % Math.max(1, mixed.length)]?.place ?? { x: 0, y: 0 };
+    return { ...place, w: gap * 0.62, h: gap * 0.62, ink, a: i < mixed.length ? 1 : 0, glow: i % 14 === 0 ? glow : 0 };
+  };
+}
+/** Tells whether a word has ink at a place. */
+function inked(word: string, { width, height }: DOMRect, style: CSSStyleDeclaration): (x: number, y: number) => boolean {
+  const canvas = document.createElement("canvas");
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen || width < 1) return () => false;
+  canvas.width = Math.ceil(width);
+  canvas.height = Math.ceil(height);
+  pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  pen.textBaseline = "middle";
+  // A canvas can't set every width of the letters, so the word is stretched to the width that it has on the page
+  pen.scale(width / Math.max(1, pen.measureText(word).width), 1);
+  pen.fillText(word, 0, height / 2 + 1);
+  const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+  return (x, y) => (data[(Math.floor(y) * canvas.width + Math.floor(x)) * 4 + 3] ?? 0) > 120;
 }

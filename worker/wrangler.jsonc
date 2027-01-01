@@ -8,9 +8,12 @@
   // No extra address for each upload: develop has one of its own
   "preview_urls": false,
   "send_metrics": false,
+  // The files of the visuals are the owner's, so the service looks first who asks for them
   "assets": {
     "directory": "../app/dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/visuals*"]
   },
-  "env": { "preview": { "assets": { "directory": "../app/dist", "binding": "ASSETS" } } }
+  "env": { "preview": { "assets": { "directory": "../app/dist", "binding": "ASSETS", "run_worker_first": ["/visuals*"] } } }
+  // NEON_AUTH_URL and ALLOWED_EMAIL are secrets at Cloudflare, in both places. Without them, nobody gets in
 }
