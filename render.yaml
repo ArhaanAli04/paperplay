@@ -28,3 +28,12 @@ services:
       # The app's own addresses, with a space between them. A page from anywhere else can't call the server
       - key: APP_ADDRESSES
         sync: false
+      # Shows every run with all of its AI requests. Without the two keys, nothing is tracked and all else goes on.
+      # If Langfuse only shows a secret key, the project's id goes into LANGFUSE_PUBLIC_KEY
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      # Only for a project outside of Europe. It's https://cloud.langfuse.com without it
+      - key: LANGFUSE_HOST
+        sync: false

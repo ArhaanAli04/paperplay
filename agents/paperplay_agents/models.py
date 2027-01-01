@@ -12,6 +12,7 @@ from typing import Literal, NamedTuple
 
 import httpx2
 
+from paperplay_agents import tracking
 from paperplay_agents.formats import NotRight
 from paperplay_agents.providers import MOST_OUT, Back, Keys, Model, free_requests_today, send
 from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
@@ -169,7 +170,11 @@ class Models:
                 cost = held if back.dollars is None else back.dollars * RUPEES_FOR_A_DOLLAR
                 bill.rupees += cost
                 # Written down first and let go after that, so that no other request finds the money in neither place
-                await self._write(model, question, back, cost, self.outside.now() - started)
+                entry = await self._write(model, question, back, cost, self.outside.now() - started)
+                # With the papers' names only. Their texts never go anywhere but to the model
+                papers = [f"{one.id}, {len(one.text):,} characters" for one in question.sources]
+                asked = {"system": question.system, "papers": papers, "prompt": question.prompt + again}
+                tracking.request(entry, asked, back.text, started, cost / RUPEES_FOR_A_DOLLAR)
                 self._held -= held
             if cost and not model.paid:
                 raise Stopped("not free", f"{_name(model)} should be free, but it cost money. Nothing more is sent.")
@@ -232,22 +237,22 @@ class Models:
             raise Stopped("month", says)
         return most
 
-    async def _write(self, model: Model, question: Question, back: Back, rupees: float, seconds: float) -> None:
-        await self.log.add(
-            Entry(
-                at=written(self.outside.now()),
-                run=self.run,
-                job=question.job,
-                model=model.id,
-                result=back.result,
-                seconds=round(seconds, 1),
-                tokens_in=back.tokens_in,
-                tokens_out=back.tokens_out,
-                rupees=round(rupees, 4),
-                # What's wrong with a form may repeat words of the answer, and those don't belong here
-                trouble="" if back.result == "wrong form" else back.trouble,
-            )
+    async def _write(self, model: Model, question: Question, back: Back, rupees: float, seconds: float) -> Entry:
+        entry = Entry(
+            at=written(self.outside.now()),
+            run=self.run,
+            job=question.job,
+            model=model.id,
+            result=back.result,
+            seconds=round(seconds, 1),
+            tokens_in=back.tokens_in,
+            tokens_out=back.tokens_out,
+            rupees=round(rupees, 4),
+            # What's wrong with a form may repeat words of the answer, and those don't belong here
+            trouble="" if back.result == "wrong form" else back.trouble,
         )
+        await self.log.add(entry)
+        return entry
 
 
 @dataclass

@@ -22,12 +22,13 @@ from paperplay_agents.engine import Agents, Engine
 from paperplay_agents.login import Login, Refused
 from paperplay_agents.run_calls import Problem, add_calls
 from paperplay_agents.stand_ins import StandIns
+from paperplay_agents.tracking import Tracker
 
 log = logging.getLogger("uvicorn.error")
 OPEN = {"/health"}
 
 
-def make(settings: dict[str, str], agents: Agents | None = None) -> FastAPI:
+def make(settings: dict[str, str], agents: Agents | None = None, tracker: Tracker | None = None) -> FastAPI:
     """The server with these settings. Each one that is missing closes something, and never opens it."""
 
     @asynccontextmanager
@@ -35,7 +36,11 @@ def make(settings: dict[str, str], agents: Agents | None = None) -> FastAPI:
         """Builds the tables beside everything else. The server is up at once, and stays up if the database is away."""
         url = settings.get("DATABASE_URL", "")
         app.state.database = database = Database(url) if url else None
-        app.state.engine = engine = Engine(database, agents or StandIns()) if database else None
+        app.state.engine = engine = (
+            Engine(database, agents or StandIns(), tracker=tracker or Tracker.from_settings(settings))
+            if database
+            else None
+        )
         building = asyncio.create_task(_build(database, engine)) if database and engine else None
         yield
         if database and engine and building:

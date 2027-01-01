@@ -7,6 +7,7 @@ from uuid import UUID
 
 import pytest
 
+from paperplay_agents.checker import Asks
 from paperplay_agents.crew import NO_ANSWER, NO_TESTS
 from paperplay_agents.database import Row
 from paperplay_agents.engine import THREE_TIMES, Engine
@@ -152,7 +153,11 @@ def test_an_answer_that_cant_be_used_ends_one_and_no_requests_end_all(
     async def work() -> None:
         crew = Four({approach: (GOOD[approach],) for approach in ("a-star", "dijkstra")})
         refuses = Refuses(why, job, crew.told["a-star"])
-        crew.models = lambda _, approach: refuses if approach == "a-star" else crew.told[approach]
+
+        async def models(_: Desk, approach: str) -> Asks:
+            return refuses if approach == "a-star" else crew.told[approach]
+
+        crew.models = models
         async with server(url, crew) as engine:
             run = await new(engine)
             row = await through(engine, run)

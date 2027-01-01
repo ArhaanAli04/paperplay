@@ -10,3 +10,5 @@ select = ["E", "F", "W", "I", "UP", "B", "BLE", "S", "T20", "ERA", "ANN", "ASYNC
 "**/tests/**" = ["S101"]
 "trial/**" = ["T20", "S101"]
 "scripts/**" = ["T20"]
+# What scripts/live_run.py says while it works
+"agents/tests/live.py" = ["T20", "S101"]

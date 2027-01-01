@@ -38,6 +38,20 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 
 A changed instruction makes all its saved answers out of date, and asking for them again costs requests. So change several things at once.
 
+**Whole runs, with the Builders and the Checker together,** run with `live-run.yml`. Change `.github/ask/run.json` and push it alone:
+
+```json
+{
+  "run": "day25-free-1",
+  "concepts": ["route", "cache"],
+  "requests": 30
+}
+```
+
+`requests` is the most for all concepts of this run together, also when it goes on later. With 0, everything happens but the questions, which is a good rehearsal. It takes up to eight turns: one job plays the run with the answers that are there until somebody has a new question, and the next one asks. The job `save` commits `tests/saved-answers/runs/<run>/`, whose `summary.md` says how it went. If it stopped early, start the same name again. To see the next questions without asking, run `uv run python ../scripts/live_run.py questions <run> ../out/questions.json route cache` in `agents/`, with a Postgres in `DATABASE_FOR_TESTS`.
+
+A concept can be used here if its folder in `tests/known-concepts/` has a `task.json`, and its papers are in `trial/papers.json`.
+
 **A whole trial with the known concepts** uses `trial/`. Change `.github/ask/trial.json` on the day's branch and push it with the rest of the commit:
 
 ```json

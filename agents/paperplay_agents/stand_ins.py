@@ -46,7 +46,7 @@ class StandIns:
     async def find(self, desk: Desk) -> None:
         if desk.concept.casefold() != CONCEPT.casefold():
             raise Stop(f"The agents are still stand-ins, and they only know “{CONCEPT}”.")
-        papers = [_paper(approach["paper"]) for approach in _about()]
+        papers = [paper_from(approach["paper"]) for approach in _about()]
         await desk.papers(papers)
         await self._says(desk, len(papers), "papers", "Brings two papers that were ready.")
 
@@ -136,7 +136,7 @@ def wrong_at_first() -> str:
     return _read(f"{WRONG_AT_FIRST}.js").replace(RIGHT, MISTAKE)
 
 
-def _paper(paper: dict[str, Any]) -> Paper:
+def paper_from(paper: dict[str, Any]) -> Paper:
     return Paper(
         paper["title"], paper["authors"].replace(" and ", ", ").split(", "), paper["year"], paper["link"], "known"
     )
