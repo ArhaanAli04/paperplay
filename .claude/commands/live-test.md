@@ -48,7 +48,7 @@ A changed instruction makes all its saved answers out of date, and asking for th
 }
 ```
 
-`requests` is the most for all concepts of this run together, also when it goes on later. With 0, everything happens but the questions, which is a good rehearsal. It takes up to eight turns: one job plays the run with the answers that are there until somebody has a new question, and the next one asks. The job `save` commits `tests/saved-answers/runs/<run>/`, whose `summary.md` says how it went. If it stopped early, start the same name again. To see the next questions without asking, run `uv run python ../scripts/live_run.py questions <run> ../out/questions.json route cache` in `agents/`, with a Postgres in `DATABASE_FOR_TESTS`.
+`requests` is the most for all concepts of this run together, also when it goes on later. With 0, everything happens but the questions, which is a good rehearsal. Do one before the first real request of a day. It takes up to eight turns: one job plays the run with the answers that are there until somebody has a new question, and the next one asks. The job `save` commits `tests/saved-answers/runs/<run>/`, whose `summary.md` says how it went. If it stopped early, start the same name again. To see the next questions without asking, run `uv run python ../scripts/live_run.py questions <run> ../out/questions.json route cache` in `agents/`, with a Postgres in `DATABASE_FOR_TESTS`.
 
 A concept can be used here if its folder in `tests/known-concepts/` has a `task.json`, and its papers are in `trial/papers.json`.
 

@@ -65,7 +65,7 @@ None. The screens of Day 24 already show what the Builders do.
 - In that run, a model repeated a key and the owner's address on purpose. Neither of them left the server, and no text of a paper did.
 - A run finishes in the same way without Langfuse, and with one that can't be reached, never answers, refuses the key, is busy or breaks.
 - A server that goes on with a run knows its requests so far. Before, it began at zero.
-- The live run was played through with made-up answers, and then on GitHub with 0 requests. That showed in time that the old papers about caches can’t be read there.
+- The live run was played through with made-up answers, and then three times on GitHub with 0 requests. That showed in time that the old papers about caches can’t be read there, and that the job with the key asked for a database it doesn’t have.
 - Found on the way: the saved picture of cache clearing named the wrong file for the paper of 1970.
 
 **Not checked yet:** that Langfuse itself shows all this, which needs the account of Day 21.
