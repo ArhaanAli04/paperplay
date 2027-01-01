@@ -70,5 +70,7 @@ None on the first evening, because the day's free ones were used up. The live te
 - **Every way it can go works with saved answers:** right at once, right on the third try, three times wrong, no answer with a form, no requests left, and a server that goes away between two tries.
 - **Refused, each with an exact complaint:** a part that doesn't exist, a fact that only one approach has, a kind of step that nobody draws, a number of its own in any text or in any place of the form, steps of its own, an amount where the record has a percentage, a label that doesn't fit on a phone, and a step that changes nothing in the picture.
 - **Nine plans by hand for nine concepts** pass in the player at every step on both sizes, and the three samples in the instructions draw their own records.
+- **With Render's limits,** trying a plan takes about 6 seconds and no more memory than drawing does.
 - **Changed on the way:** a wrong name was reported once for each place on the map, 14 times for one mistake, and the list of complaints ends at 20. Now it's named once, in both checkers. 20,000 broken files still get the same answer from both.
+- **A test that failed by chance** is mended: the speed test slows the drawing down on purpose, to prove that it notices, and on one of ten machines on GitHub that wasn't slow enough.
 - **Not checked yet:** a plan by a real model. The live test is ready and rehearsed without a request.

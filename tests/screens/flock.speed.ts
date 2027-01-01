@@ -85,12 +85,13 @@ test("300 birds cost little more than the browser needs for them, and slow drawi
     least.push(await workFor(page, session, plain));
     ours.push(await workFor(page, session, fly));
   }
-  // The same once more, with every form painted three times: this is what a mistake in the drawing looks like
+  // The same once more, with every form painted five times: this is what a mistake in the drawing looks like.
+  // With three times, it was between 1.4 and 1.7 on GitHub's machines, and so sometimes below the limit
   await page.addInitScript(() => {
     for (const name of ["fill", "stroke"] as const) {
       const once = CanvasRenderingContext2D.prototype[name];
       CanvasRenderingContext2D.prototype[name] = function (...given: unknown[]) {
-        for (let i = 0; i < 3; i++) Reflect.apply(once, this, given);
+        for (let i = 0; i < 5; i++) Reflect.apply(once, this, given);
       };
     }
   });
