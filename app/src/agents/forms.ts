@@ -43,8 +43,11 @@ function papers(places: Box[], lit: (which: number, time: number) => number): Fo
   };
 }
 
-/** So many grains one of several approaches gets. */
-const share = (cells: Box[]) => Math.floor(GRAINS / Math.max(1, cells.length));
+/** For how many tests there's room. With few of them, the dots are larger, so they move to smaller places only now and then. */
+function roomFor({ approaches }: Run): number {
+  const [tested, share] = [Math.max(...approaches.map((one) => one.tested)), Math.floor(GRAINS / approaches.length)];
+  return Math.min(share, [24, 60, 130, 260].find((many) => many >= tested) ?? share);
+}
 
 /**
  * One dot for each example that was tested, as many as fit. They pile up from the bottom, and each one stays where it is
@@ -53,7 +56,7 @@ const share = (cells: Box[]) => Math.floor(GRAINS / Math.max(1, cells.length));
 export function pile(many: number, room: Box, most: number, state: Approach["state"], before = 0): Formation {
   const columns = Math.max(1, Math.round(Math.sqrt((most * room.width) / room.height)));
   const rows = Math.max(1, Math.floor(most / columns));
-  const step = Math.min(room.width / columns, room.height / rows, 30);
+  const step = Math.min(room.width / columns, room.height / rows, 54);
   const count = Math.min(columns * rows, many);
   const [left, bottom] = [room.x + (room.width - step * columns) / 2, room.y + (room.height + step * rows) / 2];
   return (i, time) => {
@@ -85,7 +88,7 @@ function each(run: Run, cells: Box[], before: Run | undefined): Formation {
       if (run.stage === "checking") {
         if (tested === 0) return stirred(cell);
         const old = before?.stage === "checking" ? before.approaches.find((one) => one.name === name) : undefined;
-        return pile(tested, cell, share(cells), state, old?.code.length === text.length ? old.tested : 0);
+        return pile(tested, cell, roomFor(run), state, old?.code.length === text.length ? old.tested : 0);
       }
       return state === "writing" || !text ? stirred(cell) : code(text, cell, state === "passed");
     }),

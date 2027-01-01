@@ -267,7 +267,10 @@ class Engine:
             if row["lost"] >= MOST_LOST:
                 await self.runs.stop(run, TOO_MUCH)
             else:
-                await self._through(Desk(self.database, run, row["concept"], self.me))
+                try:
+                    await self._through(Desk(self.database, run, row["concept"], self.me))
+                finally:
+                    alive.cancel()
         except Lost:
             log.info("A run went to another server, or it was cancelled")
         except (Stop, Stopped) as why:
@@ -306,9 +309,13 @@ class Engine:
         while True:
             await asyncio.sleep(self.lease / 3)
             with contextlib.suppress(OperationalError):
-                if not await self.runs.keep(run, self.me, self.lease) and task:
+                if await self.runs.keep(run, self.me, self.lease):
+                    continue
+                row = await self.runs.one(run)
+                # If it's ready, it was this server that finished it, and LangGraph still writes down the last step
+                if task and not (row and row["stage"] == "ready"):
                     task.cancel()
-                    return
+                return
 
     async def _tidy(self, run: UUID) -> None:
         """A finished run never goes on, so what LangGraph wrote down about it can go."""

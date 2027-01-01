@@ -10,7 +10,7 @@ Tests that belong to more than one folder, the known concepts with their right a
 | `gallery/` | A page that shows every part and plays every concept, and `visual.html`, the app's real screen with any of these concepts. `still.html` shows one picture as the server draws it. `night.html` is the design of the whole app, to tap through. None of it is in the app |
 | `known-concepts/` | Concepts with their right answers: correct code, step records and hand-written drawing plans |
 | `layouts/` | Random examples for the seven layouts, and `sheet.ts`, which draws them to look at |
-| `saved-answers/` | Made-up AI answers |
+| `saved-answers/` | AI answers that were saved, so that tests are free |
 | `settings/` | Two ways to switch traffic lights, written by hand, where a setting changes the winner |
 | `screens/` | Tests that open the app at both sizes. They are signed in as the owner of the test copy, by `sign-in.setup.ts`. `online.spec.ts` also runs at the live address, where no test can sign in. `*.speed.ts` runs alone and measures speed, always compared with something on the same machine |
 | `gallery/sandbox.html` | An empty page that gives the tests `runHere()` |

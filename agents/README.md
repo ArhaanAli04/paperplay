@@ -19,8 +19,10 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `engine.py` | The run: which agent comes after which, and how a run goes on after the server was gone |
 | `runs.py` | The runs in the database. Only the server that has a run may write to it |
 | `run_calls.py` | The calls about runs: start, look, cancel, and the unfinished ones |
-| `stand_ins.py` | Simple stand-ins for the six agents, until each real one is built |
+| `stand_ins.py` | Simple stand-ins for the six agents, until each real one is in the live run. Their tests are real |
 | `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |
+| `builder.py` | The Builder agent: writes one approach as a program from its paper, and again with the exact complaints |
+| `crew.py` | The real agents that are built so far, in the places of their stand-ins |
 | `checker.py` | The Checker agent: writes tests from the paper, runs them on the code, and looks again at who is wrong |
 | `mutants.py` | Puts small mistakes into right code and says which ones the tests don't notice |
 | `settings.py` | Runs every approach at each value of a setting, and says where the winner changes |

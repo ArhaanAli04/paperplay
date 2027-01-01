@@ -20,6 +20,7 @@ from paperplay_agents.engine import Decision, Stop
 from paperplay_agents.formats import read_sheet
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.runs import Approach, Desk, Paper
+from paperplay_agents.sandbox import SandboxBroken
 from paperplay_agents.task import Task
 
 KNOWN = ROOT / "tests" / "known-concepts" / "route"
@@ -28,7 +29,7 @@ LINES = {"dijkstra": "Always checks the nearest place next.", "a-star": "Checks 
 # Seconds that each one takes, so that there's time to see it
 PACE = 4.0
 # The sandbox needs some seconds to start on the small server, and nobody should wait for long
-SHORT = Amount(most=200, least=40, seconds=15, longest=60)
+SHORT = Amount(most=200, least=40, seconds=15, longest=60, fewest=5)
 # Whose first version has the mistake: it keeps its first guess for a place, also when a shorter way turns up
 WRONG_AT_FIRST = "a-star"
 RIGHT = "fScore[neighbor] = tentativeG + h(neighbor);"
@@ -75,6 +76,8 @@ class StandIns:
             watch = told_to(desk, approach, number, f"Tests {name} with maps that nobody has seen before.")
             sheet = {**json.loads(_read(f"{approach}.tests.json")), "version": 1, "code": _read("tests.js")}
             verdict = await check(read_sheet(json.dumps(sheet)), mine["content"], self.amount, watch=watch)
+            if verdict.state == "broken":
+                raise SandboxBroken(" ".join(verdict.trouble))
             found = verdict.complaints
             says = judged(name, found[0].says if found else "")
             await desk.judge(approach, number, verdict.tried, "\n".join(verdict.texts()), says)

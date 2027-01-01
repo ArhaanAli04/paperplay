@@ -90,7 +90,7 @@
 
 .each li {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto 1.3em;
+  grid-template-rows: minmax(0, 1fr) auto minmax(1.3em, auto);
   min-width: 0;
   text-align: center;
 }
@@ -110,7 +110,7 @@
 .each span {
   color: var(--soft);
   font-size: 15px;
-  white-space: nowrap;
+  text-wrap: balance;
   transition: color 0.6s;
 }
 

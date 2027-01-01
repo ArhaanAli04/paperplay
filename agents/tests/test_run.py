@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from paperplay_agents import engine as module
 from paperplay_agents import nodes
+from paperplay_agents.checks import Verdict
 from paperplay_agents.database import Database, Row
 from paperplay_agents.engine import BROKEN, TOO_MUCH, Agents, Engine, Stop
 from paperplay_agents.main import make
@@ -321,6 +322,31 @@ def test_a_server_that_lost_its_run_notices_and_stops_working(url: str) -> None:
     go(work)
 
 
+def test_a_server_that_has_just_finished_a_run_isnt_stopped_while_it_writes_down_the_last_step(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def work() -> None:
+        ended: list[bool] = []
+        finish = Desk.finish
+
+        async def slowly(self: Desk, visual: str) -> None:
+            await finish(self, visual)
+            # Long enough for the server to notice that it doesn't have this run any more
+            await asyncio.sleep(0.5)
+            ended.append(True)
+
+        monkeypatch.setattr(Desk, "finish", slowly)
+        async with server(url, lease=0.3) as engine:
+            run = await new(engine)
+            engine.wake(run)
+            await until(engine, run, "ready")
+            await asyncio.gather(*engine.working)
+            assert ended == [True]
+            assert (await handed_on(engine, run))["checkpoints"] == []
+
+    go(work)
+
+
 def test_a_run_that_takes_the_server_down_again_and_again_is_stopped(url: str) -> None:
     async def work() -> None:
         async with server(url) as engine:
@@ -441,6 +467,24 @@ def test_a_stopped_run_always_has_a_plain_reason(
             assert (row["stage"], row["reason"]) == ("stopped", reason)
             assert "words of a paper" not in caplog.text
 
+    go(work)
+
+
+def test_if_the_tests_themselves_dont_work_nobody_says_that_the_code_is_right(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*_: object, **__: object) -> Verdict:
+        return Verdict("broken", (), ("make: it doesn't run.",), 0, 0, 0)
+
+    async def work() -> None:
+        async with server(url) as engine:
+            run = await new(engine)
+            engine.wake(run)
+            row = await until(engine, run, "ready", "stopped")
+            assert (row["stage"], row["reason"]) == ("stopped", BROKEN)
+            assert {one["passed"] for one in await engine.runs.approaches(run)} == {None}
+
+    monkeypatch.setattr("paperplay_agents.stand_ins.check", broken)
     go(work)
 
 
