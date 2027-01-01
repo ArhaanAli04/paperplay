@@ -59,7 +59,7 @@ test("paid use needs a limit first, and the switch turns only once the server ha
   // The server can't be reached: it stays as it was, and the change goes out once it's back
   await costs(page, "away");
   await paid.click();
-  await expect(page.getByText("Waking up. This takes about a minute.")).toBeVisible();
+  await expect(page.getByText("Waking up. About a minute.")).toBeVisible();
   await expect(paid).toHaveAttribute("aria-checked", "false");
   await costs(page, { rupees_a_month: 25 });
   await expect(paid).toHaveAttribute("aria-checked", "true", { timeout: 10_000 });
@@ -68,7 +68,7 @@ test("paid use needs a limit first, and the switch turns only once the server ha
 test("while the server wakes up, the screen says so", async ({ page }) => {
   await costs(page, "away");
   await page.goto("/settings");
-  await expect(page.locator("output.message")).toHaveText("Waking up. This takes about a minute.");
+  await expect(page.locator("output.message")).toHaveText("Waking up. About a minute.");
   await costs(page, { free: 0, rupees: 50.2, rupees_a_month: 50, paid: true });
   await expect(page.locator("strong")).toHaveText(["0", "₹50.20"], { timeout: 10_000 });
   await expect(page.getByText("Your limit is reached. It can help again next month.")).toBeVisible();

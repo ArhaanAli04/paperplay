@@ -73,6 +73,7 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.008em;
+  text-wrap: balance;
 }
 
 /* ---------------------------------------------------------------- the switch and the limit */
@@ -91,7 +92,7 @@
 }
 
 .settings li + li {
-  box-shadow: inset 20px 0.5px 0 -20px var(--hair), inset 0 0.5px var(--hair);
+  border-top: 0.5px solid var(--hair);
 }
 
 .settings li b {
@@ -128,7 +129,7 @@
 
 .settings .small {
   margin: 12px 20px 0;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 [role="switch"] i {

@@ -91,7 +91,7 @@ export function SettingsPage() {
       document.title = "PaperPlay";
     };
   }, []);
-  const news = !online ? "There’s no internet." : away ? "Waking up. This takes about a minute." : refused;
+  const news = !online ? "There’s no internet." : away ? "Waking up. About a minute." : refused;
   return (
     <main className="page settings">
       <header>
