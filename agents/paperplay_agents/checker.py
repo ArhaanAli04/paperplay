@@ -21,6 +21,8 @@ from paperplay_agents.task import Task
 
 # How often the tests may be written in all. After that the approach can't be checked
 MOST_WRITTEN = 3
+# Mistakes that the tests have to be made for
+FEWEST_MISTAKES = 5
 # Words that a quote needs, so that it says something
 SHORTEST_QUOTE = 4
 NO_QUOTE = (
@@ -196,6 +198,7 @@ class ReadTests:
             sheet["slow"] = {**sheet["slow"], "upTo": known or every}
         sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + code
         read = read_sheet(json.dumps(sheet))
+        _looked_for(said.get("mistakes"), read)
         problems = [
             f"worked[{i}].example needs exactly the names {', '.join(self.task.example)}, as the description says."
             for i, one in enumerate(read["worked"])
@@ -253,6 +256,24 @@ class ReadJudged:
         words = _plain(quote)
         texts = (self.task.describe(), *(paper.text for paper in self.papers))
         return len(words.split()) >= SHORTEST_QUOTE and any(words in _plain(text) for text in texts)
+
+
+def _looked_for(mistakes: object, sheet: Named) -> None:
+    """Whoever writes tests has to think of mistakes first. Each one needs a test that is there."""
+    there = {"worked", "slow", *(rule["test"] for rule in sheet["rules"])}
+    named = mistakes if _are_named(mistakes) else []
+    # Names such as "worked 1", or the function of the slow way, mean the same
+    slow = sheet.get("slow", {}).get("test")
+    caught = ["slow" if one.get("caughtBy") == slow else str(one.get("caughtBy", "")).split(" ")[0] for one in named]
+    problems = [
+        f'mistakes[{i}].caughtBy is "{one}", and there is no such test.'
+        for i, one in enumerate(caught)
+        if one not in there
+    ]
+    if len(named) < FEWEST_MISTAKES:
+        problems.append(f'"mistakes" needs at least {FEWEST_MISTAKES} entries, each with "mistake" and "caughtBy".')
+    if problems:
+        raise NotRight(problems)
 
 
 def _are_named(value: object) -> TypeGuard[list[Named]]:

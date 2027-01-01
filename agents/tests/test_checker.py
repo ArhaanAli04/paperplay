@@ -44,7 +44,8 @@ RULE = """function small({ settings: { most }, result: { sum } }) {
 def form(five: int = 5, code: str = f"{MAKE}\n{RULE}", **more: object) -> str:
     worked = {"says": "2 and 3 are 5.", "example": {"numbers": [2, 3]}, "result": {"sum": five}}
     rules = [{"says": "The sum is never larger than allowed.", "test": "small"}]
-    sheet = json.dumps({"worked": [worked], "rules": rules, **more})
+    mistakes = [{"mistake": f"It forgets number {i}.", "caughtBy": "worked 1"} for i in range(5)]
+    sheet = json.dumps({"mistakes": mistakes, "worked": [worked], "rules": rules, **more})
     return f"Here they are.\n```json\n{sheet}\n```\n```js\n{code}\n```"
 
 
@@ -121,6 +122,8 @@ def test_what_is_settled_stays_settled() -> None:
         (form(rules=[]), "rules"),
         (form(worked=["2 and 3"]), "worked"),
         (form(slow="try all"), "slow"),
+        (form(mistakes=[]), "at least 5 entries"),
+        (form(mistakes=[{"mistake": "It stops too early.", "caughtBy": "luck"}] * 5), 'mistakes[0].caughtBy is "luck"'),
         (form(worked=[{"says": "5", "example": {"n": [5]}, "result": {"sum": 5}}]), "needs exactly the names numbers"),
     ],
 )
