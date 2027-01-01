@@ -67,3 +67,13 @@ The agents that exist, the Checker so far, can only be called from tests. The se
 - **While the server wakes up:** “Waking up”, the seconds so far, and “About a minute.”
 - **The start page:** one capsule of glass near the thumb. It says “Watch the agents work”, or how far the unfinished run is. The bar for typing a concept takes this place on Day 34.
 - **Cancel** is in the open list, and asks once more.
+
+## Outcome
+
+Pictures of every screen: `docs/pictures/day23/`. The new ones begin with `run-`, and there is `home-run`.
+
+- **A run goes through all nine stages** and ends with a visual that can be watched, in about half a minute with the stand-ins.
+- **Killed in the middle of every step,** as soon as it begins and right before it's written down: each time, a new server goes on with exactly that step. Whoever was done isn't asked again, and nothing is missing or there twice.
+- **Killed as a whole container,** with Render's limits and over the web: the run goes on after about half a minute, as soon as the old server's 30 seconds are over. A server that is told to stop, as Render does, hands over at once.
+- **What came up in testing, and is fixed:** the lines of two Builders who finished together were counted wrong. A server that had to stop right at the end left LangGraph's notes behind, and the next start now clears them. On a laptop, the button Cancel couldn't be pressed. The dust didn't know how much room the huge number takes.
+- **Not checked yet:** the live app with a server that really fell asleep. That needs the accounts of Day 21.

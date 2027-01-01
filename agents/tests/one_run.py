@@ -56,6 +56,8 @@ async def main(url: str, run: UUID, dies: tuple[str, str] | None) -> None:
             if row["free"]:
                 engine.wake(run)
             await asyncio.sleep(0.05)
+        # It still puts away what LangGraph wrote down. If it couldn't, the next start would
+        await asyncio.gather(*engine.working)
     finally:
         await engine.close()
         await database.close()

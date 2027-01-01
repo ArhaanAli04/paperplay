@@ -78,7 +78,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
 | Run the built app as Cloudflare sends it, with the service beside it | `npm run sign-in` and `npm run service`, after a build. Then http://127.0.0.1:4173. The sign-in is a stand-in, and lets you pick who you are | Day 14 |
-| The whole test copy: the app, the container, Postgres and the sign-in. It asks both servers who gets in | `bash scripts/test-copy.sh`, after the builds of the app and the container | Day 22 |
+| The whole test copy: the app, the container, Postgres and the sign-in. It asks both servers who gets in, and kills the agent server in the middle of a run | `bash scripts/test-copy.sh`, after the builds of the app and the container | Day 22 |
 | Test the app where it's online | `ADDRESS=<address> npx playwright test app.spec home.spec --project=phone --project=laptop` | Day 14 |
 | Make the icons again, after a change of `app/public/icon.svg` | in `agents/`: `uv run python ../scripts/icons.py` | Day 14 |
 | Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |

@@ -66,11 +66,18 @@ export function useDust(run: Run | undefined, visual: Visual | undefined): { can
     };
     takes.current(true);
     if (!still) frame = requestAnimationFrame(tick);
-    const resized = () => takes.current?.(true);
-    window.addEventListener("resize", resized);
+    // Turning the phone, a narrower window, or a longer sentence below it
+    const size = () => `${place.clientWidth} ${place.clientHeight}`;
+    let was = size();
+    const watches = new ResizeObserver(() => {
+      if (size() === was) return;
+      was = size();
+      takes.current?.(false);
+    });
+    watches.observe(place);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resized);
+      watches.disconnect();
     };
   }, []);
 

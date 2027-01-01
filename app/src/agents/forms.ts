@@ -14,7 +14,7 @@ const MOST = 12;
 /** Papers side by side, in rows that fit the room. */
 export function laid(many: number, room: Box): Box[] {
   const count = Math.min(MOST, many);
-  const columns = Math.min(count, Math.max(1, Math.round(Math.sqrt((count * room.width) / (room.height * 0.72)))));
+  const columns = Math.min(count, Math.max(1, Math.round(Math.sqrt((count * room.width) / (room.height * 0.6)))));
   const rows = Math.ceil(count / columns);
   const [gap, below] = [Math.min(46, room.width * 0.08), 40];
   const width = Math.min((room.width - gap * (columns - 1)) / columns, (room.height / rows - below) * 0.76, 230);
@@ -35,7 +35,7 @@ function papers(places: Box[], lit: (which: number, time: number) => number): Fo
     if (!place) return { x: 0, y: 0, a: 0 };
     const { x, y, width, height } = place;
     const light = lit(which, time);
-    if (i < many) return { x: x + width / 2, y: y + height / 2, w: width, h: height, round: 0.1, ink: INK.white, a: 0.14 + light * 0.86, glow: light * 0.8 };
+    if (i < many) return { x: x + width / 2, y: y + height / 2, w: width, h: height, round: 0.1, ink: INK.white, a: 0.14 + light * 0.82, glow: light * 0.22 };
     const row = Math.floor((i - many) / many);
     const [edge, line] = [width * 0.16, (height * 0.76) / ROWS];
     const long = (width - 2 * edge) * (row === 0 ? 0.7 : row === ROWS - 1 ? 0.5 : 0.86 + chance(i) * 0.14);

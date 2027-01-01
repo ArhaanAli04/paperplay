@@ -154,6 +154,11 @@ class Engine:
         self._tasks: dict[UUID, asyncio.Task[None]] = {}
         self._made: tuple[AsyncPostgresSaver, Graph] | None = None
 
+    @property
+    def working(self) -> list[asyncio.Task[None]]:
+        """The runs that this server carries on right now."""
+        return list(self._tasks.values())
+
     def wake(self, run: UUID) -> None:
         """Goes on with a run, unless somebody does that already."""
         if run not in self._tasks:
@@ -181,7 +186,7 @@ class Engine:
 
     async def close(self) -> None:
         """Puts down what it has, so that the next server can go on at once."""
-        tasks = list(self._tasks.values())
+        tasks = self.working
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

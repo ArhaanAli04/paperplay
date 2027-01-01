@@ -39,7 +39,8 @@ function useSeconds(on: boolean): number {
 function Counting({ to }: { to: number }) {
   const place = useRef<HTMLElement>(null);
   const last = useRef(0);
-  useEffect(() => {
+  // Something has to stand there before the page is measured, or the dust would think that there's more room
+  useLayoutEffect(() => {
     const [shown, from] = [place.current, last.current];
     last.current = to;
     if (!shown) return undefined;
@@ -50,6 +51,7 @@ function Counting({ to }: { to: number }) {
       write(to);
       return undefined;
     }
+    write(from);
     let frame = 0;
     const began = performance.now();
     const tick = (at: number) => {
@@ -90,7 +92,7 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
     <div ref={island} className={`island glass${open ? " all" : ""}`}>
       <button type="button" className="open" aria-expanded={open} aria-controls="six" onClick={turn}>
         <span>
-          Step {Math.min(AGENTS.length, done + (run?.stage === "waiting_for_you" ? 0 : 1))} of {AGENTS.length}
+          {run ? `Step ${Math.min(AGENTS.length, done + (run.stage === "waiting_for_you" ? 0 : 1))} of ${AGENTS.length}` : "Six agents"}
         </span>
         <Icon of="up" />
       </button>
