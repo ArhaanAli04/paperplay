@@ -184,9 +184,11 @@ const PLAIN = { colour: "waiting", grown: false } as const;
 function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "size" | "room">): Drawn[][] | string {
   const frames = [...new Set(all.flat())];
   if (frames.every(({ nodes }) => nodes.length === 0)) return "there is nothing to draw";
+  // A box that holds something at any moment is always an open one
+  const holders = new Set(frames.flatMap(({ nodes }) => nodes.flatMap(({ inside }) => inside ?? [])));
   let problem = "";
   for (const [scale, abreast] of SCALES.flatMap((one) => abreastFor(layout, frames).map((wide) => [one, wide] as const))) {
-    const common: Common = { size, room, scale, frames, abreast };
+    const common: Common = { size, room, scale, frames, holders, abreast };
     const drawn = new Map<Frame, Drawn>();
     problem = "";
     for (const frame of frames) {
@@ -203,7 +205,7 @@ function drawAll(layout: string, all: Frame[][], { size, room }: Pick<Common, "s
 }
 
 function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string {
-  const { size, room, scale } = common;
+  const { size, room, scale, holders } = common;
   const placed = placeAll(layout, frame, common);
   if (!placed.ok) return placed.problem;
   const { boxes } = placed;
@@ -215,11 +217,9 @@ function drawFrame(layout: string, frame: Frame, common: Common): Drawn | string
     const back = head && frame.links.some((one) => one.head && one.from === to && one.to === from);
     lines.push({ id, ...PLAIN, values, type: "line", head, ...between(a, b, frame.nodes, from, to, back ? 3 : 0) });
   }
-  const found = placeLabels(frame.nodes, boxes, lines, { layout, room, size, frames: common.frames });
+  const found = placeLabels(frame.nodes, boxes, lines, { layout, room, size, holders });
   if (!found.ok) return found.problem;
   const r = tidy(size.dot * scale);
-  // A box that holds something at any moment is always an open one
-  const holders = new Set(common.frames.flatMap(({ nodes }) => nodes.map(({ inside }) => inside)));
   const solid = frame.nodes.flatMap(({ id, type, turn, values, inside }): Shape[] => {
     const [box, shown] = [boxes.get(id), { id, ...PLAIN, values, ...(inside === undefined ? {} : { inside }) }];
     if (!box || type === "label") return [];
@@ -261,16 +261,17 @@ function spotsOf(drawn: Drawn | undefined): Map<string, { x: number; y: number }
   return found;
 }
 
-/** How far apart the arrows of a whole record are. */
+/** How far apart the arrows of a whole record are, from side to side or from top to bottom. */
 const spreads = new WeakMap<Map<Frame, Drawn>, number>();
 
 function spread(all: Map<Frame, Drawn>): number {
   const known = spreads.get(all);
   if (known !== undefined) return known;
-  let [low, high] = [Infinity, -Infinity];
-  for (const drawn of all.values()) for (const { x, y } of spotsOf(drawn).values()) [low, high] = [Math.min(low, x, y), Math.max(high, x, y)];
-  spreads.set(all, high - low);
-  return high - low;
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const drawn of all.values()) for (const { x, y } of spotsOf(drawn).values()) [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+  const far = Math.max(right - left, bottom - top);
+  spreads.set(all, far);
+  return far;
 }
 
 /**

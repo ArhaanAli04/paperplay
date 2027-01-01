@@ -24,6 +24,13 @@ It also holds the definitions of the step record and the drawing plan. Nobody co
 | `draw/page.ts` | Puts a picture into a web page, and changes it into the next one |
 | `draw/canvas.ts` | Paints the same picture on a canvas, for hundreds of moving parts |
 | `server/draw.ts` | Draws pictures for the agent server |
+| `review/expected.ts` | What has to be in the picture at each step, worked out from the record a second time, without the layout |
+| `review/facts.ts` | Compares parts, names, colours, numbers and sentences with it |
+| `review/places.ts` | Compares places, lengths, directions and moves with it |
+| `review/room.ts` | Nothing leaves the picture, and nothing lies on anything else |
+| `review/drawn.ts` | Reads the finished drawing back: the forms and the paints that really came out |
+| `review/review.ts` | All of these at every step on both sizes, with each mistake named once |
+| `server/review.ts` | The same for the agent server |
 | `server/try.ts` | Tries a drawing plan at every step on both sizes, and says what doesn't fit and which kind of step nobody would see |
 | `play/between.ts` | The picture between two steps: parts slide, appear and fade |
 | `play/film.ts` | Any moment of a visual as a picture, and how fast it goes |

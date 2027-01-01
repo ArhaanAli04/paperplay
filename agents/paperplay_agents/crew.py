@@ -1,10 +1,13 @@
 """The real agents, as far as they're built: the Builders, the Checker and the Artist. The others are still stand-ins.
 
+The Reviewer's first half is real too. It asks no model, so the stand-ins have the same one.
+
 It isn't in the live run yet. The real agents need the papers' texts, and the Finder that brings them comes on Day 34.
 """
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 from paperplay_agents.artist import MOST_TRIES, Approved, Plan, draw
@@ -133,7 +136,7 @@ class Crew(StandIns):
         return not found.mistakes
 
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
-        """Goes on until nothing is wrong with the newest plan. Whoever finds something later sends it back here."""
+        """Goes on until nothing is wrong with the newest plan. The Reviewer sends it back here."""
         approved = []
         for approach in approaches:
             one, tries = await desk.approach(approach), await desk.tries(approach)
@@ -153,11 +156,17 @@ class Crew(StandIns):
             await desk.attempt(None, number, made.text, complaint=made.complaint)
             plans.append(made)
 
+    async def recorded(self, desk: Desk, approaches: list[str]) -> list[dict[str, Any]]:
+        return [
+            {"name": (await desk.approach(one))["name"], "record": (await desk.tries(one))[-1]["record"]}
+            for one in approaches
+        ]
+
 
 def _draws(number: int) -> str:
     if number == 1:
         return "Decides what stands for what, and how it moves."
-    return f"Plans the picture a {NTH[number]} time. The last plan didn't fit."
+    return f"Plans the picture a {NTH[number]} time. The last one had a mistake in it."
 
 
 def _begins(name: str, number: int) -> str:

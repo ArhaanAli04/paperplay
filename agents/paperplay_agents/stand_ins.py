@@ -15,6 +15,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from paperplay_agents import pictures
 from paperplay_agents.checks import Amount, Watch, check
 from paperplay_agents.engine import Decision, Stop
 from paperplay_agents.formats import read_sheet
@@ -25,6 +26,8 @@ from paperplay_agents.task import Task
 
 KNOWN = ROOT / "tests" / "known-concepts" / "route"
 CONCEPT = "Shortest route"
+# The one that is saved and can be opened
+VISUAL = "route"
 LINES = {"dijkstra": "Always checks the nearest place next.", "a-star": "Checks places toward the goal first."}
 # Seconds that each one takes, so that there's time to see it
 PACE = 4.0
@@ -86,18 +89,40 @@ class StandIns:
         return mine["passed"] is True
 
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
+        if any(one["complaint"] for one in await desk.drawings()):
+            raise Stop("The drawing that was ready has a mistake in it, and the stand-in has no other one.")
         await desk.attempt(None, 1, _read("plan.json"))
         town = json.loads(_read(f"{approaches[0]}.record.json"))["example"]
         parts = len(town["places"]) + len(town["roads"])
         await self._says(desk, parts, "places and roads", "Brings a drawing that was ready.")
 
-    async def review(self, desk: Desk, approaches: list[str]) -> str:
-        await self._says(desk, len(approaches), "approaches", "Lets them through for now.")
-        return "route"
+    async def review(self, desk: Desk, approaches: list[str]) -> str | None:
+        """The plain checks are real. A look by an AI comes on Day 29, and until Day 30 every run opens one visual."""
+        *_, last = await desk.drawings()
+        if last["passed"] is None:
+            shown = await self.recorded(desk, approaches)
+            found = await pictures.compared(json.loads(last["content"]), shown)
+            # The word comes first. If the server goes away before the sentence, nothing is lost
+            await desk.judge_drawing(last["number"], "\n".join(found.mistakes))
+            await self._says(desk, found.pictures, "pictures compared", _reviewed(len(found.mistakes)))
+            return None if found.mistakes else VISUAL
+        return VISUAL if last["passed"] else None
+
+    async def recorded(self, desk: Desk, approaches: list[str]) -> list[dict[str, Any]]:
+        """The names, and what the code of each approach recorded. Here it was ready, like the code."""
+        names = [(await desk.approach(one))["name"] for one in approaches]
+        records = [json.loads(_read(f"{one}.record.json")) for one in approaches]
+        return [{"name": name, "record": record} for name, record in zip(names, records, strict=True)]
 
     async def _says(self, desk: Desk, number: int, unit: str, sentence: str) -> None:
         await desk.says(number, unit, sentence)
         await asyncio.sleep(self.pace)
+
+
+def _reviewed(mistakes: int) -> str:
+    if mistakes == 0:
+        return "Every number and every move is right, on the phone and on the laptop."
+    return f"Found {'one mistake' if mistakes == 1 else 'mistakes'} in the drawing. The Artist tries again."
 
 
 def judged(name: str, rule: str) -> str:

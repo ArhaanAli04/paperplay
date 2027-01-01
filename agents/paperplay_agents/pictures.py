@@ -17,6 +17,8 @@ FONTS = [str(ROOT / "player" / "font" / f"Inter-{name}.otf") for name in ("Regul
 PLAYER = (*small(128), str(ROOT / "player" / "server" / "draw.ts"))
 # Draws nothing, and only says what wouldn't fit
 TRIES = (*small(128), str(ROOT / "player" / "server" / "try.ts"))
+# Compares every picture with the record
+REVIEWS = (*small(128), str(ROOT / "player" / "server" / "review.ts"))
 # The free server has a tenth of a processor, and there Node needs some seconds only to start
 LONGEST = 180
 
@@ -27,6 +29,14 @@ class Wanted(NamedTuple):
     step: int
     size: Literal["phone", "laptop"]
     theme: Literal["light", "dark"] = "light"
+
+
+class Compared(NamedTuple):
+    """What the plain checks found, in sentences that name the size, the step and what's wrong."""
+
+    mistakes: list[str]
+    # One for each approach, step and size
+    pictures: int
 
 
 class NoPicture(Exception):
@@ -54,6 +64,15 @@ async def problems(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> li
     """
     said: list[str] = json.loads(await _asked(TRIES, json.dumps({"plan": plan, "approaches": approaches})))
     return said
+
+
+async def compared(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> Compared:
+    """Draws every step on the phone and on the laptop, and compares it with what the code recorded. Asks no model.
+
+    The plan and the records have to be checked before, each by itself and together.
+    """
+    said = json.loads(await _asked(REVIEWS, json.dumps({"plan": plan, "approaches": approaches})))
+    return Compared(said["mistakes"], said["compared"])
 
 
 async def _drawn(question: str) -> list[str]:

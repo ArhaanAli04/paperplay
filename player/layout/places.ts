@@ -55,6 +55,8 @@ interface Open {
 /** Everything that all moments and all approaches have in common, so that nothing jumps and all pictures can be compared. */
 export interface Common {
   size: Size;
+  /** The ids of all boxes that hold other parts at any moment. */
+  holders: Set<string>;
   room: { width: number; height: number };
   /** Parts get smaller when there's little room. Letters never do. */
   scale: number;
@@ -78,7 +80,7 @@ const LAYOUTS: Record<string, (frame: Frame, common: Common) => Placed> = { free
 export function placeAll(layout: string, frame: Frame, common: Common): Placed {
   const lay = LAYOUTS[layout];
   if (!lay) return no(`there is no layout "${layout}"`);
-  if (!common.frames.some(({ nodes }) => nodes.some(({ inside }) => inside !== undefined))) return lay(frame, common);
+  if (common.holders.size === 0) return lay(frame, common);
   const open = sizesOfOpen(common);
   if (typeof open === "string") return no(open);
   const outer = lay(alone(frame), { ...common, open, frames: common.frames.map(alone) });
@@ -335,18 +337,28 @@ function bars(frame: Frame, common: Common, grows: "right" | "up"): Placed {
 
 // ---------------------------------------------------------------- free positions
 
-function free(frame: Frame, common: Common): Placed {
-  const { room, frames } = common;
-  const all = frames.flatMap(({ nodes }) => nodes);
-  if (hasBars(common)) return no('bars need the layout "row" or "column"');
-  // One after the other, since a flock has more places than a function takes at once
-  const range = (axis: 0 | 1) => all.reduce(([low, high], { at }) => [Math.min(low, at?.[axis] ?? 0), Math.max(high, at?.[axis] ?? 0)] as const, [Infinity, -Infinity] as const);
-  const [[x0, x1], [y0, y1]] = [range(0), range(1)];
-  let [widest, highest] = [0, 0];
-  for (const node of all) {
-    const { width, height } = extent(node, common);
-    [widest, highest] = [Math.max(widest, width), Math.max(highest, height)];
+/** What all moments together need. It's the same for each of them, and a flock has many, so it's worked out once. */
+const extents = new WeakMap<Common, Record<"x0" | "x1" | "y0" | "y1" | "widest" | "highest", number>>();
+
+function extentOfAll(common: Common) {
+  const known = extents.get(common);
+  if (known) return known;
+  const all = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, widest: 0, highest: 0 };
+  for (const { nodes } of common.frames) {
+    for (const node of nodes) {
+      const [[x, y], { width, height }] = [node.at ?? [0, 0], extent(node, common)];
+      [all.x0, all.x1, all.y0, all.y1] = [Math.min(all.x0, x), Math.max(all.x1, x), Math.min(all.y0, y), Math.max(all.y1, y)];
+      [all.widest, all.highest] = [Math.max(all.widest, width), Math.max(all.highest, height)];
+    }
   }
+  extents.set(common, all);
+  return all;
+}
+
+function free(frame: Frame, common: Common): Placed {
+  const { room } = common;
+  if (hasBars(common)) return no('bars need the layout "row" or "column"');
+  const { x0, x1, y0, y1, widest, highest } = extentOfAll(common);
   const [wide, high] = [room.width - widest - 2 * EDGE, room.height - highest - 2 * EDGE];
   if (wide <= 0 || high <= 0) return no("the largest part is larger than the picture");
   // One scale for both directions, or a map would be squeezed

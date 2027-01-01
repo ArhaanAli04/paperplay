@@ -42,6 +42,21 @@ def test_a_picture_without_room_says_why() -> None:
         asyncio.run(pictures.pictures(wordy, shown, [Wanted(1, "phone")]))
 
 
+@pytest.mark.parametrize(("concept", "steps"), [("route", 10), ("next-word", 7), ("birds", 41), ("cache", 12)])
+def test_every_picture_is_compared_with_the_record(concept: str, steps: int) -> None:
+    plan, shown = known(concept)
+    found = asyncio.run(pictures.compared(plan, shown))
+    # Each approach at each step, on the phone and on the laptop
+    assert found == ([], 2 * steps * len(shown))
+
+
+def test_what_has_no_room_comes_back_as_mistakes() -> None:
+    plan, shown = known("route")
+    parts = [part | {"label": f"far too long for a picture, {'on any screen ' * 9}"} for part in plan["parts"]]
+    found = asyncio.run(pictures.compared(plan | {"parts": parts}, shown))
+    assert found.mistakes[0].startswith("On a phone: ")
+
+
 def test_a_player_that_breaks_or_hangs_is_no_silence(monkeypatch: pytest.MonkeyPatch) -> None:
     plan, shown = known("route")
     monkeypatch.setattr(pictures, "PLAYER", ("-e", "throw new Error('broken on purpose')"))
