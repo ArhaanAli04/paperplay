@@ -21,7 +21,6 @@ sys.path.insert(0, str(ROOT / "agents"))
 
 from paperplay_agents.providers import Keys  # noqa: E402
 from tests.live import RUNS, ask, questions, save  # noqa: E402
-from tests.postgres import an_empty_database  # noqa: E402
 
 
 def main(command: str, run: str, file: Path, *rest: str) -> None:
@@ -34,6 +33,9 @@ def main(command: str, run: str, file: Path, *rest: str) -> None:
         answered = asyncio.run(ask(folder, open_ones, Path(rest[0]), int(rest[1]), Keys.from_environment()))
         tell("answered", answered)
         return
+    # Only here, because the job with the key has no database
+    from tests.postgres import an_empty_database
+
     with an_empty_database() as url:
         open_ones = asyncio.run(questions(url, folder, list(rest)))
     save(file, json.dumps(open_ones))
