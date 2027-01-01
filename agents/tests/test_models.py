@@ -142,7 +142,9 @@ def test_a_free_answer_is_put_together_counted_and_written_down(tmp_path: Path) 
     world = World([free("Grüße")], tmp_path)
     assert world.ask(str) == ("Grüße", FREE.id, 0, 1)
     assert world.models.requests == 1
-    assert world.lines() == [
+    lines = world.lines()
+    assert lines[0].pop("id")
+    assert lines == [
         {
             "at": "2027-01-01T12:00:00+00:00",
             "run": "a-run",
@@ -190,8 +192,8 @@ def test_haikus_price_is_worked_out_in_rupees(tmp_path: Path, monkeypatch: pytes
     assert world.ask(str).rupees == pytest.approx(0.0025 * 93)
     # Above 100,000 tokens it costs five times as much
     assert world.ask(str).rupees == pytest.approx(0.1025 * 93)
-    assert world.log.rupees_in("2027-01") == pytest.approx(0.105 * 93, abs=0.001)
-    assert world.log.rupees_in("2027-02") == 0
+    assert asyncio.run(world.log.rupees_in("2027-01")) == pytest.approx(0.105 * 93, abs=0.001)
+    assert asyncio.run(world.log.rupees_in("2027-02")) == 0
 
 
 # ------------------------------------------------ an answer that doesn't
@@ -417,7 +419,7 @@ def test_a_run_that_is_stopped_on_the_way_still_writes_down_its_request(
         going.cancel()
         with pytest.raises(asyncio.CancelledError):
             await going
-        assert log.rupees_in("2027-01") > 1
+        assert await log.rupees_in("2027-01") > 1
 
     asyncio.run(stop())
 
@@ -425,7 +427,7 @@ def test_a_run_that_is_stopped_on_the_way_still_writes_down_its_request(
 def test_everything_stops_if_a_free_model_costs_something(tmp_path: Path) -> None:
     world = World([free(cost=0.01)], tmp_path, PAID)
     assert "it cost money" in world.stops().says
-    assert world.log.rupees_in("2027-01") == pytest.approx(0.93)
+    assert asyncio.run(world.log.rupees_in("2027-01")) == pytest.approx(0.93)
     assert len(world.sent) == 1
 
 

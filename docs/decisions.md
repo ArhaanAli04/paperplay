@@ -94,3 +94,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-01 | 20 | What does the Checker hear about a missed mistake? | Only what it changes in the record, never the line of code. Otherwise it writes the program a second time and calls it a test | `_told` in `agents/paperplay_agents/mutants.py` |
 | 2027-01-01 | 20 | What happens to sharper tests that are partly wrong? | The old ones stay, and the new rules that were right join them | `_joined` in `agents/paperplay_agents/checker.py` |
 | 2027-01-01 | 20 | How does a visual say that a setting changes the winner? | `wins` in each setting that can be moved: who is best at each value, and nothing for a tie. One setting at a time | `Movable` in `player/formats/definitions.json` |
+| 2027-01-01 | 21 | How do the tables change? | With numbered SQL files. Each runs once when the server starts, and one that ran is never edited | `agents/paperplay_agents/migrations/` |
+| 2027-01-01 | 21 | What if Neon sleeps? | A question that was cut off is asked again, up to three times. Every row has its id before it's sent, so nothing is doubled | `_again` in `agents/paperplay_agents/database.py` |
+| 2027-01-01 | 21 | What does `/health` say about the database? | Only what the server already knows. It never asks Neon, or that would never sleep | `agents/paperplay_agents/main.py` |
+| 2027-01-01 | 21 | What stays when a run is deleted? | Its AI requests, because the money is spent, and the saved visual | `001_first_tables.sql` |

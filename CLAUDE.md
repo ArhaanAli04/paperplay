@@ -65,6 +65,7 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | TypeScript: lint, types, tests and build in one go | `npm run check` | Day 2 |
 | The same, one at a time | `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` | Day 2 |
 | Python: lint, form, types, tests | in `agents/`: `uv run ruff check ..`, `uv run ruff format --check ..`, `uv run mypy`, `uv run pytest` | Day 2 |
+| The database tests too | the same with `DATABASE_FOR_TESTS=postgresql://…`, an address of any empty Postgres 15 or newer. Without it they are left out, and GitHub runs them | Day 21 |
 | Make the types and Python's copy after a change of the definitions | `node player/formats/make.ts` | Day 7 |
 | See if the checkers in TypeScript and Python agree, after a change to one | in `agents/`: `uv run python ../scripts/compare_checkers.py 20000` | Day 7 |
 | Draw sheets of the layouts to look at, as SVG | `node tests/layouts/sheet.ts <folder>` | Day 8 |

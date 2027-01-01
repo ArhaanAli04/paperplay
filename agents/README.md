@@ -12,7 +12,9 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `providers.py` | One request to OpenRouter or to Claude Haiku. Only `models.py` uses it |
 | `quoted.py` | Marks text from outside as quoted, and cuts long papers to the parts that are needed |
 | `answers.py` | Finds the JSON or the code in what a model wrote |
-| `request_log.py` | Writes down every request, without its text and without keys |
+| `request_log.py` | What is written down about every request, without its text and without keys |
+| `database.py` | The only way to the database: builds the tables, asks again after a pause, and holds the request log |
+| `migrations/` | The tables, as numbered steps. One that has run is never changed |
 | `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |
 | `checker.py` | The Checker agent: writes tests from the paper, runs them on the code, and looks again at who is wrong |
 | `mutants.py` | Puts small mistakes into right code and says which ones the tests don't notice |

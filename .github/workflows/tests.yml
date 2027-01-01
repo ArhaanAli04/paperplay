@@ -44,6 +44,14 @@ jobs:
     defaults:
       run:
         working-directory: agents
+    services:
+      # A database that is thrown away afterwards, with the same version as on Neon
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +73,8 @@ jobs:
       - run: uv run --no-sync ruff format --check ..
       - run: uv run --no-sync mypy
       - run: uv run --no-sync pytest
+        env:
+          DATABASE_FOR_TESTS: postgresql://postgres@127.0.0.1:5432/postgres
       - run: uv run --no-sync python ../scripts/check_days.py
       - run: uv run --no-sync python ../scripts/check_workflows.py
 
