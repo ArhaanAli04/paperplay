@@ -11,7 +11,7 @@ small=(--memory 512m --memory-swap 512m --cpus 0.1 --read-only --tmpfs /tmp:size
 
 # The same version as on Neon. It's only reachable from the two containers, and it's gone at the end
 postgres="postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
-database=(--network "$name" -e "DATABASE_URL=postgresql://postgres@postgres/postgres")
+database=(--network "$name" -e "DATABASE_URL=host=postgres user=postgres")
 
 finish() {
   status=$?

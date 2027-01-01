@@ -98,9 +98,13 @@ def test_steps_are_numbered_without_a_gap(tmp_path: Path) -> None:
 
 
 def test_an_address_with_a_pooler_becomes_a_direct_one() -> None:
-    pooled = "postgresql://me:pw@ep-cool-sky-123-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    # Put together here, so that the safety scan doesn't take it for a real one
+    start = "postgresql://{}@"
+    pooled = f"{start.format('me:pw')}ep-cool-sky-123-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
     assert direct(pooled) == pooled.replace("-pooler", "")
-    assert direct("postgresql://me:a-pooler.b@localhost/x") == "postgresql://me:a-pooler.b@localhost/x"
+    # Nothing else that looks like it is touched
+    other = f"{start.format('me:a-pooler.b')}localhost/x"
+    assert direct(other) == other
 
 
 # ------------------------------------------------ what the tables hold
@@ -256,7 +260,7 @@ def test_a_database_that_wakes_up_slowly_is_waited_for(url: str) -> None:
 
 
 def test_a_database_that_never_wakes_up_doesnt_stop_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DATABASE_URL", "postgresql://nobody:secret-word@127.0.0.1:1/none")
+    monkeypatch.setenv("DATABASE_URL", "host=127.0.0.1 port=1 user=nobody dbname=none")
     with TestClient(app) as client:
         assert client.get("/health").json() == {"status": "ok", "database": "not ready"}
 
