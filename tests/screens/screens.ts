@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { ID, stands } from "./run.ts";
 
+/** Without the service worker, so that the answers can be made-up ones. */
+const alone = (page: Page) => page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
+
 /** Every screen, and how to get to it. Add one here on the day it's built, and its pictures are taken too. */
 export const screens: { name: string; whole?: boolean; open: (page: Page) => Promise<void> }[] = [
   {
@@ -94,6 +97,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       name: `run-${stage.replaceAll("_", "-")}${kind}`,
       open: async (page: Page) => {
         if (kind !== "-still") await page.emulateMedia({ reducedMotion: "no-preference" });
+        await alone(page);
         await stands(page, stage);
         await page.goto(`/run/${ID}`);
         await page.locator("main.working h1").waitFor();
@@ -108,6 +112,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
   {
     name: "home-run",
     open: async (page) => {
+      await alone(page);
       await stands(page, "checking");
       await page.goto("/");
       await page.getByText("Step 4 of 6").waitFor();
@@ -120,8 +125,7 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name,
     open: async (page: Page) => {
       if (writes) await page.emulateMedia({ reducedMotion: "no-preference" });
-      // Without the service worker, so that the answers can be made-up ones
-      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
+      await alone(page);
       if (name !== "first") await page.context().clearCookies();
       await page.goto("/nowhere");
       await page.getByText(name === "first" ? "There’s no such page." : "See how").waitFor();
