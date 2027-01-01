@@ -1,10 +1,4 @@
-They let small mistakes through. A program passed them all, and then small mistakes were put into it, one at a time. With each of these, it does something else than before, and no test notices:
+they let mistakes through. Small mistakes were put into a program that passed them all, one at a time. You don't see the program, only what each mistake changed in its record. No test noticed any of these:
 <<missed>>
 
-This is the program without the mistakes. It may still be wrong, so never take it as the truth:
-
-```js
-<<code>>
-```
-
-Decide for each mistake, by the paper and the description alone, if the changed program is wrong. If it is, sharpen a rule or add one, so that it notices the mistake in most random examples. Work out from the example and from the step before what each fact of a step has to be, as far as the texts settle it: its size, its direction, or when it has to be zero. Check how many steps there are, and everything that the result says. If both programs are right, leave it.
+Either value may be the wrong one, so take neither as the truth. Decide by the paper and the description alone what has to hold for each fact that's named here. Then sharpen a rule or add one, so that a wrong value is noticed in most random examples. Work it out from the example and from the step before, as far as the texts settle it: its exact size, or else its direction, its sign, when it has to be zero, and when it can't be. Examples with only two things near each other make that easy to say, so make such ones often. Check how many steps there are, and everything that the result says. What the texts leave open stays open.

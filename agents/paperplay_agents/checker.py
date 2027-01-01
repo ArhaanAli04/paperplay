@@ -15,7 +15,7 @@ from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
 from paperplay_agents.formats import Named, NotRight, read_sheet
 from paperplay_agents.models import Answered, Question, Stopped
-from paperplay_agents.mutants import Mutant, sharpness
+from paperplay_agents.mutants import Missed, sharpness
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.sandbox import Case
@@ -115,7 +115,7 @@ class Checker:
         self.plant = 0
         if not weak:
             return found
-        self.rewrites.append(Rewrite(TOO_WEAK, _sharpen(weak, code)))
+        self.rewrites.append(Rewrite(TOO_WEAK, _sharpen(weak)))
         self.sheet, self._last, self._left = None, sheet, MOST_SHARPENED
         try:
             return await self._check(code)
@@ -126,7 +126,7 @@ class Checker:
             self.sheet = sheet
             return found
 
-    async def _missed(self, code: str) -> tuple[Mutant, ...]:
+    async def _missed(self, code: str) -> tuple[Missed, ...]:
         sheet, task = await self.prepare(), self.task
         return (await sharpness(sheet, code, Case(task.example, task.settings), self.plant)).missed
 
@@ -336,9 +336,10 @@ def _error(said: str) -> str:
     return f" The error was: {' '.join(said.split())}"
 
 
-def _sharpen(missed: Sequence[Mutant], code: str) -> str:
-    lines = "\n".join(f"  - {one.says()}" for one in missed[:MOST_MISSED])
-    return fill("checker-sharpen.md", missed=lines, code=code.strip())
+def _sharpen(missed: Sequence[Missed]) -> str:
+    # Two mistakes with the same effect are one
+    effects = list(dict.fromkeys(one.says for one in missed))
+    return fill("checker-sharpen.md", missed="\n".join(f"  - {one}" for one in effects[:MOST_MISSED]))
 
 
 def _plain(text: str) -> str:

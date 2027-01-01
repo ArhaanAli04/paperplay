@@ -50,7 +50,24 @@ def test_weak_tests_are_told_what_they_miss() -> None:
     del weak["slow"]
     weak["code"] = "\n".join([PARTS["make"], PARTS["small"]])
     found = sharp(weak)
-    assert {one.line for one in found.missed} == {4, 5}
+    assert {one.mutant.line for one in found.missed} == {4, 5}
+    # Only by their effect
+    assert {one.says for one in found.missed} <= {
+        f'With the example {{"numbers": [5, 20, 30]}} and the settings {{"most": 40}}, step 1 ("add") is different: '
+        f"facts.sum was 40 and is now {now}."
+        for now in (0, -55)
+    }
+
+
+def test_the_effect_can_be_in_the_steps_or_in_the_result() -> None:
+    steps = (
+        "function method(e, s, record) { for (let i = 0; i < 2; i++) record('go', { i }, i); return { done: NUMBER }; }"
+    )
+    sheet = {**small_sheet(), "worked": []}
+    sheet["code"] = "\n".join([PARTS["make"], "function small() {}", "function slowly() { return { other: 1 }; }"])
+    found = sharp(sheet, steps.replace("NUMBER", "2 + 1"))
+    told = {one.says.split("}, ", 1)[1] for one in found.missed}
+    assert told <= {"there are 0 steps instead of 2.", "only the result is different: done was 3 and is now 1."}
 
 
 def test_it_stops_when_the_time_is_over() -> None:

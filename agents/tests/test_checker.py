@@ -257,8 +257,9 @@ def test_mistakes_that_nobody_notices_lead_to_sharper_tests() -> None:
     assert checked(one, LOOP).verdict.state == "passed"
     assert [reason.test for reason in one.rewrites] == ["all tests together"]
     again = said.questions[1].prompt
-    # One missed mistake in a line says enough
-    assert ("Line 4: sum += one; became sum -= one;" in again) != ("Line 4 is left out: sum += one;" in again)
+    assert 'step 1 ("add") is different: facts.sum was 3 and is now' in again
+    # It never sees the program
+    assert "const one of numbers" not in again
     # Only once, and now they notice it
     wrong = LOOP.replace("+=", "-=")
     one.models = Said(judged("code"), judged("code"))
