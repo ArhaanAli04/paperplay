@@ -67,6 +67,11 @@ test("four approaches fit side by side, and nothing lies over anything", async (
     const boxes = (await Promise.all(places)).flatMap((box) => box ?? []);
     expect(boxes).toHaveLength(5);
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
+    // The sentence keeps its distance to them too
+    const line = await page.locator("em").boundingBox();
+    const first = boxes[0];
+    if (!line || !first) throw new Error("Something isn't there.");
+    expect(line.x + line.width + 30 <= first.x || first.y + first.height <= line.y).toBe(true);
     // Each keeps enough room for its code
     for (const place of await page.locator("[data-cell]").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
   }
