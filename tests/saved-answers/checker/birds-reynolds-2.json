@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "1c7df222c30d953b",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1,
+  "quotes": [
+    "In each move, all birds decide at the same time, from where everyone was before the move."
+  ],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test 'simultaneousUpdate' fails with a TypeError ('not a function') when trying to read the record. The program correctly implements simultaneous updates by computing all rule vectors from the previous step's state before updating any bird. The test's failure is due to an internal error in the test harness (likely passing the record callback instead of the collected record data), not a flaw in the program.\",\n      \"wrong\": \"test\",\n      \"quote\": \"In each move, all birds decide at the same time, from where everyone was before the move.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The test 'initialVelocity' incorrectly assumes the example object contains a 'settings' property. The description clearly states that the example and settings are separate arguments: the example has 'size' and 'birds', while settings has 'near', 'tooClose', 'speed', etc. The test tries to read 'settings.speed' from 'example.settings', which is undefined.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The example is { size, birds: [{ id, x, y, angle }] }. The settings are { near, tooClose, speed, topSpeed, noise, moves }.\"\n    }\n  ]\n}"
+}
