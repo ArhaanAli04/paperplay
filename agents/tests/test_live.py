@@ -7,7 +7,10 @@ from pathlib import Path
 import httpx2
 import pytest
 
+from paperplay_agents.builder import read_program
+from paperplay_agents.checks import Amount, check
 from paperplay_agents.database import Database
+from paperplay_agents.formats import read_sheet
 from paperplay_agents.models import HAIKU, Outside
 from paperplay_agents.providers import Keys
 from tests.live import PAID, RUNS, about, ask, play, questions, requests_in, source_of
@@ -135,14 +138,28 @@ def test_what_a_real_model_answered_still_ends_in_the_same_way(run: str) -> None
     async def work(url: str) -> None:
         database = Database(url)
         try:
-            for folder in sorted(KNOWN.iterdir()):
-                how = f"## {about(folder.name)['title']}: "
+            for file in sorted(KNOWN.glob("*/about.json")):
+                concept = file.parent.name
+                how = f"## {about(concept)['title']}: "
                 if how not in summary:
                     continue
-                row, _, _ = await play(database, RUNS / run, folder.name, strict=False)
+                row, _, _ = await play(database, RUNS / run, concept, strict=False)
                 assert f"{how}{row['stage']}, {row['mode']}" in summary
         finally:
             await database.close()
 
     with an_empty_database() as url:
         asyncio.run(work(url))
+
+
+@pytest.mark.parametrize(
+    "file", [pytest.param(file, id=f"{file.parent.name} {file.stem}") for file in sorted(RUNS.glob("*/*-1.json"))]
+)
+def test_the_first_programs_of_a_real_model_pass_a_persons_tests_too(file: Path) -> None:
+    """The Checker's tests came from the same model as the program. So this asks somebody else."""
+    concept, approach = file.stem.removesuffix("-1").split("-", 1)
+    sheet = json.loads((KNOWN / concept / f"{approach}.tests.json").read_text("utf-8"))
+    tests = read_sheet(json.dumps({"version": 1, **sheet, "code": (KNOWN / concept / "tests.js").read_text("utf-8")}))
+    code = read_program(json.loads(file.read_text("utf-8"))["text"]).code
+    found = asyncio.run(check(tests, code, Amount(1_000)))
+    assert (found.state, found.random) == ("passed", 1_000), found.texts()
