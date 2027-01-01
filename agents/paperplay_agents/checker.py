@@ -202,7 +202,7 @@ class ReadTests:
             known = [one for one in asked if one.get("list") in limits] if _are_named(asked) else []
             every = [{"list": name, "most": most} for name, most in limits.items()]
             sheet["slow"] = {**sheet["slow"], "upTo": known or every}
-        sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + code
+        sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + _unhidden(code)
         read = read_sheet(json.dumps(sheet))
         _looked_for(said.get("mistakes"), read)
         problems = [
@@ -286,11 +286,17 @@ def _are_named(value: object) -> TypeGuard[list[Named]]:
     return isinstance(value, list) and all(isinstance(one, dict) for one in value)
 
 
+def _unhidden(code: str) -> str:
+    """Calls the helpers by their long names. "near" is a good name for a setting too, and then it hides the helper."""
+    for name in ("differ", "near", "same"):
+        own = rf"\bfunction\s+{name}\b|\b{name}\s*=\s*(function\b|\([^)]*\)\s*=>)"
+        if not re.search(own, code):
+            code = re.sub(rf"(?<![\w.$]){name}\s*\(", f"help.{name}(", code)
+    return code
+
+
 def _error(said: str) -> str:
-    error = " ".join(said.split())
-    # "near" is also a good name for a setting, and then the helper is hidden
-    hidden = " Does a variable of its own have the name of a helper, such as near?" if "not a function" in error else ""
-    return f" The error was: {error}{hidden}"
+    return f" The error was: {' '.join(said.split())}"
 
 
 def _plain(text: str) -> str:
@@ -300,8 +306,8 @@ def _plain(text: str) -> str:
 
 def _as_blocks(sheet: Named) -> str:
     shown = {name: sheet[name] for name in ("worked", "rules", "slow") if name in sheet}
-    # Without the lines that were put before it
-    code = sheet["code"].split("globalThis.FIXED = ", 1)[-1].partition("\n")[2]
+    # Without the lines that were put before it, and with the names as they were written
+    code = sheet["code"].split("globalThis.FIXED = ", 1)[-1].partition("\n")[2].replace("help.", "")
     return f"```json\n{json.dumps(shown, ensure_ascii=False, indent=1)}\n```\n```js\n{code}\n```"
 
 

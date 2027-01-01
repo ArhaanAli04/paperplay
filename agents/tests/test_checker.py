@@ -144,6 +144,17 @@ def test_tests_that_dont_run_are_mended_before_there_is_any_code() -> None:
     assert "globalThis" not in again
 
 
+def test_a_setting_with_the_name_of_a_helper_hides_nothing() -> None:
+    rule = """function small({ settings: near, result }) {
+      if (!near(result.sum, result.sum) || result.sum > near.most) return differ(near.most, result.sum);
+    }"""
+    one, _ = checker(form(code=f"{MAKE}\n{rule}"))
+    assert checked(one, RIGHT).verdict.state == "passed"
+    # Its own function with that name stays its own
+    own = "function near(a, b) { return a > b; }"
+    assert "help.near" not in ReadTests(TASK)(form(code=f"{MAKE}\n{RULE}\n{own}"))["code"].split("FIXED = ")[1]
+
+
 def test_after_three_times_nobody_can_say_if_the_code_is_right() -> None:
     one, _ = checker(*[form(code=MAKE)] * 3)
     with pytest.raises(CantCheck, match="were wrong 3 times"):

@@ -2,4 +2,6 @@
 globalThis.differ = (expected, got) => ({ expected, got });
 globalThis.near = (a, b) => typeof a === "number" && typeof b === "number" && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 globalThis.same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// The same once more, under names that nobody uses for a variable
+globalThis.help = { differ, near, same };
 globalThis.FIXED = <<fixed>>;
