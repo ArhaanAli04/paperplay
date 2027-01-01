@@ -1,0 +1,8 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "8e7e68f7429d4375",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 2,
+  "quotes": [],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test tries to read `example.settings.k` but the method receives `example` and `settings` as separate parameters. The test assumes a merged structure that contradicts the description.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The example is { words: [{ word, chance }] }. The settings are { k, p }.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"Same root cause: the test accesses `example.settings.k` but settings is a separate parameter, not a property of example.\",\n      \"wrong\": \"test\",\n      \"quote\": \"function method(example, settings, record, random)\"\n    },\n    {\n      \"complaint\": 3,\n      \"why\": \"The test expects `record.example.settings` to exist, but the description defines example and settings as distinct inputs.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The example is { words: [{ word, chance }] }. The settings are { k, p }.\"\n    }\n  ]\n}"
+}
