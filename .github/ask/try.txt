@@ -1,1 +1,1 @@
---project=phone --project=laptop run.spec app.spec login.spec home.spec
+

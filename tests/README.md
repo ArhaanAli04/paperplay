@@ -4,7 +4,7 @@ Tests that belong to more than one folder, the known concepts with their right a
 
 | Folder | Holds |
 | --- | --- |
-| `copy/` | The test copy: `neon.ts` stands in for Neon Auth and Google with a key of its own, and `ask.ts` asks both servers who gets in |
+| `copy/` | The test copy: `neon.ts` stands in for Neon Auth and Google with a key of its own, `ask.ts` asks both servers who gets in, and `run.ts` kills the agent server in the middle of a run. `agents.ts` stands in for the agent server in the tests of the screens, with the answers in `stages.json`. `agents/tests/test_run.py` compares those with the real server's |
 | `draw/` | Every part in every meaning, five concepts made by hand, a large flock, saved pictures to compare with, `sheet.ts`, which draws them to look at, and `film.ts`, which writes every picture of a film for a video |
 | `formats/` | One good step record, drawing plan and visual, and 58 broken ones with the answer that each has to get |
 | `gallery/` | A page that shows every part and plays every concept, and `visual.html`, the app's real screen with any of these concepts. `still.html` shows one picture as the server draws it. `night.html` is the design of the whole app, to tap through. None of it is in the app |

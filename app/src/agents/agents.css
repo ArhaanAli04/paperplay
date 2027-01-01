@@ -147,7 +147,7 @@
 
 /* ---------------------------------------------------------------- the six: one piece of glass that opens into a list */
 
-.island {
+.glass.island {
   position: absolute;
   z-index: 2;
   right: 16px;
@@ -233,7 +233,7 @@
   }
 }
 
-.island.all {
+.glass.island.all {
   background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)), rgb(34 38 42 / 0.78);
 }
 
@@ -344,8 +344,7 @@
   padding-block: 12px 14px;
 }
 
-.glass.dock button:active,
-.dock .glass:active {
+.dock button.glass:active {
   transform: scale(1.03);
 }
 
@@ -456,7 +455,7 @@
     min-width: 220px;
   }
 
-  .island {
+  .glass.island {
     right: 56px;
     bottom: 28px;
     left: auto;
