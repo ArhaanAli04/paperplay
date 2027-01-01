@@ -13,7 +13,7 @@ from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.task import Task
-from tests.saved import KNOWN, TRIAL, Saved, paper_of, task_of
+from tests.saved import AS_MANY, KNOWN, TRIAL, Saved, paper_of, task_of
 
 FEW = Amount(40)
 PAPER = Source("sums", "We add all num-\nbers, one after the other. The sum never grows beyond the limit.")
@@ -194,6 +194,16 @@ def test_a_wrong_test_is_written_again_and_the_reason_is_kept() -> None:
     assert f'- worked 1: So it is. The text says: "{quote}"' in said.questions[2].prompt
 
 
+def test_what_was_wrong_before_is_told_again() -> None:
+    wrong = judged("test", quote="The sum never grows beyond the limit.")
+    one, said = checker(form(6), wrong, form(code=MAKE), form())
+    assert checked(one, RIGHT).verdict.state == "passed"
+    first, second = said.questions[2].prompt, said.questions[3].prompt
+    assert "Earlier versions" not in first
+    assert "- the tests: The code has no function called small.\n\nEarlier versions had these mistakes." in second
+    assert second.count("- worked 1: So it is. The text says:") == 1
+
+
 def test_without_a_sentence_that_stands_in_the_paper_the_test_stays() -> None:
     made_up = judged("test", quote="The first number never counts for the sum.")
     one, _ = checker(form(), made_up, made_up)
@@ -288,6 +298,22 @@ def test_new_tests_that_arent_sharper_are_given_up_too() -> None:
     assert one.sheet["worked"][0]["says"] == "Nothing is 0."
 
 
+def test_right_rules_of_a_new_version_join_the_old_tests() -> None:
+    # Both have a helper of the same name that does something else
+    old = form(worked=WEAK, code=f"{MAKE}\n{RULE}\nconst helper = () => 1;")
+    rule = """function oneStep({ steps }) {
+  const helper = () => 2;
+  if (steps.length !== 1) return differ("one step", helper());
+}"""
+    new = form(worked=WEAK, code=f"{MAKE}\n{rule}", rules=[{"says": "There's one step.", "test": "oneStep"}])
+    one, _ = checker(old, new, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert one.sheet
+    assert [rule["test"] for rule in one.sheet["rules"]] == ["small", "oneStep"]
+    one.models = Said(judged("code"))
+    assert checked(one, LOOP.replace("record(", "record('add', { sum }, 1); record(")).mistakes
+
+
 def test_without_a_try_left_only_the_wrong_rule_goes() -> None:
     # Four rules that say the same, and one that's wrong
     names = ("small", "low", "tiny", "little")
@@ -314,7 +340,7 @@ REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approac
 @pytest.mark.parametrize(("concept", "approach"), REAL)
 def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> None:
     saved = Saved(f"{concept}-{approach}")
-    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), FEW, plant=8)
+    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), AS_MANY, plant=8)
     found = checked(one, (KNOWN / concept / f"{approach}.js").read_text("utf-8"))
     assert found.verdict.state == "passed"
     # Every answer is used, so none is left from an older question
@@ -326,7 +352,9 @@ def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> 
 
 def test_the_real_checker_took_back_a_test_of_its_own() -> None:
     """Its first bird test measured distances across an edge wrongly. It saw that, and quoted the sentence."""
-    one = Checker(Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), FEW, plant=8)
+    one = Checker(
+        Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), AS_MANY, plant=8
+    )
     checked(one, (KNOWN / "birds" / "reynolds.js").read_text("utf-8"))
     reasons = {reason.test: reason for reason in one.rewrites}
     assert reasons["simultaneousUpdate"].quote.startswith("The way between two birds is always the shortest one")

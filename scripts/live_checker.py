@@ -17,11 +17,10 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "agents"))
 
 from paperplay_agents.checker import CantCheck, Checker, ReadJudged, ReadTests  # noqa: E402
-from paperplay_agents.checks import Amount  # noqa: E402
 from paperplay_agents.models import Ceilings, Models, Question, Stopped  # noqa: E402
 from paperplay_agents.providers import Keys  # noqa: E402
 from paperplay_agents.request_log import FileLog  # noqa: E402
-from tests.saved import ANSWERS, KNOWN, TRIAL, NotSaved, Saved, asked, paper_of, task_of  # noqa: E402
+from tests.saved import ANSWERS, AS_MANY, KNOWN, TRIAL, NotSaved, Saved, asked, paper_of, task_of  # noqa: E402
 
 WRITTEN = "Written by an AI model in a live test. Only run its code in the sandbox."
 
@@ -33,7 +32,7 @@ async def questions() -> list[dict[str, Any]]:
         for approach in approaches:
             name = f"{concept}-{approach}"
             checker = Checker(
-                Saved(name, strict=True), task_of(concept, approach), (paper_of(concept, approach),), Amount(200)
+                Saved(name, strict=True), task_of(concept, approach), (paper_of(concept, approach),), AS_MANY
             )
             code = (KNOWN / concept / f"{approach}.js").read_text("utf-8")
             try:

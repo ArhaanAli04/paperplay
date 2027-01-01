@@ -8,9 +8,9 @@ import asyncio
 import json
 
 from paperplay_agents.checker import Checker
-from paperplay_agents.checks import Amount, check
+from paperplay_agents.checks import check
 from paperplay_agents.formats import Named
-from tests.saved import KNOWN, TRIAL, Saved, paper_of, task_of
+from tests.saved import AS_MANY, KNOWN, TRIAL, Saved, paper_of, task_of
 
 PLANTED = json.loads((KNOWN / "planted.json").read_text("utf-8"))
 METHODS = [(concept, approach) for concept, approaches in TRIAL.items() for approach in approaches]
@@ -20,7 +20,7 @@ FEWEST_CAUGHT = 9
 async def caught(concept: str, approach: str) -> dict[str, list[str]]:
     """For each mistake in this method, the tests that noticed it."""
     name = f"{concept}-{approach}"
-    one = Checker(Saved(name), task_of(concept, approach), (paper_of(concept, approach),), Amount(40), plant=8)
+    one = Checker(Saved(name), task_of(concept, approach), (paper_of(concept, approach),), AS_MANY, plant=8)
     code = (KNOWN / concept / f"{approach}.js").read_text("utf-8")
     assert (await one.check(code)).mistakes == ()
     mine = [mistake for mistake in PLANTED if (mistake["concept"], mistake["approach"]) == (concept, approach)]
@@ -31,7 +31,7 @@ async def _noticed(sheet: Named, code: str, mistake: Named) -> list[str]:
     for before, after in mistake["change"]:
         assert code.count(before) == 1, f"{before} has to stand there exactly once"
         code = code.replace(before, after)
-    verdict = await check(sheet, code, Amount(200))
+    verdict = await check(sheet, code, AS_MANY)
     assert verdict.state != "broken"
     return [complaint.test for complaint in verdict.complaints]
 

@@ -21,6 +21,7 @@ Read this first, in full, then `docs/progress.md`. Those two files tell you what
 | Ideas for after the build | `docs/later.md` |
 | How the app looks, and the design of each screen that comes later | `docs/design.md` |
 | What a day set out to do and how it went | `docs/briefs/dayNN.md` |
+| What a release can do, for the owner | `docs/reports/` |
 
 If two of them disagree: `PLAN.md` wins on what the owner decided, `TIMELINE.md` on a day's scope, and `docs/progress.md` on what has happened. `README.md` is for visitors.
 

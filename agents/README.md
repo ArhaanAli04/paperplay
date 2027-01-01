@@ -15,6 +15,8 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `request_log.py` | Writes down every request, without its text and without keys |
 | `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |
 | `checker.py` | The Checker agent: writes tests from the paper, runs them on the code, and looks again at who is wrong |
+| `mutants.py` | Puts small mistakes into right code and says which ones the tests don't notice |
+| `settings.py` | Runs every approach at each value of a setting, and says where the winner changes |
 | `prompts/` | The long instructions for the models, one file for each request |
 | `nodes.py` | Starts the small Node programs for all of them, one at a time and without keys |
 

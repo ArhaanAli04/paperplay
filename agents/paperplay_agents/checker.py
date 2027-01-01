@@ -23,14 +23,16 @@ from paperplay_agents.task import Task
 
 # How often the tests may be written in all. After that the approach can't be checked
 MOST_WRITTEN = 3
-# After the tests were sharpened, they may be mended twice
-MOST_SHARPENED = 3
+# After the tests were sharpened, they may be mended once more
+MOST_SHARPENED = 2
 # Missed mistakes that the Checker gets to read
 MOST_MISSED = 8
 # Mistakes that the tests have to be made for
 FEWEST_MISTAKES = 5
 # Rules that have to be left when wrong ones are taken out
 FEWEST_RULES = 3
+# As many as the form allows
+MOST_RULES = 12
 # Words that a quote needs, so that it says something
 SHORTEST_QUOTE = 4
 NO_QUOTE = (
@@ -97,6 +99,8 @@ class Checker:
     # The tests before, and how many of the reasons their writer has read
     _last: Named | None = None
     _told: int = 0
+    # Did wrong rules have to be taken out, because no try was left?
+    _dropped: bool = False
     # Tests that were looked at again and are right. Nobody has to look at them for the next version
     _holds: set[str] = field(default_factory=set)
 
@@ -121,9 +125,13 @@ class Checker:
         self.sheet, self._last, self._left = None, sheet, MOST_SHARPENED
         try:
             again = await self._check(code)
-            # The new tests have to hold, and to be sharper as well
-            if again.mistakes or (await self._sharpness(code)).share < before.share:
+            if again.mistakes:
                 return again
+            # New tests that hold as a whole and are sharper take over. Otherwise the old ones stay, and the new rules
+            # that were right join them, so that nothing that was noticed before gets lost
+            if not self._dropped and (await self._sharpness(code)).share < before.share:
+                return again
+            sheet = _joined(sheet, self.sheet)
         except CantCheck:
             pass
         except Stopped as reason:
@@ -154,13 +162,14 @@ class Checker:
             self.rewrites += wrong
             # Without a try left, the rules that are right stay, and the others go
             self.sheet = None if self._left else _without(sheet, {one.test for one in wrong})
+            self._dropped = bool(self.sheet)
             self._last = sheet
 
     async def _write(self) -> Named:
         if self._left == 0:
             reasons = " ".join(f"{one.test}: {one.why}" for one in self.rewrites[-3:])
             raise CantCheck(f"The tests for {self.task.name} were wrong {self.written} times. {reasons}")
-        question = writing(self.task, self.papers, self._last, self.rewrites[self._told :])
+        question = writing(self.task, self.papers, self._last, self.rewrites[self._told :], self.rewrites[: self._told])
         self.written += 1
         self._left -= 1
         self._told = len(self.rewrites)
@@ -198,9 +207,13 @@ class Checker:
 
 
 def writing(
-    task: Task, papers: tuple[Source, ...], last: Named | None = None, reasons: Sequence[Rewrite] = ()
+    task: Task,
+    papers: tuple[Source, ...],
+    last: Named | None = None,
+    reasons: Sequence[Rewrite] = (),
+    before: Sequence[Rewrite] = (),
 ) -> Question:
-    """Asks for tests, or for better ones."""
+    """Asks for tests, or for better ones. What was wrong before is told again, or else it comes back."""
     limits = "\n".join(f'- "{one["list"]}" has {one["least"]} to {one["most"]} entries.' for one in task.limits)
     ranges = "\n".join(
         f'- The setting "{one["setting"]}" is {"a whole number" if one["whole"] else "any number"} '
@@ -220,9 +233,17 @@ def writing(
         fixed=json.dumps(task.fixed, ensure_ascii=False),
     )
     if last:
-        told = [f"- {one.test}: {one.why}" + (f' The text says: "{one.quote}"' if one.quote else "") for one in reasons]
-        prompt += "\n\n" + fill("checker-rewrite.md", tests=_as_blocks(last), reasons="\n".join(told))
+        # A list of mistakes that were missed was only meant for the version right after it
+        old = _as_list([one for one in before if one.test != TOO_WEAK])
+        again = f"\n\nEarlier versions had these mistakes. Don't make them again:\n{old}" if old else ""
+        prompt += "\n\n" + fill("checker-rewrite.md", tests=_as_blocks(last), reasons=_as_list(reasons) + again)
     return Question("test", fill("checker-write-system.md"), prompt, papers)
+
+
+def _as_list(reasons: Sequence[Rewrite]) -> str:
+    return "\n".join(
+        f"- {one.test}: {one.why}" + (f' The text says: "{one.quote}"' if one.quote else "") for one in reasons
+    )
 
 
 @dataclass(frozen=True)
@@ -316,6 +337,20 @@ def _without(sheet: Named, wrong: set[str]) -> Named | None:
     if len(sheet["rules"]) - len(rules) < len(wrong) or len(rules) < FEWEST_RULES:
         return None
     return {**sheet, "rules": rules}
+
+
+def _joined(old: Named | None, new: Named | None) -> Named | None:
+    """The old tests and the rules that only the new ones have. Their code stays apart, so no helper gets mixed up."""
+    if not old or not new:
+        return old
+    more = [one for one in new["rules"] if not re.search(rf"\b{one['test']}\b", old["code"])]
+    more = more[: MOST_RULES - len(old["rules"])]
+    given = "\n".join(f"globalThis.{one['test']} = {one['test']};" for one in more)
+    return {
+        **old,
+        "rules": [*old["rules"], *more],
+        "code": f"{old['code']}\n\n// From the version after that\n(() => {{\n{new['code']}\n{given}\n}})();",
+    }
 
 
 def _looked_for(mistakes: object, sheet: Named) -> None:
