@@ -21,6 +21,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Send
 from psycopg import OperationalError
 
+from paperplay_agents.builder import MOST_TRIES
 from paperplay_agents.database import Database
 from paperplay_agents.models import Stopped
 from paperplay_agents.runs import CANCELLED, Desk, Lost, Mode, Runs
@@ -31,6 +32,7 @@ LEASE = 30.0
 MOST_LOST = 3
 # Seconds before the run tries again by itself, if the database doesn't answer
 WAITS = (5.0, 20.0, 60.0)
+THREE_TIMES = "It was wrong three times in a row."
 BROKEN = "Something broke on the server. That's our mistake, and not your concept's."
 TOO_MUCH = "The server went down three times at the same place, so it stopped trying."
 log = logging.getLogger("uvicorn.error")
@@ -38,6 +40,14 @@ log = logging.getLogger("uvicorn.error")
 
 class Stop(Exception):
     """The run can't go on, and why, in a sentence that the app can show."""
+
+    def __init__(self, says: str) -> None:
+        super().__init__(says)
+        self.says = says
+
+
+class Drop(Exception):
+    """One approach can't go on, and why, in a sentence that the app can show. The others do."""
 
     def __init__(self, says: str) -> None:
         super().__init__(says)
@@ -58,8 +68,10 @@ class Agents(Protocol):
     async def find(self, desk: Desk) -> None: ...
     async def decide(self, desk: Desk) -> Decision: ...
     async def ask_you(self, desk: Desk, approaches: list[str]) -> list[str]: ...
-    async def build(self, desk: Desk, approach: str) -> None: ...
-    async def check(self, desk: Desk, approaches: list[str]) -> None: ...
+    async def build(self, desk: Desk, approach: str, number: int) -> None: ...
+
+    # Says if this try is right
+    async def check(self, desk: Desk, approach: str, number: int) -> bool: ...
     async def draw(self, desk: Desk, approaches: list[str]) -> None: ...
     async def review(self, desk: Desk, approaches: list[str]) -> str: ...
 
@@ -72,8 +84,12 @@ class State(TypedDict, total=False):
     """What one step tells the next. Everything larger is in the tables."""
 
     approaches: list[str]
+    # Only for one Builder or one Checker: whose turn it is
     approach: str
-    built: Annotated[list[str], _both]
+    # Which try it is. All that are still open are at the same one, because the Checker waits for the last Builder
+    number: int
+    passed: Annotated[list[str], _both]
+    out: Annotated[list[str], _both]
 
 
 type Graph = CompiledStateGraph[State, Desk, State, State]
@@ -94,29 +110,63 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
         await runtime.context.enter("waiting_for_you")
         kept = await agents.ask_you(runtime.context, state["approaches"])
         await runtime.context.keep(kept)
-        return {"approaches": kept}
+        return {"approaches": kept, "number": 1}
 
-    def each(state: State) -> list[Send]:
-        return [Send("builder", State(approach=approach)) for approach in state["approaches"]]
+    def open_ones(state: State) -> list[str]:
+        return [one for one in state["approaches"] if one not in state["passed"] and one not in state["out"]]
+
+    def each(state: State, who: str) -> list[Send]:
+        return [Send(who, State(approach=one, number=state["number"])) for one in open_ones(state)]
 
     async def builder(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("building")
-        await agents.build(runtime.context, state["approach"])
-        return {"built": [state["approach"]]}
+        await runtime.context.begin(state["approach"], state["number"])
+        try:
+            await agents.build(runtime.context, state["approach"], state["number"])
+        except Drop as why:
+            return await _out(runtime.context, state["approach"], why.says)
+        return {}
+
+    async def built(state: State) -> State:
+        """Waits for the last Builder."""
+        return {}
+
+    def to_check(state: State) -> list[Send] | str:
+        # Maybe every one of them was dropped
+        return each(state, "checker") or "checked"
 
     async def checker(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("checking")
-        await agents.check(runtime.context, state["built"])
-        return {}
+        try:
+            right = await agents.check(runtime.context, state["approach"], state["number"])
+        except Drop as why:
+            return await _out(runtime.context, state["approach"], why.says)
+        return {"passed": [state["approach"]]} if right else {}
+
+    async def checked(state: State, runtime: Runtime[Desk]) -> State:
+        """Waits for the last Checker, and decides who gets another try."""
+        left = open_ones(state)
+        if left and state["number"] < MOST_TRIES:
+            return {"number": state["number"] + 1}
+        for one in left:
+            await runtime.context.drop(one, THREE_TIMES)
+        if not state["passed"]:
+            raise Stop(await _nothing_left(runtime.context, state))
+        if len(state["passed"]) == 1 and len(state["approaches"]) > 1:
+            await runtime.context.explain()
+        return {"out": left}
+
+    def to_go_on(state: State) -> list[Send] | str:
+        return each(state, "builder") or "artist"
 
     async def artist(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("drawing")
-        await agents.draw(runtime.context, state["built"])
+        await agents.draw(runtime.context, state["passed"])
         return {}
 
     async def reviewer(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("reviewing")
-        await runtime.context.finish(await agents.review(runtime.context, state["built"]))
+        await runtime.context.finish(await agents.review(runtime.context, state["passed"]))
         return {}
 
     graph = StateGraph(State, context_schema=Desk)
@@ -124,18 +174,34 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
     graph.add_node("decider", decider)
     graph.add_node("your_check", your_check)
     graph.add_node("builder", builder)
+    graph.add_node("built", built)
     graph.add_node("checker", checker)
+    graph.add_node("checked", checked)
     graph.add_node("artist", artist)
     graph.add_node("reviewer", reviewer)
     graph.add_edge(START, "finder")
     graph.add_edge("finder", "decider")
     graph.add_edge("decider", "your_check")
-    graph.add_conditional_edges("your_check", each, ["builder"])
-    graph.add_edge("builder", "checker")
-    graph.add_edge("checker", "artist")
+    graph.add_conditional_edges("your_check", lambda state: each(state, "builder"), ["builder"])
+    graph.add_edge("builder", "built")
+    graph.add_conditional_edges("built", to_check, ["checker", "checked"])
+    graph.add_edge("checker", "checked")
+    graph.add_conditional_edges("checked", to_go_on, ["builder", "artist"])
     graph.add_edge("artist", "reviewer")
     graph.add_edge("reviewer", END)
     return graph.compile(checkpointer=saver)
+
+
+async def _out(desk: Desk, approach: str, why: str) -> State:
+    await desk.drop(approach, why)
+    return {"out": [approach]}
+
+
+async def _nothing_left(desk: Desk, state: State) -> str:
+    rows = [await desk.approach(one) for one in state["approaches"]]
+    if len(rows) == 1:
+        return f"{rows[0]['name']} can't be shown. {rows[0]['dropped']}"
+    return f"None of them can be shown. {' '.join(f'{row["name"]}: {row["dropped"]}' for row in rows)}"
 
 
 class Engine:
@@ -201,7 +267,10 @@ class Engine:
             if row["lost"] >= MOST_LOST:
                 await self.runs.stop(run, TOO_MUCH)
             else:
-                await self._through(Desk(self.database, run, row["concept"], self.me))
+                try:
+                    await self._through(Desk(self.database, run, row["concept"], self.me))
+                finally:
+                    alive.cancel()
         except Lost:
             log.info("A run went to another server, or it was cancelled")
         except (Stop, Stopped) as why:
@@ -227,7 +296,7 @@ class Engine:
                 saver, graph = await self._graph()
                 config: RunnableConfig = {"configurable": {"thread_id": str(desk.run)}}
                 # Nothing as its input means: go on where it was
-                begin: State | None = None if await saver.aget_tuple(config) else State(built=[])
+                begin: State | None = None if await saver.aget_tuple(config) else State(passed=[], out=[])
                 # Each step is written down before the next one begins
                 await graph.ainvoke(begin, config, context=desk, durability="sync")
                 return
@@ -240,9 +309,13 @@ class Engine:
         while True:
             await asyncio.sleep(self.lease / 3)
             with contextlib.suppress(OperationalError):
-                if not await self.runs.keep(run, self.me, self.lease) and task:
+                if await self.runs.keep(run, self.me, self.lease):
+                    continue
+                row = await self.runs.one(run)
+                # If it's ready, it was this server that finished it, and LangGraph still writes down the last step
+                if task and not (row and row["stage"] == "ready"):
                     task.cancel()
-                    return
+                return
 
     async def _tidy(self, run: UUID) -> None:
         """A finished run never goes on, so what LangGraph wrote down about it can go."""

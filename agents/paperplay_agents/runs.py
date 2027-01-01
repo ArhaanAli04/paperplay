@@ -16,6 +16,7 @@ from uuid import UUID, uuid5
 from psycopg.types.json import Jsonb
 
 from paperplay_agents.database import Connection, Database, Row
+from paperplay_agents.formats import Named
 
 type Stage = Literal[
     "finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready", "stopped"
@@ -52,6 +53,8 @@ class Approach(NamedTuple):
     line: str
     # Which of the run's papers it comes from, counted from 0
     paper: int
+    # What it has to do, as in task.py
+    task: Named | None = None
 
 
 class Runs:
@@ -93,11 +96,13 @@ class Runs:
         )
 
     async def approaches(self, run: UUID) -> list[Row]:
-        """The ones that are still in it, each with its newest code."""
+        """The ones that the owner kept, each with its newest try. Also those that were dropped since then."""
         return await self.database.fetch(
-            "select slug, name, coalesce((select content from attempts where approach_id = approaches.id "
-            "and kind = 'code' order by number desc limit 1), '') as code "
-            "from approaches where run_id = %s and kept is not false order by slug",
+            "select slug, name, dropped, trying, coalesce(number, 0) as number, passed, "
+            "coalesce(content, '') as code, coalesce(tested, 0) as tested "
+            "from approaches left join lateral (select * from attempts "
+            "where approach_id = approaches.id and kind = 'code' order by number desc limit 1) as newest on true "
+            "where approaches.run_id = %s and kept is not false order by slug",
             run,
         )
 
@@ -210,11 +215,19 @@ class Desk:
     async def approaches(self, mode: Mode, approaches: Sequence[Approach]) -> None:
         async def work(connection: Connection) -> None:
             await connection.execute("update runs set mode = %s where id = %s", [mode, self.run])
-            for slug, name, line, paper in approaches:
+            for slug, name, line, paper, task in approaches:
                 await connection.execute(
-                    "insert into approaches (id, run_id, slug, name, line, paper_id) "
-                    "values (%s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
-                    [self._id("approach", slug), self.run, slug, name, line, self._id("paper", paper)],
+                    "insert into approaches (id, run_id, slug, name, line, paper_id, task) "
+                    "values (%s, %s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
+                    [
+                        self._id("approach", slug),
+                        self.run,
+                        slug,
+                        name,
+                        line,
+                        self._id("paper", paper),
+                        Jsonb(task) if task else None,
+                    ],
                 )
 
         await self.write(work)
@@ -227,8 +240,38 @@ class Desk:
             )
         )
 
-    async def attempt(self, slug: str | None, number: int, content: str, complaint: str = "") -> None:
-        """A version of an approach's code, or of the one drawing plan if there's no approach."""
+    async def approach(self, slug: str) -> Row:
+        """Its name, its task, and what the Checker wrote down about it."""
+        return (await self.database.fetch("select * from approaches where id = %s", self._id("approach", slug)))[0]
+
+    async def tries(self, slug: str) -> list[Row]:
+        """Every version of its code so far, the first one first."""
+        return await self.database.fetch(
+            "select * from attempts where approach_id = %s and kind = 'code' order by number",
+            self._id("approach", slug),
+        )
+
+    async def begin(self, slug: str, number: int) -> None:
+        """A Builder begins with a new version."""
+        await self.write(
+            lambda connection: connection.execute(
+                "update approaches set trying = %s where id = %s", [number, self._id("approach", slug)]
+            )
+        )
+
+    async def attempt(
+        self,
+        slug: str | None,
+        number: int,
+        content: str,
+        record: Named | None = None,
+        unclear: Sequence[str] = (),
+        complaint: str = "",
+    ) -> None:
+        """A version of an approach's code, or of the one drawing plan if there's no approach.
+
+        With a complaint, it's wrong already, and the Checker doesn't have to look at it.
+        """
         kind = "code" if slug else "drawing"
         values = [
             self._id(kind, slug or "", number),
@@ -237,14 +280,71 @@ class Desk:
             kind,
             number,
             content,
+            Jsonb(record) if record else None,
+            Jsonb(list(unclear)),
             complaint,
+            False if complaint else None,
         ]
         await self.write(
             lambda connection: connection.execute(
-                "insert into attempts (id, run_id, approach_id, kind, number, content, complaint) "
-                "values (%s, %s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
+                "insert into attempts (id, run_id, approach_id, kind, number, content, record, unclear, "
+                "complaint, passed) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
                 values,
             )
+        )
+
+    async def tested(self, slug: str, number: int, count: int, sentence: str) -> None:
+        """How many examples a version was tested with so far."""
+        await self._tested(slug, number, count, sentence)
+
+    async def judge(self, slug: str, number: int, count: int, complaint: str, sentence: str) -> None:
+        """The Checker's word on a version, after so many examples. Without a complaint, it's right."""
+        await self._tested(slug, number, count, sentence, complaint)
+
+    async def _tested(self, slug: str, number: int, count: int, sentence: str, complaint: str | None = None) -> None:
+        """The app shows the examples of all newest versions together, and the sentence of the first that was wrong."""
+
+        async def work(connection: Connection) -> None:
+            await connection.execute(
+                "update attempts set tested = %s, passed = %s, complaint = %s where id = %s",
+                [count, None if complaint is None else not complaint, complaint or "", self._id("code", slug, number)],
+            )
+            rows = await _rows(
+                connection,
+                "select sum(tested) as tested, (select progress from runs where id = %s) as progress from "
+                "(select distinct on (approach_id) tested from attempts where run_id = %s and kind = 'code' "
+                "order by approach_id, number desc) as newest",
+                self.run,
+                self.run,
+            )
+            before = rows[0]["progress"]
+            says = before["says"] if before.get("stays") else sentence
+            await self._say(
+                connection, int(rows[0]["tested"]), "examples tested", says, bool(complaint or before.get("stays"))
+            )
+
+        await self.write(work)
+
+    async def remember(self, slug: str, memory: Named) -> None:
+        """What the Checker knows about an approach."""
+        await self.write(
+            lambda connection: connection.execute(
+                "update approaches set checker = %s where id = %s", [Jsonb(memory), self._id("approach", slug)]
+            )
+        )
+
+    async def drop(self, slug: str, why: str) -> None:
+        """An approach that can't be shown. The run goes on without it."""
+        await self.write(
+            lambda connection: connection.execute(
+                "update approaches set dropped = %s where id = %s", [why, self._id("approach", slug)]
+            )
+        )
+
+    async def explain(self) -> None:
+        """Only one approach is left, so there's nothing to compare any more."""
+        await self.write(
+            lambda connection: connection.execute("update runs set mode = 'explain' where id = %s", [self.run])
         )
 
     async def finish(self, visual: str) -> None:
@@ -264,10 +364,11 @@ class Desk:
 
         await self.write(work)
 
-    async def _say(self, connection: Connection, number: int, unit: str, sentence: str) -> None:
-        progress = Jsonb({"number": number, "unit": unit, "says": sentence})
+    async def _say(self, connection: Connection, number: int, unit: str, sentence: str, stays: bool = False) -> None:
+        """A sentence that stays can't be replaced by another Checker's in this stage."""
+        progress = {"number": number, "unit": unit, "says": sentence, **({"stays": True} if stays else {})}
         await connection.execute(
-            "update runs set progress = %s, changed_at = now() where id = %s", [progress, self.run]
+            "update runs set progress = %s, changed_at = now() where id = %s", [Jsonb(progress), self.run]
         )
 
     def _id(self, *place: object) -> UUID:

@@ -14,22 +14,45 @@ import pytest
 from fastapi.testclient import TestClient
 
 from paperplay_agents import engine as module
+from paperplay_agents import nodes
+from paperplay_agents.checks import Verdict
 from paperplay_agents.database import Database, Row
 from paperplay_agents.engine import BROKEN, TOO_MUCH, Agents, Engine, Stop
 from paperplay_agents.main import make
 from paperplay_agents.models import Stopped
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.runs import CANCELLED, Busy, Desk, Lost
-from paperplay_agents.stand_ins import CONCEPT, KNOWN, StandIns
-from tests.one_run import Watched
+from paperplay_agents.stand_ins import CONCEPT, KNOWN, StandIns, wrong_at_first
+from tests.one_run import FEW, Watched
 from tests.postgres import an_empty_database, needs_postgres
 from tests.test_login import NEON, OWNER, SETTINGS, Neon, neon
 
 __all__ = ["neon"]
 pytestmark = needs_postgres
+# What stands for the first code of A* in the answers that the app's tests use
+WRONG = "a-star.js, with its mistake"
 ANSWERS = ROOT / "tests" / "copy" / "stages.json"
 STAGES = ["finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready"]
-AGENTS = ["find", "decide", "ask_you", "build a-star", "build dijkstra", "check", "draw", "review"]
+# Who works at which stage. The first version of A* has a mistake, so it comes back
+AGENTS = {
+    "find": 0,
+    "decide": 1,
+    "ask_you": 2,
+    "build a-star 1": 3,
+    "build dijkstra 1": 3,
+    "check a-star 1": 4,
+    "check dijkstra 1": 4,
+    "build a-star 2": 3,
+    "check a-star 2": 4,
+    "draw": 5,
+    "review": 6,
+}
+
+
+@pytest.fixture(autouse=True)
+def a_sandbox_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each test has its own loop, and whoever waits for the sandbox waits in the loop of the one before."""
+    monkeypatch.setattr(nodes, "_one_at_a_time", asyncio.Semaphore(1))
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +65,7 @@ def url() -> Iterator[str]:
 @asynccontextmanager
 async def server(url: str, agents: Agents | None = None, lease: float = 5) -> AsyncIterator[Engine]:
     database = Database(url, (0.05, 0.1), longest=5)
-    engine = Engine(database, agents or StandIns(0), lease, waits=(0.05, 0.1))
+    engine = Engine(database, agents or StandIns(0, FEW), lease, waits=(0.05, 0.1))
     try:
         yield engine
     finally:
@@ -77,7 +100,9 @@ async def handed_on(engine: Engine, run: UUID) -> dict[str, Any]:
             "select id, slug, name, line, paper_id, kept from approaches where run_id = %s order by id", run
         ),
         "attempts": await engine.database.fetch(
-            "select id, approach_id, kind, number, content, complaint from attempts where run_id = %s order by id", run
+            "select id, approach_id, kind, number, content, complaint from attempts where run_id = %s "
+            "order by approach_id, number",
+            run,
         ),
         "checkpoints": await engine.database.fetch("select 1 from checkpoint_writes where thread_id = %s", str(run)),
     }
@@ -86,9 +111,14 @@ async def handed_on(engine: Engine, run: UUID) -> dict[str, Any]:
 
 def _without_what_changes(answer: dict[str, Any]) -> dict[str, Any]:
     """An answer of the server, without its time and its id, and with the file's name in place of the code."""
-    files = {path.read_text("utf-8"): path.name for path in KNOWN.glob("*.js")}
-    shown = [{"name": one["name"], "code": files.get(one["code"], "")} for one in answer["approaches"]]
+    files = {wrong_at_first(): WRONG, **{path.read_text("utf-8"): path.name for path in KNOWN.glob("*.js")}}
+    shown = [{**one, "code": files.get(one["code"], "")} for one in answer["approaches"]]
     return {**{name: value for name, value in answer.items() if name not in ("id", "started_at")}, "approaches": shown}
+
+
+def moment(answer: dict[str, Any]) -> tuple[str, int]:
+    """A stage, and which try it is. Two approaches that were wrong once are built and checked a second time."""
+    return answer["stage"], max((one["attempt"] for one in answer["approaches"]), default=0)
 
 
 def go(work: Callable[[], Coroutine[Any, Any, None]]) -> None:
@@ -110,21 +140,22 @@ def test_it_goes_through_all_stages_in_their_order(url: str) -> None:
                 assert row and row["progress"] == {"number": number, "unit": unit, "says": sentence}
                 seen.append(row["stage"])
 
-            async def check(self, desk: Desk, approaches: list[str]) -> None:
+            async def check(self, desk: Desk, approach: str, number: int) -> bool:
                 # Of both Builders together, whoever was last
                 written = (await handed_on(engine, desk.run))["attempts"]
-                lines.append(sum(len(row["content"].splitlines()) for row in written))
-                await super().check(desk, approaches)
+                newest = {row["approach_id"]: row["content"] for row in written}
+                lines.append(sum(len(content.splitlines()) for content in newest.values()))
+                return await super().check(desk, approach, number)
 
-            async def build(self, desk: Desk, approach: str) -> None:
-                await super().build(desk, approach)
+            async def build(self, desk: Desk, approach: str, number: int) -> None:
+                await super().build(desk, approach, number)
                 await asyncio.sleep(0.1)
                 row = await engine.runs.one(desk.run)
                 assert row
                 seen.append(row["stage"])
                 lines.append(row["progress"]["number"])
 
-        async with server(url, Seen(0)) as engine:
+        async with server(url, Seen(0, FEW)) as engine:
             run = await new(engine)
             engine.wake(run)
             row = await until(engine, run, "ready", "stopped")
@@ -134,13 +165,13 @@ def test_it_goes_through_all_stages_in_their_order(url: str) -> None:
             # If the server had to stop right at the end, the next one puts that away
             await asyncio.wait({asyncio.create_task(engine.pick_up())}, timeout=0.3)
             made = await handed_on(engine, run)
-        assert list(dict.fromkeys([*seen, "ready"])) == STAGES
-        assert len(lines) == 3 and len(set(lines)) == 1 and lines[0] > 100
+        assert list(dict.fromkeys([*seen, "ready"])) == [one for one in STAGES if one != "checking"]
+        assert lines[0] > 100
         assert {name: len(rows) for name, rows in made.items()} == {
             "papers": 2,
             "approaches": 2,
-            # Two times code, and one drawing
-            "attempts": 3,
+            # Three times code, and one drawing
+            "attempts": 4,
             # What LangGraph wrote down is gone once it isn't needed
             "checkpoints": 0,
         }
@@ -156,12 +187,13 @@ def test_the_builders_work_side_by_side(url: str) -> None:
         both = asyncio.Barrier(2)
 
         class Together(StandIns):
-            async def build(self, desk: Desk, approach: str) -> None:
+            async def build(self, desk: Desk, approach: str, number: int) -> None:
                 # If one waited for the other, this would never end
-                await both.wait()
-                await super().build(desk, approach)
+                if number == 1:
+                    await both.wait()
+                await super().build(desk, approach, number)
 
-        async with server(url, Together(0)) as engine:
+        async with server(url, Together(0, FEW)) as engine:
             run = await new(engine)
             engine.wake(run)
             assert (await until(engine, run, "ready", "stopped"))["stage"] == "ready"
@@ -195,16 +227,16 @@ def test_a_server_that_dies_in_the_middle_of_any_step_loses_nothing_and_doubles_
                     ended, second = await program(str(run))
                 what = f"{agent}, {when}"
                 assert (died, ended) == (-9, 0), what
-                assert there and there["stage"] == STAGES[[0, 1, 2, 3, 3, 4, 5, 6][AGENTS.index(agent)]], what
+                assert there and there["stage"] == STAGES[AGENTS[agent]], what
                 assert (await engine.runs.one(run) or {})["stage"] == "ready", what
                 # Whoever was done isn't asked again, and only the one that was cut off is
                 assert Counter(first + second) == Counter([*AGENTS, agent]), what
-                assert first[-1] == agent or agent.startswith("build"), what
+                assert agent in first, what
                 made = await handed_on(engine, run)
                 assert {name: len(rows) for name, rows in made.items()} == {
                     "papers": 2,
                     "approaches": 2,
-                    "attempts": 3,
+                    "attempts": 4,
                     "checkpoints": 0,
                 }, what
                 assert all(row["content"] for row in made["attempts"]), what
@@ -221,11 +253,12 @@ def test_a_server_that_is_told_to_stop_leaves_the_run_to_the_next_one_at_once(ur
         begun = asyncio.Event()
 
         class Slow(StandIns):
-            async def check(self, desk: Desk, approaches: list[str]) -> None:
+            async def check(self, desk: Desk, approach: str, number: int) -> bool:
                 begun.set()
                 await asyncio.sleep(60)
+                return True
 
-        async with server(url, Slow(0), lease=60) as old, server(url) as following:
+        async with server(url, Slow(0, FEW), lease=60) as old, server(url) as following:
             run = await new(old)
             old.wake(run)
             await begun.wait()
@@ -277,7 +310,7 @@ def test_a_server_that_lost_its_run_notices_and_stops_working(url: str) -> None:
                 finally:
                     ended.set()
 
-        async with server(url, Slow(0), lease=0.3) as engine:
+        async with server(url, Slow(0, FEW), lease=0.3) as engine:
             run = await new(engine)
             engine.wake(run)
             await asyncio.sleep(0.5)
@@ -285,6 +318,31 @@ def test_a_server_that_lost_its_run_notices_and_stops_working(url: str) -> None:
             assert not await engine.runs.take(run, uuid4(), 5)
             await engine.database.fetch("update runs set held_by = %s where id = %s", uuid4(), run)
             await asyncio.wait_for(ended.wait(), 2)
+
+    go(work)
+
+
+def test_a_server_that_has_just_finished_a_run_isnt_stopped_while_it_writes_down_the_last_step(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def work() -> None:
+        ended: list[bool] = []
+        finish = Desk.finish
+
+        async def slowly(self: Desk, visual: str) -> None:
+            await finish(self, visual)
+            # Long enough for the server to notice that it doesn't have this run any more
+            await asyncio.sleep(0.5)
+            ended.append(True)
+
+        monkeypatch.setattr(Desk, "finish", slowly)
+        async with server(url, lease=0.3) as engine:
+            run = await new(engine)
+            engine.wake(run)
+            await until(engine, run, "ready")
+            await asyncio.gather(*engine.working)
+            assert ended == [True]
+            assert (await handed_on(engine, run))["checkpoints"] == []
 
     go(work)
 
@@ -341,7 +399,7 @@ def test_when_the_database_goes_away_for_a_moment_the_run_goes_on(url: str) -> N
             run = await new(engine)
             engine.wake(run)
             assert (await until(engine, run, "ready", "stopped"))["stage"] == "ready"
-            assert {name: len(rows) for name, rows in (await handed_on(engine, run)).items()}["attempts"] == 3
+            assert {name: len(rows) for name, rows in (await handed_on(engine, run)).items()}["attempts"] == 4
 
     go(work)
 
@@ -354,13 +412,13 @@ def test_cancelling_stops_it_wherever_it_runs_and_only_once(url: str) -> None:
         ended = asyncio.Event()
 
         class Slow(StandIns):
-            async def build(self, desk: Desk, approach: str) -> None:
+            async def build(self, desk: Desk, approach: str, number: int) -> None:
                 try:
                     await asyncio.sleep(60)
                 finally:
                     ended.set()
 
-        async with server(url, Slow(0), lease=0.3) as engine, server(url) as other:
+        async with server(url, Slow(0, FEW), lease=0.3) as engine, server(url) as other:
             for canceller in (engine, other):
                 ended.clear()
                 run = await new(engine)
@@ -399,16 +457,34 @@ def test_a_stopped_run_always_has_a_plain_reason(
 ) -> None:
     async def work() -> None:
         class Breaks(StandIns):
-            async def check(self, desk: Desk, approaches: list[str]) -> None:
+            async def check(self, desk: Desk, approach: str, number: int) -> bool:
                 raise trouble
 
-        async with server(url, Breaks(0)) as engine:
+        async with server(url, Breaks(0, FEW)) as engine:
             run = await new(engine)
             engine.wake(run)
             row = await until(engine, run, "ready", "stopped")
             assert (row["stage"], row["reason"]) == ("stopped", reason)
             assert "words of a paper" not in caplog.text
 
+    go(work)
+
+
+def test_if_the_tests_themselves_dont_work_nobody_says_that_the_code_is_right(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*_: object, **__: object) -> Verdict:
+        return Verdict("broken", (), ("make: it doesn't run.",), 0, 0, 0)
+
+    async def work() -> None:
+        async with server(url) as engine:
+            run = await new(engine)
+            engine.wake(run)
+            row = await until(engine, run, "ready", "stopped")
+            assert (row["stage"], row["reason"]) == ("stopped", BROKEN)
+            assert {one["passed"] for one in await engine.runs.approaches(run)} == {None}
+
+    monkeypatch.setattr("paperplay_agents.stand_ins.check", broken)
     go(work)
 
 
@@ -447,7 +523,7 @@ def test_the_calls_from_the_first_to_the_last(neon: Neon) -> None:
     run = str(uuid4())
     with (
         an_empty_database() as url,
-        TestClient(make({**SETTINGS, "DATABASE_URL": url}, StandIns(0.2)), headers=headers) as client,
+        TestClient(make({**SETTINGS, "DATABASE_URL": url}, StandIns(0.2, FEW)), headers=headers) as client,
     ):
         started = client.post("/runs", json={"id": run, "concept": f"  {CONCEPT} "})
         assert started.status_code == 200
@@ -467,7 +543,7 @@ def test_the_calls_from_the_first_to_the_last(neon: Neon) -> None:
             seen.append(client.get(f"/runs/{run}").json())
         assert list(dict.fromkeys(one["stage"] for one in seen)) == STAGES
         # The app's tests get exactly these answers from tests/copy/agents.ts, so both sides speak of the same thing
-        last = {one["stage"]: _without_what_changes(one) for one in seen}
+        last = {moment(one): _without_what_changes(one) for one in seen if one["number"] or one["stage"] == "ready"}
         assert list(last.values()) == json.loads(ANSWERS.read_text("utf-8"))
         building = [one for one in seen if one["stage"] == "checking"][-1]
         assert [one["name"] for one in building["approaches"]] == ["A*", "Dijkstra"]

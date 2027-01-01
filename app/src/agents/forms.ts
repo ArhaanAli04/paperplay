@@ -2,7 +2,7 @@
 import type { Box } from "../../../player/layout/shapes.ts";
 import { chance, type Dust, type Formation, GRAINS, INK, smooth } from "../look/dust.ts";
 import { among, code, loose } from "../look/formations.ts";
-import type { Run } from "./server.ts";
+import type { Approach, Run } from "./server.ts";
 
 const inside = ({ x, y, width, height }: Box, by: number): Box => ({ x: x + by, y: y + by, width: width - 2 * by, height: height - 2 * by });
 
@@ -43,21 +43,56 @@ function papers(places: Box[], lit: (which: number, time: number) => number): Fo
   };
 }
 
-/** One dot for each thing that was checked. They light up one after the other. */
-export function dots(many: number, room: Box): Formation {
-  const count = Math.min(GRAINS, Math.max(1, many));
-  const columns = Math.max(1, Math.round(Math.sqrt((count * room.width) / room.height)));
-  const rows = Math.ceil(count / columns);
-  const step = Math.min(room.width / columns, room.height / rows, 84);
-  const [left, top] = [room.x + (room.width - step * columns) / 2, room.y + (room.height - step * rows) / 2];
+/** For how many tests there's room. With few of them, the dots are larger, so they move to smaller places only now and then. */
+function roomFor({ approaches }: Run): number {
+  const [tested, share] = [Math.max(...approaches.map((one) => one.tested)), Math.floor(GRAINS / approaches.length)];
+  return Math.min(share, [24, 60, 130, 260].find((many) => many >= tested) ?? share);
+}
+
+/**
+ * One dot for each example that was tested, as many as fit. They pile up from the bottom, and each one stays where it is
+ * when more come. "before" of them were there already.
+ */
+export function pile(many: number, room: Box, most: number, state: Approach["state"], before = 0): Formation {
+  const columns = Math.max(1, Math.round(Math.sqrt((most * room.width) / room.height)));
+  const rows = Math.max(1, Math.floor(most / columns));
+  const step = Math.min(room.width / columns, room.height / rows, 54);
+  const count = Math.min(columns * rows, many);
+  const [left, bottom] = [room.x + (room.width - step * columns) / 2, room.y + room.height];
   return (i, time) => {
-    const at = { x: left + ((i % columns) + 0.5) * step, y: top + (Math.floor(i / columns) + 0.5) * step };
-    if (i >= count) return { x: left + chance(i) * step * columns, y: top + chance(i + 3) * step * rows, a: 0 };
-    const since = time - 0.9 - (i / count) * 2;
+    const at = { x: left + ((i % columns) + 0.5) * step, y: bottom - (Math.floor(i / columns) + 0.5) * step };
+    if (i >= count) return { x: left + chance(i) * step * columns, y: bottom - step * rows - chance(i + 3) * 20, a: 0 };
+    const since = i < before ? 9 : time - 0.5 - ((i - before) / Math.max(1, count - before)) * 1.6;
     const now = since > 0 && since < 0.3;
-    const size = step * (since > 0 ? 0.42 : 0.16) * (now ? 1.25 : 1);
-    return { ...at, w: size, h: size, ink: now ? INK.active : since > 0 ? INK.result : INK.dim, a: 1, glow: now ? 1 : since > 0 ? 0.35 : 0 };
+    if (state === "failed") return { ...at, w: step * 0.4, h: step * 0.4, ink: INK.active, a: 0.75, glow: 0, ring: true };
+    const size = step * (since > 0 ? 0.44 : 0.16) * (now ? 1.25 : 1);
+    return { ...at, w: size, h: size, ink: now ? INK.active : since > 0 ? INK.result : INK.dim, a: 1, glow: now ? 1 : since > 0 && state === "passed" ? 0.4 : 0 };
   };
+}
+
+/** Nothing that can be seen, for an approach that's out. */
+const gone = (room: Box): Formation => (i) => ({ x: room.x + chance(i) * room.width, y: room.y + room.height, a: 0 });
+
+/** A Builder at work: what it will write is still loose. */
+function stirred(room: Box): Formation {
+  const light = loose(room, () => ({ much: 0.9, x: room.x + room.width / 2, y: room.y + room.height / 2 }));
+  return (i, time) => ({ ...light(i, time), ...(i % 5 === 0 && { ink: INK.active }) });
+}
+
+/** While the code is written and tested, each approach has a place of its own. */
+function each(run: Run, cells: Box[], before: Run | undefined): Formation {
+  return among(
+    run.approaches.map(({ name, code: text, state, tested }, i) => {
+      const cell = cells[i] ?? { x: 0, y: 0, width: 1, height: 1 };
+      if (state === "dropped") return gone(cell);
+      if (run.stage === "checking") {
+        if (tested === 0) return stirred(cell);
+        const old = before?.stage === "checking" ? before.approaches.find((one) => one.name === name) : undefined;
+        return pile(tested, cell, roomFor(run), state, old?.code.length === text.length ? old.tested : 0);
+      }
+      return state === "writing" || !text ? stirred(cell) : code(text, cell, state === "passed");
+    }),
+  );
 }
 
 /** One ring for each part of the drawing. They find their place from the middle outwards. */
@@ -85,8 +120,11 @@ function screenAt(time: number, room: Box): Box & { laptop: number } {
   return { x: room.x + (room.width - width) / 2, y: room.y + (room.height - height) / 2, width, height, laptop };
 }
 
-/** The dust for what happens now. The second one is drawn over it. */
-export function formOf(run: Run | undefined, room: Box): { form: Formation; over?: NonNullable<Dust["over"]> } {
+/** Is this a stage at which each approach has its own place on the screen? */
+export const hasCells = ({ stage, approaches }: Run): boolean => (stage === "building" || stage === "checking") && approaches.length > 0;
+
+/** The dust for what happens now. The second one is drawn over it. "cells" are the places of the approaches, and "before" is the run as it was shown last. */
+export function formOf(run: Run | undefined, room: Box, cells: Box[] = [], before?: Run): { form: Formation; over?: NonNullable<Dust["over"]> } {
   const many = run?.number ?? 0;
   if (run && many > 0 && run.stage === "finding") return { form: papers(laid(many, inside(room, 8)), (which, time) => smooth((time - 0.5 - which * 0.5) / 0.6)) };
   const names = run?.approaches.map(({ name }) => name) ?? [];
@@ -104,13 +142,7 @@ export function formOf(run: Run | undefined, room: Box): { form: Formation; over
       },
     };
   }
-  const written = run?.approaches.filter((approach) => approach.code) ?? [];
-  if (run?.stage === "building" && written.length > 0) {
-    const all = inside(room, 6);
-    const [gap, each] = [34, (all.width - 34 * (written.length - 1)) / written.length];
-    return { form: among(written.map((approach, i) => code(approach.code, { ...all, x: all.x + i * (each + gap), width: each }, false))) };
-  }
-  if (run && many > 0 && run.stage === "checking") return { form: dots(many, inside(room, 20)) };
+  if (run && cells.length > 0 && hasCells(run)) return { form: each(run, cells, before) };
   if (run && many > 0 && run.stage === "drawing") return { form: placing(many, room) };
   if (run?.stage === "reviewing") {
     const seed = placing(32, { x: 0, y: 0, width: 1, height: 1 });

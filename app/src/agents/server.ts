@@ -7,6 +7,19 @@ export type Agent = (typeof AGENTS)[number];
 const STAGES = ["finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready", "stopped"] as const;
 export type Stage = (typeof STAGES)[number];
 
+/** An approach with the newest version of its code. "written" means that nobody has tested it yet. */
+export interface Approach {
+  name: string;
+  code: string;
+  /** Which try is being written or tested, from 1 to 3. */
+  attempt: number;
+  state: "waiting" | "writing" | "written" | "testing" | "passed" | "failed" | "dropped";
+  /** How many examples this code was tested with so far. */
+  tested: number;
+  /** Why it's out of the run. Empty while it's in. */
+  dropped: string;
+}
+
 /** A run as the server shows it. */
 export interface Run {
   id: string;
@@ -19,7 +32,7 @@ export interface Run {
   number: number | null;
   unit: string;
   says: string;
-  approaches: { name: string; code: string }[];
+  approaches: Approach[];
   /** The finished visual, once it's ready. */
   visual: string | null;
 }

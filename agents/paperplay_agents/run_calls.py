@@ -50,9 +50,22 @@ class Short(BaseModel):
     started_at: datetime
 
 
+# "written" means that nobody has tested it yet
+type State = Literal["waiting", "writing", "written", "testing", "passed", "failed", "dropped"]
+
+
 class Shown(BaseModel):
+    """An approach, with the newest version of its code."""
+
     name: str
     code: str
+    # Which try is being written or tested, from 1 to 3
+    attempt: int
+    state: State
+    # How many examples this code was tested with so far
+    tested: int
+    # Why it's out of the run
+    dropped: str
 
 
 class Seen(Short):
@@ -118,9 +131,26 @@ async def _seen(engine: Engine, run: UUID) -> Seen:
         number=progress.get("number"),
         unit=progress.get("unit", ""),
         says=progress.get("says", ""),
-        approaches=[Shown(name=one["name"], code=one["code"]) for one in shown],
+        approaches=[_shown(one, row["stage"]) for one in shown],
         visual=row["visual"] if row["stage"] == "ready" else None,
     )
+
+
+def _shown(one: Row, stage: Stage) -> Shown:
+    kept = {name: one[name] for name in ("name", "code", "tested", "dropped")}
+    return Shown(attempt=max(1, one["trying"]), state=_state(one, stage), **kept)
+
+
+def _state(one: Row, stage: Stage) -> State:
+    if one["dropped"]:
+        return "dropped"
+    if one["trying"] > one["number"]:
+        return "writing"
+    if not one["number"]:
+        return "waiting"
+    if one["passed"] is not None:
+        return "passed" if one["passed"] else "failed"
+    return "testing" if stage == "checking" else "written"
 
 
 def _short(row: Row) -> Row:

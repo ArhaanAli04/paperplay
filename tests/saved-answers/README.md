@@ -3,3 +3,5 @@
 What a model said, or could have said, saved so that tests are free and always give the same result. The ones in `trial/` are made up by hand.
 
 The ones in `checker/` are real answers of the free model from a live test, one file for each request, in their order. They hold AI-written code, so only run them in the sandbox. `asked` says for which wording of the question they were given, and `quotes` are the sentences that the answer copied from the paper. `scripts/live_checker.py` makes them.
+
+The ones in `builder/` are real programs of the free model from Day 5, one for each approach. They hold AI-written code too.

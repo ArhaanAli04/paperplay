@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ID, stands } from "./run.ts";
+import { ID, MOMENTS, stands } from "./run.ts";
 
 /** Without the service worker, so that the answers can be made-up ones. */
 const alone = (page: Page) => page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
@@ -109,6 +109,18 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       },
     })),
   ),
+  ...Object.entries(MOMENTS).map(([name, [stage, changes]]) => ({
+    name: `run-${name}`,
+    open: async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await alone(page);
+      await stands(page, stage, changes);
+      await page.goto(`/run/${ID}`);
+      await page.locator("main.working h1").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(3600);
+    },
+  })),
   {
     name: "home-run",
     open: async (page) => {

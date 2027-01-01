@@ -1,6 +1,6 @@
 /** A run as its owner sees it: start it, follow it, leave it and come back, cancel it. */
 import { expect, test } from "@playwright/test";
-import { ID, stands } from "./run.ts";
+import { ID, MOMENTS, stands } from "./run.ts";
 
 // Otherwise a made-up answer could come from the service worker instead
 test.use({ serviceWorkers: "block" });
@@ -42,6 +42,42 @@ test("it goes on while nobody looks, and the start page says how far it is", asy
   await page.locator(".dock button").click();
   await expect(page).toHaveURL(address);
   await expect(page.getByRole("heading", heading)).toHaveText("Done");
+});
+
+test("each approach has its own place and its try, and a wrong one comes back", async ({ page }) => {
+  const each = page.getByRole("list", { name: "The approaches" }).getByRole("listitem");
+  await stands(page, "checking");
+  await page.goto(`/run/${ID}`);
+  await expect(each).toHaveText(["A*First try failed", "DijkstraRight"]);
+  await expect(page.locator("em")).toHaveText("A* broke a rule: “No other route is shorter.”");
+  await stands(page, ...MOMENTS.second);
+  await expect(each).toHaveText(["A*Second try", "DijkstraRight"], { timeout: 10_000 });
+  await expect(page.getByRole("heading", heading)).toHaveText("Builders");
+});
+
+test("four approaches fit side by side, and nothing lies over anything", async ({ page }) => {
+  for (const [stage, changes] of [MOMENTS.four, MOMENTS.tested]) {
+    await stands(page, stage, changes);
+    await page.goto(`/run/${ID}`);
+    const each = page.getByRole("list", { name: "The approaches" }).getByRole("listitem");
+    await expect(each).toHaveCount(4);
+    const places = [...(await each.all()), page.getByRole("heading", heading)].map((place) => place.boundingBox());
+    const boxes = (await Promise.all(places)).flatMap((box) => box ?? []);
+    expect(boxes).toHaveLength(5);
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
+    // Each keeps enough room for its code
+    for (const place of await page.locator("[data-cell]").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
+  }
+});
+
+test("whoever had to leave is mentioned, and the other one is explained", async ({ page }) => {
+  await stands(page, ...MOMENTS.left);
+  await page.goto(`/run/${ID}`);
+  await expect(page.getByText("A* is out. It was wrong three times in a row.")).toBeVisible();
+  await stands(page, ...MOMENTS.explained);
+  await expect(page.getByRole("heading", heading)).toHaveText("Done", { timeout: 10_000 });
+  await expect(page.locator("strong")).toHaveText("1");
+  await expect(page.locator("em")).toHaveText("A* is out. It was wrong three times in a row.");
 });
 
 test("a run that was begun on another device is found", async ({ page }) => {

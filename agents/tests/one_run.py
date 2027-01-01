@@ -13,19 +13,23 @@ import signal
 import sys
 from uuid import UUID
 
+from paperplay_agents.checks import Amount
 from paperplay_agents.database import Database
 from paperplay_agents.engine import Engine
 from paperplay_agents.stand_ins import StandIns
 
 LEASE = 1.0
+# Enough to find the mistake in the first version of A*
+FEW = Amount(most=12, least=12)
 
 
 class Watched(StandIns):
     """The stand-ins, without their pauses. "dies" is who ends this program, and when."""
 
     def __init__(self, dies: tuple[str, str] | None = None) -> None:
-        super().__init__(pace=0)
+        super().__init__(pace=0, amount=FEW)
         self.dies = dies
+        self.at_work = 0
 
     def __getattribute__(self, name: str) -> object:
         found = super().__getattribute__(name)
@@ -33,19 +37,26 @@ class Watched(StandIns):
             return found
 
         async def watched(*values: object) -> object:
-            # Of the two Builders, only one dies, and only after the other one is done
-            who = f"{name} {values[1]}" if name == "build" else name
+            who = " ".join([name, *map(str, values[1:])]) if name in ("build", "check") else name
             print(who, flush=True)
+            self.at_work += 1
             if self.dies == (who, "begin"):
-                await asyncio.sleep(0.5 if name == "build" else 0)
-                os.kill(os.getpid(), signal.SIGKILL)
+                await self.end()
             handed = await found(*values)
             if self.dies == (who, "end"):
-                await asyncio.sleep(0.5 if name == "build" else 0)
-                os.kill(os.getpid(), signal.SIGKILL)
+                await self.end()
+            self.at_work -= 1
             return handed
 
         return watched
+
+    async def end(self) -> None:
+        """Of two that work side by side, only one dies, and only once it's written down that the other one is done."""
+        while True:
+            await asyncio.sleep(0.3)
+            if self.at_work == 1:
+                await asyncio.sleep(0.3)
+                os.kill(os.getpid(), signal.SIGKILL)
 
 
 async def main(url: str, run: UUID, dies: tuple[str, str] | None) -> None:

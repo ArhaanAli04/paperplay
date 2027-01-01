@@ -256,8 +256,32 @@ def test_after_the_time_is_over_there_are_still_enough_examples() -> None:
     assert (wrong.state, wrong.tried) == ("failed", 1)
 
 
+def test_slow_code_gets_more_time_but_not_forever() -> None:
+    # It's right, but each example takes it a while
+    busy = RIGHT.replace("record(", "for (let i = 0; i < 4e5; i++) Math.sqrt(i); record(", 1)
+    few = verdict(small_sheet(), busy, Amount(most=500, least=400, seconds=0, longest=1, fewest=5))
+    assert few.state == "passed" and 5 <= few.random < 400
+    none = verdict(small_sheet(), busy, Amount(most=500, least=400, seconds=0, longest=0.3, fewest=300))
+    assert none.state == "failed"
+    assert "has to be quick" in none.texts()[0] and "Expected: at least 300 examples" in none.texts()[0]
+    # If the test takes the time, it's the test's fault
+    wait = "function small() { for (let i = 0; i < 4e5; i++) Math.sqrt(i); }"
+    slow = verdict(small_sheet(small=wait), RIGHT, Amount(most=500, least=400, seconds=0, longest=0.3, fewest=300))
+    assert slow.state == "broken" and "The tests take too long" in slow.trouble[0]
+
+
+def test_whoever_watches_hears_of_each_example() -> None:
+    heard: list[int] = []
+
+    async def watch(count: int) -> None:
+        heard.append(count)
+
+    found = asyncio.run(check(small_sheet(), RIGHT, Amount(30, 30), watch=watch))
+    assert heard == list(range(1, found.tried + 1))
+
+
 def test_the_server_has_one_minute_and_github_does_a_thousand() -> None:
-    assert (ON_THE_SERVER.seconds, ON_THE_SERVER.least) == (60, 100)
+    assert (ON_THE_SERVER.seconds, ON_THE_SERVER.longest, ON_THE_SERVER.least) == (60, 300, 100)
     assert (ON_GITHUB.most, ON_GITHUB.seconds) == (1000, float("inf"))
 
 

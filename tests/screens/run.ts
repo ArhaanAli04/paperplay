@@ -1,12 +1,34 @@
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import type { Run, Stage } from "../../app/src/agents/server.ts";
+import type { Approach, Run, Stage } from "../../app/src/agents/server.ts";
 import { OPEN, STAGES } from "../copy/agents.ts";
 
 export const ID = "0c5b6f0e-0d7c-4a8e-9f0a-111111111111";
 const AGENTS = "http://127.0.0.1:4176";
 
+const known = (name: string) => readFileSync(new URL(`../known-concepts/${name}.js`, import.meta.url), "utf8");
+const [aStar, dijkstra, oldest, unused] = ["route/a-star", "route/dijkstra", "cache/first-in", "cache/least-used"].map(known);
+const made = (name: string, code = "", more: Partial<Approach> = {}): Approach => ({ name, code, attempt: 1, state: "passed", tested: 101, dropped: "", ...more });
+const OUT = { state: "dropped", attempt: 3, dropped: "It was wrong three times in a row." } as const;
+
+/** Moments that the saved answers don't have, because the stand-ins are too quick or too few. */
+export const MOMENTS = {
+  second: ["building", { number: 82, says: "A*: second try.", approaches: [made("A*", aStar, { state: "writing", attempt: 2 }), made("Dijkstra", dijkstra)] }],
+  four: ["building", { number: 240, says: "Each writes one approach from its paper.", approaches: [made("First in, first out", oldest, { state: "written" }), made("Least recently used", "", { state: "writing" }), made("Dijkstra", dijkstra, { state: "written" }), made("A*", aStar, { state: "written" })] }],
+  tested: [
+    "checking",
+    {
+      number: 218,
+      says: "A* broke a rule: “No other route is shorter.”",
+      approaches: [made("First in, first out", oldest, { attempt: 2 }), made("Least recently used", unused, { state: "dropped", attempt: 3, dropped: OUT.dropped }), made("Dijkstra", dijkstra, { state: "testing", tested: 64 }), made("A*", aStar, { state: "failed", tested: 53, attempt: 2 })],
+    },
+  ],
+  left: ["drawing", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
+  explained: ["ready", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
+} as const satisfies Record<string, [Stage, Partial<Run>]>;
+
 /** From now on, the agent server says the same for every question: a run at this stage, or nothing at all. */
-export async function stands(page: Page, stage: Stage | "away", changes: Partial<Run> = {}): Promise<void> {
+export async function stands(page: Page, stage: Stage | "away", changes: Omit<Partial<Run>, "approaches"> & { approaches?: readonly Approach[] } = {}): Promise<void> {
   await page.unroute(`${AGENTS}/**`);
   const answer = STAGES.find((one) => one.stage === (stage === "stopped" ? "building" : stage));
   const run = { id: ID, ...answer, ...(stage === "stopped" && { stage, agent: null, number: null, reason: "You cancelled it." }), ...changes };
