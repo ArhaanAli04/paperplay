@@ -14,6 +14,9 @@ import httpx2
 
 from paperplay_agents.request_log import clean
 
+# How much a model thinks before it answers. What it thinks counts as a part of the answer
+Effort = Literal["high", "medium"]
+
 # "wrong form" is said by whoever reads the answer, and all the others here
 Result = Literal["ok", "wrong form", "empty", "cut", "refused", "error", "missing", "busy"]
 
@@ -74,13 +77,18 @@ class Keys:
 
 
 async def send(
-    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None = None
+    model: Model,
+    system: str,
+    prompt: str,
+    keys: Keys,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    effort: Effort = "high",
 ) -> Back:
     """One request. Trouble on the way is an answer too, and never an error that somebody has to catch."""
     ask = _haiku if model.paid else _openrouter
     try:
         async with asyncio.timeout(LONGEST):
-            back = await ask(model, system, prompt, keys, transport)
+            back = await ask(model, system, prompt, keys, transport, effort)
     except TimeoutError:
         back = Back("error", trouble=f"There was no answer after {LONGEST} seconds.", dollars=None)
     except (httpx2.HTTPError, httpx2.StreamError, ValueError) as error:
@@ -112,13 +120,13 @@ def _failed(status: int, trouble: str, wait: str | None) -> Back:
 
 
 async def _openrouter(
-    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None
+    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None, effort: Effort
 ) -> Back:
     question = {
         "model": model.id,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "max_tokens": MOST_OUT,
-        "reasoning": {"effort": "high"},
+        "reasoning": {"effort": effort},
         "stream": True,
         "usage": {"include": True},
     }
@@ -173,7 +181,7 @@ async def _events(answer: httpx2.Response) -> AsyncIterator[dict[str, Any]]:
 
 
 async def _haiku(
-    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None
+    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None, effort: Effort
 ) -> Back:
     # Anthropic's package needs 55 MB of the server's 512, so it's only loaded when Haiku is really asked
     import anthropic
@@ -187,7 +195,7 @@ async def _haiku(
             async with client.messages.stream(
                 model=model.id,
                 max_tokens=MOST_OUT,
-                output_config={"effort": "high"},
+                output_config={"effort": effort},
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
             ) as stream:

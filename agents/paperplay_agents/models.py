@@ -14,7 +14,7 @@ import httpx2
 
 from paperplay_agents import tracking
 from paperplay_agents.formats import NotRight
-from paperplay_agents.providers import MOST_OUT, Back, Keys, Model, free_requests_today, send
+from paperplay_agents.providers import MOST_OUT, Back, Effort, Keys, Model, free_requests_today, send
 from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
 from paperplay_agents.request_log import Entry, Log, written
 
@@ -23,7 +23,9 @@ HAIKU = Model("claude-haiku-5-5", price=(0.1, 0.5), long_price=(0.5, 2.5), long_
 
 Job = Literal["find", "decide", "read", "write", "test", "draw"]
 # Which model does which job. To change one, change its line. Reading, writing and drawing were compared in trial/, and
-# the owner chose the free model first. The other three start with it too, and are looked at when they're built
+# the owner chose the free model first. The other three start with it too, and are looked at when they're built.
+# Haiku on Day 25: writing was right at once for 5 of 5 methods, and testing agreed. Testing is what costs, about five
+# times as much as writing, because it thinks for 20,000 to 32,000 tokens
 JOBS: dict[Job, Model] = {
     "find": FREE,
     "decide": FREE,
@@ -104,6 +106,8 @@ class Models:
     outside: Outside = field(default_factory=Outside)
     # A run that goes on after a restart says how many requests it had already
     requests: int = 0
+    # A live test may try one model in all jobs, and then no other one takes over
+    only: Model | None = None
     _held: float = 0
     _next: float = 0
     _today: tuple[str, int] = ("", 0)
@@ -111,10 +115,10 @@ class Models:
 
     async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
         """Asks until "read" accepts the answer. It gives back the value, or raises NotRight with what's wrong."""
-        first = JOBS[question.job]
+        first = self.only or JOBS[question.job]
         bill = _Bill()
         reasons: list[Stopped] = []
-        for model in [first] if first == BACKUP else [first, BACKUP]:
+        for model in [first] if first in (BACKUP, self.only) else [first, BACKUP]:
             if reasons and not self._may_pay():
                 break
             try:
@@ -130,8 +134,9 @@ class Models:
     async def _with[T](self, model: Model, question: Question, read: Callable[[str], T], bill: "_Bill") -> T:
         """One model gets two tries, and the second one with what was wrong."""
         again = trouble = ""
+        effort: Effort = "high"
         for _ in range(2):
-            back, value = await self._send(model, question, again, read, bill)
+            back, value = await self._send(model, question, again, read, bill, effort)
             if back.result == "ok" and value:
                 return value[0]
             if back.result in {"busy", "error", "missing"}:
@@ -143,12 +148,21 @@ class Models:
             }.get(back.result, back.trouble)
             if back.result == "refused":
                 break
+            if back.result == "cut":
+                # It's nearly always the thinking that got too long, and the same once more would break off again
+                effort = "medium"
             shown = f"Your last answer was this:\n\n{back.text[:MOST_SHOWN]}"
             again = f"\n\n{shown}\n\nIt can't be used. {trouble}\n\nWrite the whole answer again."
         raise Stopped("broken", f"{_name(model)} gave no answer that can be used. {trouble}")
 
     async def _send[T](
-        self, model: Model, question: Question, again: str, read: Callable[[str], T], bill: "_Bill"
+        self,
+        model: Model,
+        question: Question,
+        again: str,
+        read: Callable[[str], T],
+        bill: "_Bill",
+        effort: Effort,
     ) -> tuple[Back, tuple[T] | None]:
         """One question, read at once. If the model is only busy, it's sent once more."""
         system, prompt = _put_together(question, again)
@@ -160,7 +174,7 @@ class Models:
             # This stands if somebody stops the run while the request is on its way
             back = Back("error", trouble="It was stopped on the way.", dollars=None)
             try:
-                back = await send(model, system, prompt, self.keys, self.outside.transport)
+                back = await send(model, system, prompt, self.keys, self.outside.transport, effort)
                 if back.result == "ok":
                     value = (read(back.text),)
             except NotRight as wrong:

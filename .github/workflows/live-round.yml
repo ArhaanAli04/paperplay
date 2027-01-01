@@ -20,9 +20,15 @@ on:
       requests:
         type: string
         required: true
+      model:
+        description: Which key the job that asks gets. Haiku only works for a run that agents/tests/live.py allows
+        type: string
+        default: free
     secrets:
       OPENROUTER_API_KEY:
-        required: true
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
     outputs:
       answered:
         description: How many new answers there are. Without any, another turn makes no sense
@@ -122,7 +128,8 @@ jobs:
       - name: Ask the model
         id: ask
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_API_KEY: ${{ inputs.model == 'free' && secrets.OPENROUTER_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ inputs.model == 'haiku' && secrets.ANTHROPIC_API_KEY || '' }}
           RUN: ${{ inputs.run }}
           REQUESTS: ${{ inputs.requests }}
         run: uv run --locked --no-sync python ../scripts/live_run.py ask "$RUN" ../out/questions.json ../papers-text "$REQUESTS"

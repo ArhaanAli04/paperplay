@@ -240,6 +240,17 @@ def test_a_cut_or_empty_answer_counts_as_broken(tmp_path: Path, bad: Answer, res
     assert tells in world.bodies()[1]["messages"][1]["content"]
 
 
+def test_after_a_cut_answer_the_model_thinks_less(tmp_path: Path) -> None:
+    """The same question once more, in the same way, would break off at the same place."""
+    world = World([free("half an", "length"), free("7"), free("seven"), free("7")], tmp_path)
+    world.ask(number)
+    world.ask(number)
+    assert [body["reasoning"]["effort"] for body in world.bodies()] == ["high", "medium", "high", "high"]
+    paid = World([free("seven"), free("eight"), haiku("half an", "max_tokens"), haiku("7")], tmp_path / "paid", PAID)
+    assert paid.ask(number).value == 7
+    assert [body["output_config"]["effort"] for body in paid.bodies()[2:]] == ["high", "medium"]
+
+
 def test_a_refusal_isnt_asked_again(tmp_path: Path) -> None:
     world = World([free("no no", "content_filter"), haiku("no no", "refusal")], tmp_path, PAID)
     stopped = world.stops()

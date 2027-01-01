@@ -1,10 +1,11 @@
 name: live-run
 
-# The real Builders and the real Checker work on known concepts, with a free AI model. What to do is in
+# The real Builders and the real Checker work on known concepts, with a real AI model. What to do is in
 # .github/ask/run.json: change it on the day's branch and push. .claude/commands/live-test.md has the steps.
 #
-# It only has the key for the free models, so it can't cost anything. Eight turns are enough for most runs. The same name
-# again goes on where a run stopped.
+# With "model": "free", it only has the key for the free models, so it can't cost anything. With "haiku", it costs money:
+# that only works for a run that stands in PAID in agents/tests/live.py with its limit, after the owner said yes to it.
+# Eight turns are enough for most runs. The same name again goes on where a run stopped.
 
 on:
   push:
@@ -27,14 +28,15 @@ jobs:
       run: ${{ steps.read.outputs.run }}
       concepts: ${{ steps.read.outputs.concepts }}
       requests: ${{ steps.read.outputs.requests }}
+      model: ${{ steps.read.outputs.model }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: read
         run: |
-          jq -e '(.run | test("^day[0-9]+-[a-z0-9-]+$")) and (.concepts | all(test("^[a-z-]+$"))) and .requests <= 40' .github/ask/run.json
-          jq -r '"run=\(.run)", "concepts=\(.concepts | join(" "))", "requests=\(.requests)"' .github/ask/run.json >> "$GITHUB_OUTPUT"
+          jq -e '(.run | test("^day[0-9]+-[a-z0-9-]+$")) and (.concepts | all(test("^[a-z-]+$"))) and .requests <= 40 and (.model == "free" or .model == "haiku")' .github/ask/run.json
+          jq -r '"run=\(.run)", "concepts=\(.concepts | join(" "))", "requests=\(.requests)", "model=\(.model)"' .github/ask/run.json >> "$GITHUB_OUTPUT"
 
   round-1:
     needs: [order]
@@ -46,8 +48,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-2:
     needs: [order, round-1]
@@ -59,8 +63,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-3:
     needs: [order, round-2]
@@ -72,8 +78,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-4:
     needs: [order, round-3]
@@ -85,8 +93,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-5:
     needs: [order, round-4]
@@ -98,8 +108,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-6:
     needs: [order, round-5]
@@ -111,8 +123,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-7:
     needs: [order, round-6]
@@ -124,8 +138,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   round-8:
     needs: [order, round-7]
@@ -137,8 +153,10 @@ jobs:
       run: ${{ needs.order.outputs.run }}
       concepts: ${{ needs.order.outputs.concepts }}
       requests: ${{ needs.order.outputs.requests }}
+      model: ${{ needs.order.outputs.model }}
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   save:
     needs: [order, round-1, round-2, round-3, round-4, round-5, round-6, round-7, round-8]
