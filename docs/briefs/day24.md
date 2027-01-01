@@ -73,4 +73,5 @@ Pictures of every screen: `docs/pictures/day24/`. The new ones are `run-building
 - **Killed in the middle of every step,** now 22 times, because the loop has more steps: nothing is lost or there twice, and nobody is asked the same again.
 - **Four approaches at once with Render's limits** need at most 208 of 512 MB. With about 60 examples each, that takes a minute and a half, without the models' own time.
 - **What came up in testing, and is fixed:** time that an approach spends waiting for the sandbox counted as time of its tests. Of two Checkers, whoever was done last hid what the other one had found. And since Day 23, a server that had just finished a run could take it for lost and stop itself while it wrote down the last step.
+- **The job `container`** now takes about 11 minutes, most of them for the real times of the small server. Its limit is 20.
 - **Not checked yet:** the Builders with a real model, which is Day 25. And the live app, which needs the accounts of Day 21.
