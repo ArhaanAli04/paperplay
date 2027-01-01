@@ -65,7 +65,8 @@ The browsers on GitHub don't show everything: Safari's own blur is missing there
 | A card that opens into a page, and a page that becomes its card again | `app/src/look/fly.ts` |
 | The dust, and how it becomes a picture | `app/src/look/dust.ts`, `app/src/look/formations.ts`, and `app/src/visual/carry.ts` for the way into the code and back |
 | The colours of a picture, and its light | `player/draw/theme.ts`, `player/draw/light.ts` |
-| Start with its cards, and messages | `app/src/public/ListPage.tsx`, `app/src/home/play.ts`, `app/src/pages.css` |
+| Start with its cards, and messages | `app/src/mine/ListPage.tsx`, `app/src/home/play.ts`, `app/src/pages.css` |
+| The login and a first start | `app/src/login/Opening.tsx`, with the dust behind the name |
 | The visual, with its controls | `app/src/visual/` |
 | The sheet | `app/src/visual/Papers.tsx` |
 
@@ -80,7 +81,6 @@ Where they differ, the rules on this page win: letters, numbers, buttons, cards,
 
 | Day | Screen | Take from Night | In the new look |
 | --- | --- | --- | --- |
-| 22 | Login, and the first start with nothing saved | `login`, `first` in `night/start.ts` | The name of the app and the one sentence in the middle, and one white capsule, “Continue with Google”, near the thumb. The dust stays behind them |
 | 23 | Working: one agent at a time fills the screen | `working` in `night/work.ts`, forms in `night/formations.ts`; `finder` to `reviewer` | `next-finder`, `next-checker`, `next-agents`: a cross on glass closes it. The six agents are one capsule of glass at the bottom that opens into a list, with a tick for each one that is done |
 | 24 | The Builders and the Checker, one column of code for each approach | `writing` and `testing` in `night/formations.ts`; `builders`, `checker` | As on Day 23 |
 | 30 | Home with your own saved visuals | | In the app already: cards. A long press or a right click opens a small sheet with Delete, which asks once |

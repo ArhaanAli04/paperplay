@@ -77,7 +77,8 @@ The files in `.claude/commands/` hold the exact steps. If they aren't offered as
 | Save the server's pictures again after a change that is meant, then look at them | in `agents/`: `uv run python -m tests.server_pictures` | Day 13 |
 | Check the workflow files against our rules | in `agents/`: `uv run python ../scripts/check_workflows.py` | Day 2 |
 | Screen tests, phone and laptop | `npm run screens`, after a build. A cloud session can't download the browsers, so there they run on GitHub | Day 2 |
-| Run the built app as Cloudflare sends it, with the service beside it | `npm run service`, after a build. Then http://127.0.0.1:4173 | Day 14 |
+| Run the built app as Cloudflare sends it, with the service beside it | `npm run sign-in` and `npm run service`, after a build. Then http://127.0.0.1:4173. The sign-in is a stand-in, and lets you pick who you are | Day 14 |
+| The whole test copy: the app, the container, Postgres and the sign-in. It asks both servers who gets in | `bash scripts/test-copy.sh`, after the builds of the app and the container | Day 22 |
 | Test the app where it's online | `ADDRESS=<address> npx playwright test app.spec home.spec --project=phone --project=laptop` | Day 14 |
 | Make the icons again, after a change of `app/public/icon.svg` | in `agents/`: `uv run python ../scripts/icons.py` | Day 14 |
 | Look at the app | `npm run dev`, or in `agents/`: `uv run uvicorn paperplay_agents.main:app` | Day 2 |
@@ -155,7 +156,7 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 - Every screen has to look really modern and classy, on phone and laptop, with very little text. A screen that only works isn't finished. `docs/design.md` says how, with a list that every screen has to pass.
 - A screen isn't in the app before it works. If it's designed already, its day in `TIMELINE.md` has a line “Design”.
 - Almost no text on a visual: the approach's name, one plain sentence for a step, one number.
-- A page is private unless `app/src/pages.ts` names it as public, and a call to `/api/` is refused unless `worker/src/index.ts` names it. `app/src/public/` and `app/src/mine/` never import from each other.
+- Every page is behind the login. `worker/src/index.ts` refuses every call to `/api/` but the login's own, and `agents/paperplay_agents/main.py` every call but `/health`. A new call gets no check of its own, because both check first.
 - Build only what the day lists. New ideas go into `docs/later.md`.
 
 ## Words used here
@@ -168,7 +169,7 @@ A commit made by a workflow has no finished tests. On a pull request GitHub show
 | Drawing plan | Which ready-made part stands for which fact, and what each kind of step looks like |
 | Player | The code that turns a record and a plan into a moving picture |
 | Sandbox | The locked box where AI-written code runs |
-| Test copy | From Day 22, a full copy of the app on GitHub that tests can sign in to |
+| Test copy | A full copy of the app that tests can sign in to. It lives on GitHub for as long as a test runs |
 | Main agent, subagent | The session that runs a day, and its helpers |
 | The owner, or "you" in the plan | The one person PaperPlay is for |
 

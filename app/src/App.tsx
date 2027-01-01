@@ -1,21 +1,28 @@
+import { useState } from "react";
 import { usePath } from "./Link.tsx";
+import { Login } from "./login/Login.tsx";
+import { useSession } from "./login/useSession.ts";
 import { Lights } from "./look/Lights.tsx";
-import { SignInFirst } from "./mine/SignInFirst.tsx";
+import { First, hasStarted } from "./mine/First.tsx";
+import { ListPage } from "./mine/ListPage.tsx";
+import { Nowhere, WatchPage } from "./mine/WatchPage.tsx";
 import { pageAt } from "./pages.ts";
-import { ListPage } from "./public/ListPage.tsx";
-import { WatchPage } from "./public/WatchPage.tsx";
 
 export function App() {
+  const session = useSession();
   return (
     <>
       <Lights />
-      <Page />
+      {session.state === "in" ? <Mine email={session.email} /> : <Login session={session} />}
     </>
   );
 }
 
-function Page() {
+/** Everything behind the login. */
+function Mine({ email }: { email: string }) {
   const page = pageAt(usePath());
-  if (page.for === "owner") return <SignInFirst />;
-  return page.name === "list" ? <ListPage /> : <WatchPage key={page.id} id={page.id} />;
+  const [started, setStarted] = useState(hasStarted);
+  if (page.name === "nowhere") return <Nowhere />;
+  if (page.name === "watch") return <WatchPage key={page.id} id={page.id} />;
+  return started ? <ListPage email={email} /> : <First done={() => setStarted(true)} />;
 }

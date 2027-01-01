@@ -1,0 +1,84 @@
+/* The login, and the first start: the name and one sentence in the middle, one white capsule near the thumb, and the dust behind. */
+
+.opening {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: calc(24px + var(--top)) var(--edge) calc(24px + var(--bottom));
+  overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 42%, rgb(154 161 166 / 0.1), transparent 76%);
+  text-align: center;
+}
+
+.opening canvas {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.opening div {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  /* The middle of the screen, and not of what the button leaves */
+  padding-top: 76px;
+}
+
+.opening h1 {
+  font-size: clamp(56px, 17.4vw, 76px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.opening output {
+  color: var(--soft);
+  font-size: 20px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.opening footer {
+  display: grid;
+  align-items: end;
+  width: 100%;
+  max-width: 400px;
+  min-height: 52px;
+}
+
+.opening .solid {
+  width: 100%;
+  transition: opacity 0.25s, transform 0.55s var(--give);
+}
+
+.opening .solid:disabled {
+  opacity: 0.55;
+}
+
+@media (min-width: 1000px) {
+  .opening {
+    padding-bottom: 72px;
+  }
+
+  .opening div {
+    gap: 20px;
+  }
+
+  .opening h1 {
+    font-size: 144px;
+    letter-spacing: -0.05em;
+  }
+
+  .opening output {
+    font-size: 26px;
+  }
+
+  .opening footer {
+    max-width: 300px;
+  }
+}

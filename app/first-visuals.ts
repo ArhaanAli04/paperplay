@@ -1,17 +1,14 @@
 /**
- * The three concepts of the trial as finished visuals, for the public test page. The build writes them as files.
+ * The three concepts of the trial as finished visuals. The build writes them as files, and the service beside the app gives
+ * them only to whoever is signed in.
  * From Day 30 on, visuals come from the app's own store, and this goes away.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { drawPanel } from "../player/draw/draw.ts";
-import { write } from "../player/draw/element.ts";
 import { type Checked, readPlan, readRecord, readVisual } from "../player/formats/check.ts";
 import type { Paper, Visual } from "../player/formats/types.ts";
-import { arrange } from "../player/layout/arrange.ts";
-import { cutOf } from "../player/layout/cut.ts";
-import type { Listed } from "./src/public/saved.ts";
+import type { Listed } from "./src/mine/saved.ts";
 
 const LINES: Record<string, Record<string, string>> = {
   route: { dijkstra: "Always checks the nearest place next.", "a-star": "Checks places toward the goal first." },
@@ -54,47 +51,24 @@ export function firstVisuals(): Visual[] {
   });
 }
 
-/** The last step of the last approach, for the start page when a visual can't be loaded. */
-function still({ id, plan, approaches }: Visual): string {
-  const arranged = arrange(plan, approaches.slice(-1), "phone");
-  if (!arranged.ok) throw new Error(`${id}: ${arranged.problems.join(" ")}`);
-  const drawn = drawPanel(arranged.at(arranged.steps), 0, cutOf(arranged), "dark");
-  return write({ ...drawn, attrs: { xmlns: "http://www.w3.org/2000/svg", ...drawn.attrs } });
-}
-
-/** Every file of the public page, by its address. */
+/** Every file, by its address. */
 export function files(): Map<string, string> {
   const made = new Map<string, string>();
   const list: Listed[] = [];
   for (const visual of firstVisuals()) {
     const { id, concept, approaches } = visual;
-    made.set(`public/visuals/${id}.json`, JSON.stringify(visual));
-    made.set(`public/visuals/${id}.svg`, still(visual));
+    made.set(`visuals/${id}.json`, JSON.stringify(visual));
     list.push({ id, concept, approaches: approaches.map(({ name }) => name) });
   }
-  made.set("public/visuals.json", JSON.stringify(list));
+  made.set("visuals.json", JSON.stringify(list));
   return made;
 }
-
-const TYPES: Record<string, string> = { json: "application/json", svg: "image/svg+xml" };
 
 export function firstVisualFiles(): Plugin {
   return {
     name: "first-visuals",
     generateBundle() {
       for (const [fileName, source] of files()) this.emitFile({ type: "asset", fileName, source });
-    },
-    configureServer({ middlewares }) {
-      middlewares.use((request, response, next) => {
-        const name = request.url?.slice(1) ?? "";
-        const text = files().get(name);
-        if (text === undefined) {
-          next();
-          return;
-        }
-        response.setHeader("Content-Type", TYPES[name.split(".").at(-1) ?? ""] ?? "text/plain");
-        response.end(text);
-      });
     },
   };
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
 import { type CardPicture, cardPicture } from "../home/play.ts";
 import { Link } from "../Link.tsx";
+import { signOut } from "../login/session.ts";
 import { land, leave } from "../look/fly.ts";
 import { useMedia } from "../visual/useMedia.ts";
 import { WIDE } from "../visual/VisualScreen.tsx";
@@ -44,17 +45,11 @@ function Card({ visual: { id, concept, approaches }, chosen, still }: Shown) {
   useLayoutEffect(() => {
     if (!room.current || !visual) return undefined;
     const made = visual === "none" ? undefined : cardPicture(visual, still, setFound);
-    if (made) room.current.replaceChildren(made.element);
-    else {
-      // Without the internet, or if it doesn't fit: how it ends, which the app always has
-      const image = new Image();
-      image.alt = "";
-      image.src = `/public/visuals/${id}.svg`;
-      room.current.replaceChildren(image);
-    }
+    // Without the internet, or if it doesn't fit, the card has its name and its light
+    room.current.replaceChildren(...(made ? [made.element] : []));
     setPicture(made);
     return () => made?.end();
-  }, [id, visual, still]);
+  }, [visual, still]);
 
   useEffect(() => {
     if (!chosen || !picture) return undefined;
@@ -128,8 +123,8 @@ function Cards({ visuals }: { visuals: Listed[] }) {
   );
 }
 
-/** The start: until there's a login, on Day 22, it holds the three visuals of the trial. */
-export function ListPage() {
+/** The start. Until Day 30, it holds the three visuals of the trial. */
+export function ListPage({ email }: { email: string }) {
   const { loaded, again } = useLoaded(loadList, known.list);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -150,6 +145,12 @@ export function ListPage() {
       {!loaded && <Loading />}
       {loaded?.ok === false && <Problem why={loaded.why} again={again} />}
       {loaded?.ok && <Cards visuals={loaded.value} />}
+      <footer>
+        <span>{email}</span>
+        <button type="button" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </footer>
     </main>
   );
 }

@@ -87,7 +87,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
       - run: docker build -t paperplay-agents -f agents/Dockerfile .
+      # The test copy: the app, this container, Postgres and a stand-in for Neon and Google. Only its owner may get in
+      - run: bash scripts/test-copy.sh
       # With Render's 512 MB and a tenth of a processor
       - run: bash scripts/container.sh
 

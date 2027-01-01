@@ -14,7 +14,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from paperplay_agents import database as module
 from paperplay_agents.database import Connection, Database, DatabaseLog, WrongTables, direct, steps
-from paperplay_agents.main import app
+from paperplay_agents.main import make
 from paperplay_agents.request_log import Entry
 from tests.postgres import an_empty_database, needs_postgres
 
@@ -259,15 +259,13 @@ def test_a_database_that_wakes_up_slowly_is_waited_for(url: str) -> None:
     assert asyncio.run(whole()) == [{"one": 1}]
 
 
-def test_a_database_that_never_wakes_up_doesnt_stop_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DATABASE_URL", "host=127.0.0.1 port=1 user=nobody dbname=none")
-    with TestClient(app) as client:
+def test_a_database_that_never_wakes_up_doesnt_stop_the_server() -> None:
+    with TestClient(make({"DATABASE_URL": "host=127.0.0.1 port=1 user=nobody dbname=none"})) as client:
         assert client.get("/health").json() == {"status": "ok", "database": "not ready"}
 
 
-def test_the_server_builds_its_tables_by_itself(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DATABASE_URL", url)
-    with TestClient(app) as client:
+def test_the_server_builds_its_tables_by_itself(url: str) -> None:
+    with TestClient(make({"DATABASE_URL": url})) as client:
         for _ in range(100):
             if client.get("/health").json()["database"] == "ready":
                 break
