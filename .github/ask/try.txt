@@ -1,1 +1,1 @@
-login.spec --repeat-each=2
+login.spec --repeat-each=4

@@ -65,7 +65,7 @@ Anybody can open the three visuals. The agent server answers only `/health`. The
 
 - **Nobody but the owner gets in.** No token, an old one, a changed one, a real one of somebody else, one whose email nobody has checked, and one with the key of another copy: both servers refuse each of them. In the test copy, the owner gets in, and a second person doesn't.
 - The whole test copy starts in under 15 seconds and runs in the job `container` before every merge.
-- **Three things that came up in testing:** a visual that was still loading while somebody signed out stayed in the app's memory. Too many questions at Neon would have signed the owner out. And on a phone with a wrong clock, the app would have asked for a new token at every call. All three are fixed.
+- **Four things that came up in testing:** whoever signed out while the app was just renewing its token was signed in again. A visual that was still loading while somebody signed out stayed in the app's memory. Too many questions at Neon would have signed the owner out. And on a phone with a wrong clock, the app would have asked for a new token at every call. All four are fixed.
 - The files of the visuals can't be had by their address any more.
 - More than 60 new tests.
 - **Waits for the accounts:** signing in with the real Google account, and with a second one that has to stay out. That's Day 31.

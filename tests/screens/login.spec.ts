@@ -73,7 +73,7 @@ test("after signing out, nothing is left on the device, and going back shows not
   await page.goBack();
   await expect(button(page)).toBeVisible();
   await expect.poll(() => page.evaluate(async () => [await caches.has("visuals"), localStorage.length])).toEqual([false, 0]);
-  expect(await context.cookies()).toEqual([]);
+  await expect.poll(() => context.cookies()).toEqual([]);
 });
 
 test("a sign-in that was ended somewhere else ends here too", async ({ page, context }) => {

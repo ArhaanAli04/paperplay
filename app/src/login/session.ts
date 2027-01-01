@@ -16,6 +16,8 @@ let now: Session = { state: "out" };
 /** Only in memory, so it's gone when the app is closed. "until" goes by this device's own clock, whatever it says. */
 let held: { token: string; until: number } | undefined;
 let asked: Promise<void> | undefined;
+/** How often somebody signed out here. An answer from before that doesn't count any more. */
+let outs = 0;
 const listeners = new Set<() => void>();
 
 const remembered = () => {
@@ -56,6 +58,7 @@ const whyNot = (answer: Response | undefined): Why => (!answer ? "offline" : ans
 
 /** Asks the service who is signed in. With "verifier", a sign-in with Google comes to its end. */
 async function ask(verifier?: string): Promise<void> {
+  const before = outs;
   let answer: Response | undefined;
   let said: unknown;
   try {
@@ -64,6 +67,7 @@ async function ask(verifier?: string): Promise<void> {
   } catch {
     // No internet, or something else stands between us and the service
   }
+  if (before !== outs) return;
   if (answer?.ok && typeof said === "object" && said && "token" in said && "seconds" in said && "email" in said) {
     held = { token: String(said.token), until: Date.now() / 1000 + Number(said.seconds) };
     const email = String(said.email);
@@ -134,6 +138,12 @@ export async function signIn(go: (address: string) => void = (address) => locati
 
 /** This device forgets everything at once, also if nobody can be told. */
 export async function signOut(): Promise<void> {
+  outs += 1;
   leave();
-  await fetch("/api/logout", { method: "POST" }).catch(() => undefined);
+  const late = asked;
+  await tell();
+  // A question that was on its way may have brought the cookie back
+  if (late) await late.then(tell);
 }
+/** Arrives also if the app is closed at once. */
+const tell = () => fetch("/api/logout", { method: "POST", keepalive: true }).catch(() => undefined);

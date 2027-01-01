@@ -120,3 +120,16 @@ test("signing out counts on this device at once, whether the service can be told
   await out;
   expect(asked.at(-1)).toBe("/api/logout");
 });
+
+test("signing out while a question is on its way stays signed out", async () => {
+  const app = await opened({ remembers: "owner@example.com" });
+  let arrives: (answer: Response) => void = () => undefined;
+  answer = () => new Promise((done) => (arrives = done));
+  const started = app.start();
+  const late = arrives;
+  answer = () => Promise.resolve(Response.json({}));
+  const out = app.signOut();
+  late(await good()());
+  await Promise.all([started, out]);
+  expect([app.current(), app.kept.size, asked]).toEqual([{ state: "out" }, 0, ["/api/session", "/api/logout", "/api/logout"]]);
+});
