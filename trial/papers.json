@@ -53,24 +53,11 @@
     "says": ["average direction", "random", "interaction radius"]
   },
   {
-    "id": "belady-1966",
-    "title": "A Study of Replacement Algorithms for a Virtual-Storage Computer",
-    "authors": "L. A. Belady",
-    "year": 1966,
-    "files": [
-      "https://users.informatik.uni-halle.de/~hinnebur/Lehre/Web_DBIIb/uebung3_belady_opt_buffer.pdf"
-    ],
-    "says": ["replacement", "first-in, first-out", "MIN"]
-  },
-  {
-    "id": "mattson-1970",
-    "title": "Evaluation Techniques for Storage Hierarchies",
-    "authors": "R. L. Mattson, J. Gecsei, D. R. Slutz and I. L. Traiger",
-    "year": 1970,
-    "files": [
-      "https://bitsavers.informatik.uni-stuttgart.de/pdf/ibm/IBM_Systems_Journal/092/ibmsj0902B.pdf",
-      "https://citeseerx.ist.psu.edu/document?doi=4a58e3066f12bb86d7aef2776e9d8a2a4e4daf3e&repid=rep1&type=pdf"
-    ],
-    "says": ["least recently used", "stack", "replacement algorithm"]
+    "id": "reineke-2015",
+    "title": "On the Smoothness of Paging Algorithms",
+    "authors": "J. Reineke and A. Salinger",
+    "year": 2015,
+    "files": ["https://arxiv.org/pdf/1510.03362"],
+    "says": ["least-recently-used", "first-in first-out", "latest time in the future"]
   }
 ]

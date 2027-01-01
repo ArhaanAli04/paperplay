@@ -115,8 +115,9 @@ jobs:
         with:
           name: answers
           path: tests/saved-answers/runs/${{ inputs.run }}
+      # Without its paper, a question stays open and the others go on
       - name: Fetch the papers
-        run: uv run --locked --no-sync python ../trial/papers.py ../papers-text
+        run: uv run --locked --no-sync python ../trial/papers.py ../papers-text --report
         working-directory: agents
       - name: Ask the model
         id: ask

@@ -8,9 +8,9 @@
     "best": "Papers call this method optimal, MIN or OPT. It knows all requests that are still to come. If several pages are never asked for again, the one with the smallest number goes."
   },
   "papers": {
-    "first-in": "belady-1966",
-    "least-used": "mattson-1970",
-    "best": "belady-1966"
+    "first-in": "reineke-2015",
+    "least-used": "reineke-2015",
+    "best": "reineke-2015"
   },
   "limits": [
     {

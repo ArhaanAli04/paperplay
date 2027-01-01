@@ -48,7 +48,10 @@ Each AI request is a line in `ai_requests`, without its text. If a run goes wron
 - B. In turns. One job plays the run with all answers that are there, until somebody has a new question. Another one asks the model and runs nothing. Then the first one plays the run again, one answer further.
 - **Taken:** B. The rule about keys has no exceptions. It also means that every live run is a saved test afterwards.
 
-**5. Which papers for cache clearing?** Belady's of 1966 describes two of the three methods, “first in, first out” and the best possible one. The one by Mattson and others of 1970 describes “least recently used”.
+**5. Which papers for cache clearing?**
+- A. The original ones, of 1966, 1969 and 1970. In a rehearsal on GitHub, none of them could be read: one address didn't answer, one refused, and one only had a page of a few words.
+- B. “On the Smoothness of Paging Algorithms” by Reineke and Salinger, 2015, on arXiv. Its second chapter describes all three methods in one sentence each.
+- **Taken:** B, for all three. Each Builder still hears only the name and the facts of its own method. The app's picture names the original papers, because those are where the methods come from.
 
 ## UI integration
 
@@ -62,7 +65,7 @@ None. The screens of Day 24 already show what the Builders do.
 - In that run, a model repeated a key and the owner's address on purpose. Neither of them left the server, and no text of a paper did.
 - A run finishes in the same way without Langfuse, and with one that can't be reached, never answers, refuses the key, is busy or breaks.
 - A server that goes on with a run knows its requests so far. Before, it began at zero.
-- The live run was played through with made-up answers, and then once on GitHub with 0 requests.
+- The live run was played through with made-up answers, and then on GitHub with 0 requests. That showed in time that the old papers about caches can’t be read there.
 - Found on the way: the saved picture of cache clearing named the wrong file for the paper of 1970.
 
 **Not checked yet:** that Langfuse itself shows all this, which needs the account of Day 21.
