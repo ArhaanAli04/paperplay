@@ -57,5 +57,6 @@ Since Day 18, the code has a limit in rupees that is zero, and nobody can set it
 
 ## UI integration
 
-- **Settings,** behind the new sign at the top of the start page. Two numbers as large as the others in the app, one grain for each free request of the day, and a bar for the month. On the laptop, both stand side by side. The switch turns only once the server has it.
+- **Settings,** behind the new sign at the top of the start page. Two numbers, one grain for each free request of the day, and a bar for the month. On the laptop, both stand side by side. The switch turns only once the server has it.
+- **The numbers** were as large as an agent's at first. The owner found them too big, so they're 52 pixels on the phone and 72 on the laptop now.
 - **Waiting,** as the agents' screen with the hours to go, and a way to the settings.

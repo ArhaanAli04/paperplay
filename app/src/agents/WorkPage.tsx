@@ -200,7 +200,7 @@ export function WorkPage({ id }: { id: string }) {
     </div>
   );
   return (
-    <main className={`working ${words.tone}`}>
+    <main className={`working ${words.tone}${words.title === "Waiting" ? " waiting" : ""}`}>
       <i className="light" />
       <i className="light found" />
       <canvas ref={canvas} aria-hidden="true" />

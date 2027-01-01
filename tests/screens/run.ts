@@ -28,8 +28,12 @@ export const MOMENTS = {
   explained: ["ready", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
 } as const satisfies Record<string, [Stage, Partial<Run>]>;
 
-/** The free requests are used up, and the next ones come in a little more than nine hours, whenever this is asked. */
-export const waiting = (): [Stage, Partial<Run>] => ["building", { waits_until: new Date(Date.now() + 9.2 * 3_600_000).toISOString() }];
+/** The free requests are used up, and the next ones come at midnight in London, as on the real server. */
+export function waiting(): [Stage, Partial<Run>] {
+  const again = new Date();
+  again.setUTCHours(24, 0, 0, 0);
+  return ["building", { waits_until: again.toISOString() }];
+}
 
 /** From now on, the agent server says the same for every question: a run at this stage, or nothing at all. */
 export async function stands(page: Page, stage: Stage | "away", changes: Omit<Partial<Run>, "approaches"> & { approaches?: readonly Approach[] } = {}): Promise<void> {
