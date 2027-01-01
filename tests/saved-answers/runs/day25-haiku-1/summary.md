@@ -14,4 +14,13 @@
 - Longest unused goes, try 1: right, with 202 examples
   - Left open by the paper: Two pages never have the same last-use time, so no tie can occur. Places are kept in ascending slot-number order, and a free place is the lowest-numbered empty one.
 
-11 requests so far for $0.1185, and 0 open questions.
+## The Checker with the right programs
+
+- route-dijkstra: the right code passed, tests written 1 times
+- route-a-star: the right code passed, tests written 1 times
+- next-word-top-k-3: to be asked. So far: ['the tests', 'all tests together']
+- next-word-nucleus: the right code passed, tests written 1 times
+- birds-reynolds-4: to be asked. So far: ['initialVelocity', 'simultaneousUpdate', 'all tests together']
+- birds-vicsek: the right code passed, tests written 1 times
+
+11 requests so far for $0.1185, and 2 open questions.
