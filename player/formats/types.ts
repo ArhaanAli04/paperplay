@@ -141,6 +141,8 @@ export interface Movable {
   /** What it's called on the slider. */
   name: Word;
   values: number[];
+  /** Who wins at each of these values: the id of an approach, or nothing if it's even. */
+  wins: string[];
   /** Says that this setting changes the winner. */
   line: Line;
 }

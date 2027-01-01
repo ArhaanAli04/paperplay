@@ -39,12 +39,12 @@ async def questions() -> list[dict[str, Any]]:
             try:
                 found = await checker.check(code)
                 print(f"{name}: the right code {found.verdict.state}, tests written {checker.written} times")
-                for one in (*checker.rewrites, *found.mistakes):
+                for one in (*(reason.test for reason in checker.rewrites), *found.mistakes):
                     print(f"   {one}")
             except CantCheck as error:
                 print(f"{name}: {error}")
             except NotSaved as new:
-                print(f"{new.name}: to be asked. So far: {checker.rewrites}")
+                print(f"{new.name}: to be asked. So far: {[reason.test for reason in checker.rewrites]}")
                 errors = list(new.read.errors) if isinstance(new.read, ReadJudged) else None
                 open_ones.append(
                     {

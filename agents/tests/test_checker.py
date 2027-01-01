@@ -72,9 +72,9 @@ class Said:
         raise Stopped("broken", trouble)
 
 
-def checker(*answers: str) -> tuple[Checker, Said]:
+def checker(*answers: str, plant: int = 0) -> tuple[Checker, Said]:
     said = Said(*answers)
-    return Checker(said, TASK, (PAPER,), FEW), said
+    return Checker(said, TASK, (PAPER,), FEW, plant), said
 
 
 def checked(one: Checker, code: str) -> Checked:
@@ -231,6 +231,54 @@ def test_a_text_for_a_model_needs_exactly_its_values() -> None:
         fill("checker-rewrite.md", tests="T")
 
 
+# ------------------------------------------------ tests that are too weak
+
+# It adds one after the other, so there's something to get wrong
+LOOP = """function method({ numbers }, { most }, record) {
+  let sum = 0;
+  for (const one of numbers) {
+    sum += one;
+  }
+  sum = Math.min(sum, most);
+  record('add', { sum }, 1);
+  return { sum };
+}"""
+SLOW = {"says": "Another way.", "test": "other", "upTo": [{"list": "numbers", "most": 20}]}
+SHARP = """function other({ numbers }, { most }) {
+  return { sum: Math.min(most, numbers.reduce((a, b) => a + b, 0)) };
+}"""
+# Without the worked example that gives most mistakes away
+WEAK = [{"says": "Nothing is 0.", "example": {"numbers": []}, "result": {"sum": 0}}]
+
+
+def test_mistakes_that_nobody_notices_lead_to_sharper_tests() -> None:
+    sharp = form(code=f"{MAKE}\n{RULE}\n{SHARP}", slow=SLOW)
+    one, said = checker(form(worked=WEAK), sharp, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert [reason.test for reason in one.rewrites] == ["all tests together"]
+    again = said.questions[1].prompt
+    # One missed mistake in a line says enough
+    assert ("Line 4: sum += one; became sum -= one;" in again) != ("Line 4 is left out: sum += one;" in again)
+    # Only once, and now they notice it
+    wrong = LOOP.replace("+=", "-=")
+    one.models = Said(judged("code"), judged("code"))
+    assert checked(one, wrong).verdict.state == "failed"
+
+
+def test_sharp_tests_are_left_alone() -> None:
+    one, said = checker(form(code=f"{MAKE}\n{RULE}\n{SHARP}", slow=SLOW), plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert len(said.questions) == 1
+
+
+def test_sharper_tests_that_dont_hold_are_given_up_again() -> None:
+    one, _ = checker(form(worked=WEAK), *[form(code=MAKE)] * 2, plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert one.sheet
+    assert one.sheet["worked"][0]["says"] == "Nothing is 0."
+    assert checked(one, RIGHT).verdict.state == "passed"
+
+
 # ------------------------------------------------ what a real model wrote
 
 REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approach in approaches]
@@ -239,7 +287,7 @@ REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approac
 @pytest.mark.parametrize(("concept", "approach"), REAL)
 def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> None:
     saved = Saved(f"{concept}-{approach}")
-    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), FEW)
+    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), FEW, plant=8)
     found = checked(one, (KNOWN / concept / f"{approach}.js").read_text("utf-8"))
     assert found.verdict.state == "passed"
     # Every answer is used, so none is left from an older question
@@ -251,7 +299,7 @@ def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> 
 
 def test_the_real_checker_took_back_a_test_of_its_own() -> None:
     """Its first bird test measured distances across an edge wrongly. It saw that, and quoted the sentence."""
-    one = Checker(Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), FEW)
+    one = Checker(Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), FEW, plant=8)
     checked(one, (KNOWN / "birds" / "reynolds.js").read_text("utf-8"))
     reasons = {reason.test: reason for reason in one.rewrites}
     assert reasons["simultaneousUpdate"].quote.startswith("The way between two birds is always the shortest one")

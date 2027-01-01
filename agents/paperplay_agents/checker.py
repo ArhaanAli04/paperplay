@@ -15,12 +15,18 @@ from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
 from paperplay_agents.formats import Named, NotRight, read_sheet
 from paperplay_agents.models import Answered, Question, Stopped
+from paperplay_agents.mutants import Mutant, sharpness
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
+from paperplay_agents.sandbox import Case
 from paperplay_agents.task import Task
 
 # How often the tests may be written in all. After that the approach can't be checked
 MOST_WRITTEN = 3
+# After the tests were sharpened, they may be mended once more
+MOST_SHARPENED = 2
+# Missed mistakes that the Checker gets to read
+MOST_MISSED = 8
 # Mistakes that the tests have to be made for
 FEWEST_MISTAKES = 5
 # Words that a quote needs, so that it says something
@@ -29,6 +35,10 @@ NO_QUOTE = (
     "the quote doesn't stand in the paper or the description like that. Copy a whole sentence word for word. "
     "If there's none, then the test doesn't go against anything."
 )
+
+
+# Stands in the place of a test's name when nothing is wrong, but too much is missed
+TOO_WEAK = "all tests together"
 
 
 class Rewrite(NamedTuple):
@@ -76,9 +86,12 @@ class Checker:
     task: Task
     papers: tuple[Source, ...]
     amount: Amount = ON_THE_SERVER
+    # How many small mistakes are put into the first code that passes. With 0, the tests stay as they are
+    plant: int = 24
     sheet: Named | None = None
     rewrites: list[Rewrite] = field(default_factory=list)
     written: int = 0
+    _left: int = MOST_WRITTEN
     # The tests before, and how many of the reasons their writer has read
     _last: Named | None = None
     _told: int = 0
@@ -94,7 +107,30 @@ class Checker:
         return self.sheet
 
     async def check(self, code: str) -> Checked:
-        """Tests one version of the code."""
+        """Tests one version of the code. The first one that passes also tests the tests."""
+        found = await self._check(code)
+        if found.mistakes or not self.plant:
+            return found
+        weak, sheet = await self._missed(code), self.sheet
+        self.plant = 0
+        if not weak:
+            return found
+        self.rewrites.append(Rewrite(TOO_WEAK, _sharpen(weak, code)))
+        self.sheet, self._last, self._left = None, sheet, MOST_SHARPENED
+        try:
+            return await self._check(code)
+        except (CantCheck, Stopped) as reason:
+            if isinstance(reason, Stopped) and reason.why != "broken":
+                raise
+            # Better tests that don't hold are worse than weak ones that do
+            self.sheet = sheet
+            return found
+
+    async def _missed(self, code: str) -> tuple[Mutant, ...]:
+        sheet, task = await self.prepare(), self.task
+        return (await sharpness(sheet, code, Case(task.example, task.settings), self.plant)).missed
+
+    async def _check(self, code: str) -> Checked:
         while True:
             sheet = await self.prepare()
             verdict = await check(sheet, code, self.amount)
@@ -112,11 +148,12 @@ class Checker:
             self._last = sheet
 
     async def _write(self) -> Named:
-        if self.written >= MOST_WRITTEN:
+        if self._left == 0:
             reasons = " ".join(f"{one.test}: {one.why}" for one in self.rewrites[-3:])
             raise CantCheck(f"The tests for {self.task.name} were wrong {self.written} times. {reasons}")
         question = writing(self.task, self.papers, self._last, self.rewrites[self._told :])
         self.written += 1
+        self._left -= 1
         self._told = len(self.rewrites)
         # New tests are new, so none of them has been looked at
         self._holds.clear()
@@ -297,6 +334,11 @@ def _unhidden(code: str) -> str:
 
 def _error(said: str) -> str:
     return f" The error was: {' '.join(said.split())}"
+
+
+def _sharpen(missed: Sequence[Mutant], code: str) -> str:
+    lines = "\n".join(f"  - {one.says()}" for one in missed[:MOST_MISSED])
+    return fill("checker-sharpen.md", missed=lines, code=code.strip())
 
 
 def _plain(text: str) -> str:

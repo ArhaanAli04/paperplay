@@ -396,13 +396,16 @@ function visualRules(visual: Visual, where: string): string[] {
     else if (!Array.isArray(value)) problems.push(`${here}.list is ${quote(list)}, but the example has no such list.`);
     else if (value.length < least || value.length > most) problems.push(`${here} doesn't allow the example itself, which has ${value.length} entries in ${quote(list)}.`);
   }
-  for (const [i, { setting, values }] of movable.entries()) {
+  for (const [i, { setting, values, wins }] of movable.entries()) {
     const here = `${at(where, "movable")}[${i}]`;
     const settings = records[0]?.settings ?? {};
     const now = has(settings, setting) ? settings[setting] : undefined;
     if (now === undefined) problems.push(`${here}.setting is ${quote(setting)}, but the records have no such setting.`);
     else if (!values.some((value) => value === now)) problems.push(`${here}.values has to contain the value that the records ran with.`);
     if (values.some((value, n) => n > 0 && value <= (values[n - 1] ?? 0))) problems.push(`${here}.values has to go up.`);
+    if (wins.length !== values.length) problems.push(`${here}.wins needs one entry for each value.`);
+    for (const winner of wins) if (winner !== "" && !approaches.some(({ id }) => id === winner)) problems.push(`${here}.wins has ${quote(winner)}, but no approach has that id.`);
+    if (new Set(wins.filter((winner) => winner !== "")).size < 2) problems.push(`${here} has the same winner at every value, so it doesn't belong here.`);
   }
   return problems;
 }
