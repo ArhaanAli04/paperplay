@@ -11,7 +11,7 @@ from paperplay_agents.crew import ARTIST, Crew
 from paperplay_agents.engine import Decision
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Approach, Desk, Mode
-from paperplay_agents.stand_ins import StandIns
+from paperplay_agents.stand_ins import VISUAL, StandIns
 from tests.saved import AS_MANY, Both, Gives, paper_of, program, task_of
 
 CONCEPTS = {"a-star": "route", "dijkstra": "route", "nucleus": "next-word", "vicsek": "birds"}
@@ -50,6 +50,9 @@ class Four(Crew):
             await super().draw(desk, approaches)
         else:
             await StandIns.draw(self, desk, approaches)
+
+    async def review(self, desk: Desk, approaches: list[str]) -> str | None:
+        return await super().review(desk, approaches) if self.artist else VISUAL
 
     def jobs(self, approach: str) -> list[str]:
         return [question.job for question in self.told[approach].questions]

@@ -4,15 +4,18 @@
  * If there's a choice, it keeps off the lines.
  */
 import { DOWN, UP, widthOf } from "../font/measure.ts";
-import type { Frame, Node } from "./places.ts";
+import type { Node } from "./places.ts";
 import { type Box, inside, type Label, lengthIn, meet, type Shape, tidy } from "./shapes.ts";
 import { GROUND, GROWN, type Size } from "./sizes.ts";
 
 /** Directions around a part, in degrees: 0 is right, 90 is below. The ones that read best come first. */
 const AROUND = [0, 270, 180, 90, 315, 225, 45, 135, 337.5, 292.5, 202.5, 247.5, 22.5, 67.5, 157.5, 112.5];
+/** Between them, for a label that would stand on a line otherwise. */
+const FINER = AROUND.map((angle) => (angle + 11.25) % 360);
 const FIRST: Record<string, number[]> = { row: [90], grid: [90], column: [0], tree: [90, 0, 180, 270] };
 /** Between a part at its largest and its label. */
 const AWAY = [1.5, 3.5];
+const FARTHER = 6;
 /** Any other part is at least this much further away than the own one. */
 export const CLEARER = 3;
 /** Between a label and the edge of the picture. */
@@ -25,6 +28,9 @@ const TRIES = 4000;
 interface Choice {
   box: Box;
   cost: number;
+  /** 0 for a usual place, 1 for one that is only looked at if there's no other, and 2 if it stands on a line. */
+  rank: 0 | 1 | 2;
+  finer: boolean;
 }
 
 interface Solid {
@@ -39,17 +45,17 @@ interface Around {
   layout: string;
   room: Text;
   size: Size;
-  frames: Frame[];
+  /** The ids of all boxes that hold other parts at any moment. */
+  holders: Set<string>;
 }
 
-export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], { layout, room, size, frames }: Around): { ok: true; labels: Label[] } | { ok: false; problem: string } {
+export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape[], { layout, room, size, holders }: Around): { ok: true; labels: Label[] } | { ok: false; problem: string } {
   const letters = size.letters.label;
   const [fixed, open] = [[] as Label[], [] as { node: Node; text: string; choices: Choice[] }[]];
   const solid = nodes.flatMap(({ id, type }): Solid[] => {
     const box = boxes.get(id);
     return box ? [{ id, box, round: type === "dot" || type === "pointer" }] : [];
   });
-  const holders = new Set(frames.flatMap((frame) => frame.nodes.map((node) => node.inside)));
   for (const node of nodes) {
     if (node.text === undefined) continue;
     const own = solid.find(({ id }) => id === node.id);
@@ -68,15 +74,15 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
     const around = holdersOf(node, nodes);
     const home = solid.find(({ id }) => id === around[0])?.box;
     const strangers = solid.filter((one) => one !== own && !around.includes(one.id));
-    const choices = [...new Set([...first, ...AROUND])].flatMap((angle, rank) =>
-      AWAY.flatMap((away): Choice[] => {
+    const choices = [...new Set([...first, ...AROUND, ...FINER])].flatMap((angle, rank) =>
+      [...AWAY, FARTHER].flatMap((away): Choice[] => {
         const box = beside(own.box, text, angle, away);
         if (!inside(box, room, EDGE) || (home && !within(box, home))) return [];
         const mine = apart(box, own);
         const others = Math.min(Infinity, ...strangers.map((one) => apart(box, one)));
         if (others < mine + CLEARER) return [];
-        const crossed = lines.reduce((sum, line) => sum + (line.type === "line" ? lengthIn(line.x1, line.y1, line.x2, line.y2, box) : 0), 0);
-        return [{ box, cost: rank * 0.1 + away * 0.1 + crossed * 0.25 + Math.max(0, 6 - (others - mine)) * 0.3 }];
+        const finer = away === FARTHER || FINER.includes(angle);
+        return [{ box, finer, rank: crossed(lettersIn(box, letters), lines) > 0 ? 2 : finer ? 1 : 0, cost: rank * 0.1 + away * 0.1 + crossed(box, lines) * 0.25 + Math.max(0, 6 - (others - mine)) * 0.3 }];
       }),
     );
     if (choices.length === 0) return { ok: false, problem: `there's no room for the label "${node.text}" beside its own part` };
@@ -84,14 +90,16 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
   }
 
   // The label with the fewest choices goes first. If one finds no place, the one before it moves
-  const order = open.toSorted((a, b) => a.choices.length - b.choices.length);
+  const usual = ({ choices }: { choices: Choice[] }) => choices.filter(({ finer }) => !finer).length;
+  const order = open.toSorted((a, b) => usual(a) - usual(b));
   const names = fixed.map(({ x, y, width }): Box => ({ x, y: y - letters * UP, width, height: letters * (UP + DOWN) }));
   const taken: Box[] = [];
-  let tries = 0;
+  let [tries, most] = [0, 0];
   const found = (i: number): boolean => {
     const next = order[i];
     if (!next) return true;
-    for (const { box } of next.choices) {
+    for (const { box, rank } of next.choices) {
+      if (rank > most) continue;
       if (++tries > TRIES) return false;
       if (taken.some((one) => meet(one, box, AIR)) || names.some((one) => meet(one, box, AIR))) continue;
       taken.push(box);
@@ -100,13 +108,22 @@ export function placeLabels(nodes: Node[], boxes: Map<string, Box>, lines: Shape
     }
     return false;
   };
-  if (!found(0)) return { ok: false, problem: `there's no room for all ${open.length} labels beside their parts` };
+  // A name stands on a line only if nothing else can be done
+  const fits = [0, 1, 2].some((rank) => {
+    [tries, most] = [0, rank];
+    return found(0);
+  });
+  if (!fits) return { ok: false, problem: `there's no room for all ${open.length} labels beside their parts` };
   const labels = order.flatMap(({ node, text }, i) => {
     const box = taken[i];
     return box ? [labelAt(node, text, box, letters, false)] : [];
   });
   return { ok: true, labels: [...fixed, ...labels] };
 }
+
+/** The letters themselves, without the air above and below them. */
+const TALL = 0.73;
+export const lettersIn = ({ x, y, width }: Box, size: number): Box => ({ x, y: y + size * (UP - TALL), width, height: size * TALL });
 
 const within = (box: Box, home: Box) => inside({ ...box, x: box.x - home.x, y: box.y - home.y }, home, 1);
 
@@ -159,3 +176,6 @@ function labelAt({ id, type, named }: Node, text: string, box: Box, size: number
   const [aside, above] = named ? GROUND : [0, 0];
   return { of: id, colour: "waiting", stands, ...(named ? { named } : {}), text, x: tidy(box.x + aside), y: tidy(box.y + above + size * UP), width: tidy(box.width - 2 * aside), size, weight: 600 };
 }
+
+/** How much of all lines lies inside a box. */
+const crossed = (part: Box, lines: Shape[]) => lines.reduce((sum, line) => sum + (line.type === "line" ? lengthIn(line.x1, line.y1, line.x2, line.y2, part) : 0), 0);

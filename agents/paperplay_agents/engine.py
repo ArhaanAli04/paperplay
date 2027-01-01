@@ -75,7 +75,9 @@ class Agents(Protocol):
     # Says if this try is right
     async def check(self, desk: Desk, approach: str, number: int) -> bool: ...
     async def draw(self, desk: Desk, approaches: list[str]) -> None: ...
-    async def review(self, desk: Desk, approaches: list[str]) -> str: ...
+
+    # Says which visual is ready, or nothing if the Artist has to go on with the drawing
+    async def review(self, desk: Desk, approaches: list[str]) -> str | None: ...
 
 
 def _both(old: list[str], new: list[str]) -> list[str]:
@@ -92,6 +94,8 @@ class State(TypedDict, total=False):
     number: int
     passed: Annotated[list[str], _both]
     out: Annotated[list[str], _both]
+    # The Reviewer found something in the newest drawing
+    again: bool
 
 
 type Graph = CompiledStateGraph[State, Desk, State, State]
@@ -184,8 +188,13 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
         await runtime.context.enter("reviewing")
         async with tracked(runtime.context, "Reviewer") as said:
             said.output = visual = await agents.review(runtime.context, state["passed"])
+            if visual is None:
+                said.output = (await runtime.context.drawings())[-1]["complaint"]
+                said.level, said.trouble = "WARNING", "This drawing is wrong."
+        if visual is None:
+            return {"again": True}
         await runtime.context.finish(visual)
-        return {}
+        return {"again": False}
 
     graph = StateGraph(State, context_schema=Desk)
     graph.add_node("finder", finder)
@@ -206,7 +215,7 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
     graph.add_edge("checker", "checked")
     graph.add_conditional_edges("checked", to_go_on, ["builder", "artist"])
     graph.add_edge("artist", "reviewer")
-    graph.add_edge("reviewer", END)
+    graph.add_conditional_edges("reviewer", lambda state: "artist" if state["again"] else END, ["artist", END])
     return graph.compile(checkpointer=saver)
 
 

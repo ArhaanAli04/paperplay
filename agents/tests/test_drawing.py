@@ -1,16 +1,19 @@
-"""The Artist in a whole run, with made-up plans: right at once, right in the end, never right, and cut off."""
+"""The Artist and the Reviewer in a whole run, with made-up plans: right at once, in the end, never, and cut off."""
 
 import asyncio
 import json
+from typing import Any
 from uuid import UUID
 
 import pytest
 
+from paperplay_agents import pictures
 from paperplay_agents.checker import Asks
 from paperplay_agents.crew import ARTIST, NO_PICTURE
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
 from paperplay_agents.models import Stopped
+from paperplay_agents.pictures import Compared
 from paperplay_agents.runs import Desk
 from tests.four import GOOD, Four
 from tests.postgres import needs_postgres
@@ -47,7 +50,7 @@ def test_one_plan_for_both_from_what_their_code_recorded(url: str) -> None:
             made = await drawings(engine, run)
             codes = await attempts(engine, run)
         assert [(one["number"], one["passed"], one["complaint"], one["approach_id"]) for one in made] == [
-            (1, None, "", None)
+            (1, True, "", None)
         ]
         assert json.loads(made[0]["content"]) == plan_of("route")
         assert crew.artist
@@ -69,7 +72,7 @@ def test_the_third_plan_is_right_and_each_one_got_the_exact_complaint(url: str) 
             run = await new(engine)
             assert (await through(engine, run))["stage"] == "ready"
             made = await drawings(engine, run)
-        assert [(one["number"], one["passed"]) for one in made] == [(1, False), (2, False), (3, None)]
+        assert [(one["number"], one["passed"]) for one in made] == [(1, False), (2, False), (3, True)]
         assert "there is no such part" in made[0]["complaint"] and "has the number 7" in made[1]["complaint"]
         assert crew.artist
         first, second, third = (question.prompt for question in crew.artist.questions)
@@ -117,9 +120,104 @@ def test_after_the_server_was_gone_only_the_missing_plan_is_asked_for(url: str) 
             await old.close()
             assert (await through(now, run))["stage"] == "ready"
             made = await drawings(now, run)
-        assert [one["passed"] for one in made] == [False, None]
+        assert [one["passed"] for one in made] == [False, True]
         assert following.artist and made[0]["complaint"] in following.artist.questions[0].prompt
         assert following.jobs("a-star") == following.jobs("dijkstra") == []
+
+    go(work)
+
+
+# ------------------------------------------------ what the Reviewer finds
+
+WRONG = "On a phone, step 4 of “Dijkstra”: its number is made up for this test."
+
+
+def finds(monkeypatch: pytest.MonkeyPatch, *mistakes: str) -> list[dict[str, Any]]:
+    """The player makes no such mistakes. So each look finds the next one of these, and after that nothing any more."""
+    left, asked = list(mistakes), []
+
+    async def compared(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> Compared:
+        asked.append({"plan": plan, "approaches": approaches})
+        return Compared([left.pop(0)] if left else [], 40)
+
+    monkeypatch.setattr(pictures, "compared", compared)
+    return asked
+
+
+def test_the_artist_gets_what_the_reviewer_found(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = finds(monkeypatch, WRONG)
+
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(OWN_NUMBER, RIGHT, RIGHT))
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            assert (await through(engine, run))["stage"] == "ready"
+            made = await drawings(engine, run)
+            codes = await attempts(engine, run)
+        # The first one never got to the Reviewer. All three count together
+        assert [(one["number"], one["passed"]) for one in made] == [(1, False), (2, False), (3, True)]
+        assert made[1]["complaint"] == WRONG
+        assert crew.artist and WRONG in crew.artist.questions[2].prompt
+        # It compares with what this run recorded, and not with anything that was ready
+        records = {code["slug"]: code["record"] for code in codes}
+        assert [one["plan"] for one in asked] == [plan_of("route")] * 2
+        assert [one["record"] for one in asked[0]["approaches"]] == [records["a-star"], records["dijkstra"]]
+        assert [one["name"] for one in asked[0]["approaches"]] == ["A*", "Dijkstra"]
+
+    go(work)
+
+
+def test_three_drawings_with_mistakes_are_enough(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = finds(monkeypatch, WRONG, WRONG, WRONG)
+
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(RIGHT,) * 4)
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            row = await through(engine, run)
+            assert (row["stage"], row["reason"]) == ("stopped", NO_PICTURE)
+            assert all(one["passed"] and one["code"] for one in await engine.runs.approaches(run))
+        assert len(asked) == 3 and crew.artist and len(crew.artist.questions) == 3
+
+    go(work)
+
+
+def test_a_drawing_isnt_looked_at_twice_after_the_server_was_gone(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = finds(monkeypatch, WRONG)
+
+    async def work() -> None:
+        found = asyncio.Event()
+
+        class Cut(Four):
+            async def review(self, desk: Desk, approaches: list[str]) -> str | None:
+                await super().review(desk, approaches)
+                found.set()
+                await asyncio.sleep(60)
+                return None
+
+        following = Four({"a-star": (), "dijkstra": ()}, plans=(RIGHT,))
+        async with server(url, Cut(ROUTE, plans=(RIGHT,))) as old, server(url, following) as now:
+            run = await new(old)
+            old.wake(run)
+            await found.wait()
+            await old.close()
+            assert (await through(now, run))["stage"] == "ready"
+            made = await drawings(now, run)
+        assert [(one["passed"], one["complaint"]) for one in made] == [(False, WRONG), (True, "")]
+        # Once for each of the two drawings
+        assert len(asked) == 2
+
+    go(work)
+
+
+def test_a_stand_in_has_no_second_drawing(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    finds(monkeypatch, WRONG)
+
+    async def work() -> None:
+        async with server(url) as engine:
+            run = await new(engine)
+            row = await through(engine, run)
+            assert row["stage"] == "stopped" and "has a mistake in it" in row["reason"]
 
     go(work)
 

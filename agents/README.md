@@ -5,7 +5,7 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | File | Does |
 | --- | --- |
 | `formats.py` | Checks step records, drawing plans and visuals, with the rules of `player/formats/` |
-| `pictures.py` | Draws any steps as pictures, without a browser, and tries a drawing plan at every step on both sizes |
+| `pictures.py` | Draws any steps as pictures, without a browser, tries a drawing plan at every step on both sizes, and compares every picture with the record |
 | `sandbox.py` | Runs AI-written code. Nothing else on the server may |
 | `checks.py` | Tests an approach's code with a `TestSheet`, decides whether the code or the test is wrong, and writes the complaints for the Builder |
 | `models.py` | The only place that talks to AI models: which model does which job, the second try, the backup, and the three ceilings |

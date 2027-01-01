@@ -327,6 +327,15 @@ class Desk:
         """The Checker's word on a version, after so many examples. Without a complaint, it's right."""
         await self._tested(slug, number, count, sentence, complaint)
 
+    async def judge_drawing(self, number: int, complaint: str) -> None:
+        """The Reviewer's word on a drawing plan. Without a complaint, it's right. With one, the Artist has to go on."""
+        await self.write(
+            lambda connection: connection.execute(
+                "update attempts set passed = %s, complaint = %s where id = %s",
+                [not complaint, complaint, self._id("drawing", "", number)],
+            )
+        )
+
     async def _tested(self, slug: str, number: int, count: int, sentence: str, complaint: str | None = None) -> None:
         """The app shows the examples of all newest versions together, and the sentence of the first that was wrong."""
 

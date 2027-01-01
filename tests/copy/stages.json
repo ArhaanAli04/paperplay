@@ -269,9 +269,9 @@
     "waits_until": null,
     "mode": "compare",
     "reason": "",
-    "number": 2,
-    "unit": "approaches",
-    "says": "Lets them through for now.",
+    "number": 40,
+    "unit": "pictures compared",
+    "says": "Every number and every move in them is right.",
     "approaches": [
       {
         "name": "A*",

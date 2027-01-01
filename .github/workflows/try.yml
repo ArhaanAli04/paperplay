@@ -57,7 +57,7 @@ jobs:
   code:
     # The tests without a browser, on the versions that the server and GitHub use. A cloud session may have older ones
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     services:
