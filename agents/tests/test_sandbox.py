@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from server_pictures import known
 
 from paperplay_agents import nodes, sandbox
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.sandbox import Case, Ran, SandboxBroken, run
+from tests.server_pictures import known
 
 CASE = Case({"list": [3, 1, 2]}, {"most": 2})
 

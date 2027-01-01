@@ -2,10 +2,10 @@ import asyncio
 
 import pymupdf
 import pytest
-from server_pictures import CASES, FOLDER, draw, known, name
 
 from paperplay_agents import pictures
 from paperplay_agents.pictures import NoPicture, Wanted
+from tests.server_pictures import CASES, FOLDER, draw, known, name
 
 
 def dots(png: bytes) -> tuple[int, int, bytes]:

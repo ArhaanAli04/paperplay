@@ -34,6 +34,9 @@ class Amount(NamedTuple):
     seconds: float = math.inf
 
 
+# Code that does nothing, so only the tests themselves can go wrong
+NO_METHOD = "function method() { throw new Error('there is no method yet'); }"
+
 ON_GITHUB = Amount()
 ON_THE_SERVER = Amount(seconds=60)
 
@@ -48,6 +51,8 @@ class Complaint(NamedTuple):
     expected: Json
     got: Json
     times: int = 1
+    # Which test found it: the name of its function, or a name such as "worked 1" or "time"
+    test: str = ""
 
     def text(self, tried: int) -> str:
         """For the Builder, in plain sentences."""
@@ -114,6 +119,12 @@ async def check(sheet: Named, code: str, amount: Amount = ON_THE_SERVER, start: 
         return Verdict("broken", (), (str(wrong),), found.tried, found.random, found.compared)
     counts = (found.tried, found.random, found.compared)
     return Verdict("failed" if found.complaints else "passed", found.worst(), found.trouble(), *counts)
+
+
+async def try_out(sheet: Named) -> str:
+    """Looks for mistakes in the tests before there's any code to test. Gives back the first one, or nothing."""
+    found = await check(sheet, NO_METHOD, Amount(20, 20))
+    return found.trouble[0] if found.state == "broken" else ""
 
 
 def _sizes(sheet: Named, start: int) -> Iterator[Named]:
@@ -268,7 +279,7 @@ class _Found:
             self._complain(name, says, {key: wanted[key] for key in wrong}, got, tested, seed)
 
     def _complain(self, name: str, says: str, expected: Json, got: Json, tested: Named, seed: int) -> None:
-        new = Complaint(says, tested["example"], tested["settings"], seed, expected, got)
+        new = Complaint(says, tested["example"], tested["settings"], seed, expected, got, test=name)
         old = self.complaints.get(name)
         best = min(old, new, key=_weight) if old else new
         self.complaints[name] = best._replace(times=old.times + 1 if old else 1)

@@ -1,0 +1,205 @@
+"""The Checker agent, with made-up answers for a small problem and with real ones for three concepts."""
+
+import asyncio
+import json
+from collections.abc import Callable
+
+import pytest
+
+from paperplay_agents.checker import CantCheck, Checked, Checker, ReadJudged, ReadTests, Rewrite
+from paperplay_agents.checks import Amount
+from paperplay_agents.formats import NotRight
+from paperplay_agents.models import Answered, Question, Stopped
+from paperplay_agents.prompts import fill
+from paperplay_agents.quoted import Source
+from paperplay_agents.task import Task
+
+FEW = Amount(40)
+PAPER = Source("sums", "We add all num-\nbers, one after the other. The sum never grows beyond the limit.")
+TASK = Task(
+    approach="add",
+    name="Adding up",
+    problem="Add numbers.",
+    one_step="One step is the sum.",
+    form='The example is { numbers }. Record "add" once, with { sum }. Return { sum }.',
+    facts="",
+    example={"numbers": [1, 2]},
+    settings={"most": 30, "pace": 4},
+    limits=({"list": "numbers", "least": 0, "most": 20},),
+    ranges=({"setting": "most", "least": 10, "most": 40, "whole": True},),
+)
+ADD = "function method({ numbers }, { most }, record) { const sum = SUM; record('add', { sum }, 1); return { sum }; }"
+RIGHT = ADD.replace("SUM", "Math.min(most, numbers.reduce((a, b) => a + b, 0))")
+WRONG = ADD.replace("SUM", "Math.min(most, numbers.slice(1).reduce((a, b) => a + b, 0))")
+ENDLESS = ADD.replace("SUM", "numbers.reduce((a, b) => a + b, 0)")
+MAKE = """function make({ numbers, most }, random) {
+  return { example: { numbers: Array.from({ length: numbers }, () => Math.floor(random() * 9)) },
+    settings: { ...FIXED, most } };
+}"""
+RULE = """function small({ settings: { most }, result: { sum } }) {
+  if (sum > most) return differ(most, sum);
+}"""
+
+
+def form(five: int = 5, code: str = f"{MAKE}\n{RULE}", **more: object) -> str:
+    worked = {"says": "2 and 3 are 5.", "example": {"numbers": [2, 3]}, "result": {"sum": five}}
+    rules = [{"says": "The sum is never larger than allowed.", "test": "small"}]
+    sheet = json.dumps({"worked": [worked], "rules": rules, **more})
+    return f"Here they are.\n```json\n{sheet}\n```\n```js\n{code}\n```"
+
+
+def judged(*wrong: str, quote: str = "") -> str:
+    said = [{"complaint": i, "wrong": one, "why": "So it is.", "quote": quote} for i, one in enumerate(wrong, 1)]
+    return json.dumps({"judged": said})
+
+
+class Said:
+    """Answers in this order. Like the real function, it asks twice and then gives up."""
+
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+        self.questions: list[Question] = []
+
+    async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
+        self.questions.append(question)
+        for _ in range(2):
+            try:
+                return Answered(read(self.answers.pop(0)), "made-up", 0, 1)
+            except NotRight as wrong:
+                trouble = " ".join(wrong.problems)
+        raise Stopped("broken", trouble)
+
+
+def checker(*answers: str) -> tuple[Checker, Said]:
+    said = Said(*answers)
+    return Checker(said, TASK, (PAPER,), FEW), said
+
+
+def checked(one: Checker, code: str) -> Checked:
+    return asyncio.run(one.check(code))
+
+
+# ------------------------------------------------ writing the tests
+
+
+def test_the_tests_are_written_once_and_without_seeing_the_code() -> None:
+    one, said = checker(form())
+    assert checked(one, RIGHT).verdict.state == "passed"
+    assert checked(one, RIGHT + "// again").mistakes == ()
+    assert len(said.questions) == 1
+    question = said.questions[0]
+    assert "reduce" not in question.prompt
+    assert question.sources == (PAPER,)
+    assert "We add all" not in question.prompt
+    for words in ('"numbers" has 0 to 20 entries', '"most" is a whole number from 10 to 40', '{"pace": 4}'):
+        assert words in question.prompt
+
+
+def test_what_is_settled_stays_settled() -> None:
+    sheet = ReadTests(TASK)(form(limits=[{"list": "numbers", "least": 0, "most": 900}], approach="other"))
+    assert (sheet["approach"], sheet["limits"], sheet["settings"]) == ("add", list(TASK.limits), list(TASK.ranges))
+    # Settings that it left out are filled in
+    assert sheet["worked"][0]["settings"] == {"most": 30, "pace": 4}
+
+
+@pytest.mark.parametrize(
+    ("answer", "says"),
+    [
+        ("I can't do that.", "no JSON object"),
+        ("```json\n{worked}\n```\n```js\nfunction make() {}\n```", "isn't valid JSON"),
+        (form(code="function other() {}"), "function called make"),
+        (form(rules=[]), "rules"),
+        (form(worked=["2 and 3"]), "worked"),
+        (form(slow="try all"), "slow"),
+        (form(worked=[{"says": "5", "example": {"n": [5]}, "result": {"sum": 5}}]), "needs exactly the names numbers"),
+    ],
+)
+def test_an_answer_in_the_wrong_form_says_whats_wrong(answer: str, says: str) -> None:
+    with pytest.raises(NotRight) as wrong:
+        ReadTests(TASK)(answer)
+    assert says in " ".join(wrong.value.problems)
+
+
+def test_tests_that_dont_run_are_mended_before_there_is_any_code() -> None:
+    one, said = checker(form(code=MAKE), form())
+    asyncio.run(one.prepare())
+    assert one.rewrites == [Rewrite("the tests", "The code has no function called small.")]
+    again = said.questions[1].prompt
+    assert "- the tests: The code has no function called small." in again
+    # It sees its own code again, but not the lines that were put before it
+    assert MAKE in again.split("Your last tests were these:")[1]
+    assert "globalThis" not in again
+
+
+def test_after_three_times_nobody_can_say_if_the_code_is_right() -> None:
+    one, _ = checker(*[form(code=MAKE)] * 3)
+    with pytest.raises(CantCheck, match="were wrong 3 times"):
+        checked(one, RIGHT)
+
+
+# ------------------------------------------------ who's wrong?
+
+
+def test_wrong_code_gets_its_mistakes_and_a_test_is_only_looked_at_once() -> None:
+    one, said = checker(form(), judged("code"))
+    found = checked(one, WRONG)
+    assert found.verdict.state == "failed"
+    assert found.mistakes[0].startswith('2 and 3 are 5. Expected: {"sum": 5}. Got: {"sum": 3}.')
+    assert WRONG in said.questions[1].prompt
+    # The next version fails the same test, and then it's known already
+    assert checked(one, WRONG + "// second").verdict.state == "failed"
+    assert len(said.questions) == 2
+    assert checked(one, RIGHT).verdict.state == "passed"
+
+
+def test_a_new_complaint_is_looked_at_again() -> None:
+    one, said = checker(form(), judged("code"), judged("code"))
+    checked(one, WRONG)
+    assert checked(one, ENDLESS).mistakes[0].startswith("The sum is never larger than allowed.")
+    assert len(said.questions) == 3
+
+
+def test_a_wrong_test_is_written_again_and_the_reason_is_kept() -> None:
+    quote = "We add all numbers, one after the other."
+    one, said = checker(form(six := 6), judged("test", quote=quote), form())
+    assert six == 6
+    found = checked(one, RIGHT)
+    assert found.verdict.state == "passed"
+    assert one.rewrites == [Rewrite("worked 1", "So it is.", quote)]
+    assert f'- worked 1: So it is. The text says: "{quote}"' in said.questions[2].prompt
+
+
+def test_without_a_sentence_that_stands_in_the_paper_the_test_stays() -> None:
+    made_up = judged("test", quote="The first number never counts for the sum.")
+    one, _ = checker(form(), made_up, made_up)
+    assert checked(one, WRONG).verdict.state == "failed"
+    assert one.rewrites == []
+
+
+def test_a_test_that_stops_with_an_error_needs_no_sentence() -> None:
+    broken = "function small({ result }) { return differ(result.nothing.at(0), 1); }"
+    one, _ = checker(form(code=f"{MAKE}\n{broken}"), judged("test"), form())
+    assert checked(one, RIGHT).verdict.state == "passed"
+    assert one.rewrites[0].test == "small"
+
+
+@pytest.mark.parametrize(
+    ("answer", "says"),
+    [
+        (judged("code"), "one entry for each of the 2"),
+        (judged("code", "both"), 'has to be "code" or "test"'),
+        (judged("code", "test", quote="the limit"), "Complaint 2: the quote doesn't stand"),
+        ('{"judged": "code"}', "one entry"),
+        ("{code}", "isn't valid JSON"),
+    ],
+)
+def test_a_judgement_is_checked_too(answer: str, says: str) -> None:
+    with pytest.raises(NotRight) as wrong:
+        ReadJudged(TASK, (PAPER,), (False, False))(answer)
+    assert says in " ".join(wrong.value.problems)
+
+
+def test_a_text_for_a_model_needs_exactly_its_values() -> None:
+    assert fill("checker-rewrite.md", tests="<<reasons>>", reasons="R").count("<<reasons>>") == 1
+    with pytest.raises(ValueError, match="needs"):
+        fill("checker-rewrite.md", tests="T")

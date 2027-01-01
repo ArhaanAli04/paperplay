@@ -1,9 +1,9 @@
 name: live
 
-# A few real requests to a free AI model, through the same function as every agent. Change .github/ask/live.json on the
-# day's branch and push, or start this by hand. .claude/commands/live-test.md has the steps.
+# Real requests to a free AI model, through the same function as every agent. What to ask is in .github/ask/live.json:
+# change it on the day's branch and push, or start this by hand. .claude/commands/live-test.md has the steps.
 #
-# It only has the key for the free models, so it can't cost anything.
+# It only has the key for the free models, so it can't cost anything. The job with the key runs no AI-written code.
 
 on:
   push:
@@ -18,10 +18,49 @@ concurrency:
   group: trial
 
 jobs:
-  live:
+  # Only for an agent: runs it with its saved answers, and finds out what it wants to ask next
+  questions:
     if: startsWith(github.ref_name, 'feature/')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      what: ${{ steps.order.outputs.what }}
+      requests: ${{ steps.order.outputs.requests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: order
+        run: jq -r '"what=\(.what)", "requests=\(.requests)"' .github/ask/live.json >> "$GITHUB_OUTPUT"
+      - if: steps.order.outputs.what != 'small'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.order.outputs.what != 'small'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          enable-cache: false
+      - run: uv sync --locked
+        working-directory: agents
+      - if: steps.order.outputs.what != 'small'
+        run: uv run --locked --no-sync python ../scripts/live_checker.py questions ../out/questions.json
+        working-directory: agents
+      - if: steps.order.outputs.what != 'small'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: questions
+          path: out/questions.json
+          retention-days: 3
+
+  ask:
+    needs: [questions]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -34,8 +73,57 @@ jobs:
           enable-cache: false
       - run: uv sync --locked
         working-directory: agents
-      - name: Ask
+      - if: needs.questions.outputs.what == 'small'
+        name: Ask a few small things
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: uv run --locked --no-sync python ../scripts/live.py "$(jq -r .requests ../.github/ask/live.json)"
+          REQUESTS: ${{ needs.questions.outputs.requests }}
+        run: uv run --locked --no-sync python ../scripts/live.py "$REQUESTS"
         working-directory: agents
+      - if: needs.questions.outputs.what != 'small'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: questions
+          path: out
+      - if: needs.questions.outputs.what != 'small'
+        name: Fetch the papers
+        run: uv run --locked --no-sync python ../trial/papers.py ../papers-text
+        working-directory: agents
+      - if: needs.questions.outputs.what != 'small'
+        name: Ask the agent's questions
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REQUESTS: ${{ needs.questions.outputs.requests }}
+        run: uv run --locked --no-sync python ../scripts/live_checker.py ask ../out/questions.json ../papers-text "$REQUESTS"
+        working-directory: agents
+      - if: always() && needs.questions.outputs.what != 'small'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: answers
+          path: tests/saved-answers/checker
+          if-no-files-found: ignore
+          retention-days: 7
+
+  save:
+    needs: [questions, ask]
+    if: always() && needs.questions.outputs.what != 'small' && needs.ask.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      # Answers to older questions were thrown away, so the folder is taken as a whole
+      - run: rm -rf tests/saved-answers/checker
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: answers
+          path: tests/saved-answers/checker
+      - name: Look for keys, then commit the answers
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          bash scripts/safety-scan.sh
+          bash scripts/save-to-branch.sh "what the model answered" tests/saved-answers/checker
