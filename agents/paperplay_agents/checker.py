@@ -78,7 +78,7 @@ class Checker:
     amount: Amount = ON_THE_SERVER
     sheet: Named | None = None
     rewrites: list[Rewrite] = field(default_factory=list)
-    _written: int = 0
+    written: int = 0
     # The tests before, and how many of the reasons their writer has read
     _last: Named | None = None
     _told: int = 0
@@ -112,11 +112,11 @@ class Checker:
             self._last = sheet
 
     async def _write(self) -> Named:
-        if self._written >= MOST_WRITTEN:
+        if self.written >= MOST_WRITTEN:
             reasons = " ".join(f"{one.test}: {one.why}" for one in self.rewrites[-3:])
-            raise CantCheck(f"The tests for {self.task.name} were wrong {self._written} times. {reasons}")
+            raise CantCheck(f"The tests for {self.task.name} were wrong {self.written} times. {reasons}")
         question = writing(self.task, self.papers, self._last, self.rewrites[self._told :])
-        self._written += 1
+        self.written += 1
         self._told = len(self.rewrites)
         # New tests are new, so none of them has been looked at
         self._holds.clear()

@@ -13,6 +13,7 @@ from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.task import Task
+from tests.saved import KNOWN, TRIAL, Saved, paper_of, task_of
 
 FEW = Amount(40)
 PAPER = Source("sums", "We add all num-\nbers, one after the other. The sum never grows beyond the limit.")
@@ -228,3 +229,29 @@ def test_a_text_for_a_model_needs_exactly_its_values() -> None:
     assert fill("checker-rewrite.md", tests="<<reasons>>", reasons="R").count("<<reasons>>") == 1
     with pytest.raises(ValueError, match="needs"):
         fill("checker-rewrite.md", tests="T")
+
+
+# ------------------------------------------------ what a real model wrote
+
+REAL = [(concept, approach) for concept, approaches in TRIAL.items() for approach in approaches]
+
+
+@pytest.mark.parametrize(("concept", "approach"), REAL)
+def test_the_real_tests_accept_the_correct_code(concept: str, approach: str) -> None:
+    saved = Saved(f"{concept}-{approach}")
+    one = Checker(saved, task_of(concept, approach), (paper_of(concept, approach),), FEW)
+    found = checked(one, (KNOWN / concept / f"{approach}.js").read_text("utf-8"))
+    assert found.verdict.state == "passed"
+    # Every answer is used, so none is left from an older question
+    assert len(saved.questions) == len(list(saved.folder.glob(f"{saved.name}-[0-9].json")))
+    sheet = asyncio.run(one.prepare())
+    assert len(sheet["rules"]) >= 4
+    assert sheet["worked"]
+
+
+def test_the_real_checker_took_back_a_test_of_its_own() -> None:
+    """Its first bird test measured distances across an edge wrongly. It saw that, and quoted the sentence."""
+    one = Checker(Saved("birds-reynolds"), task_of("birds", "reynolds"), (paper_of("birds", "reynolds"),), FEW)
+    checked(one, (KNOWN / "birds" / "reynolds.js").read_text("utf-8"))
+    reasons = {reason.test: reason for reason in one.rewrites}
+    assert reasons["simultaneousUpdate"].quote.startswith("The way between two birds is always the shortest one")

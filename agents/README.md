@@ -13,6 +13,9 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `quoted.py` | Marks text from outside as quoted, and cuts long papers to the parts that are needed |
 | `answers.py` | Finds the JSON or the code in what a model wrote |
 | `request_log.py` | Writes down every request, without its text and without keys |
+| `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |
+| `checker.py` | The Checker agent: writes tests from the paper, runs them on the code, and looks again at who is wrong |
+| `prompts/` | The long instructions for the models, one file for each request |
 | `nodes.py` | Starts the small Node programs for all of them, one at a time and without keys |
 
 An agent asks a model like this. `read` gives back the value or raises `NotRight` with what's wrong, and the model hears that:

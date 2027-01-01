@@ -38,7 +38,7 @@ async def questions() -> list[dict[str, Any]]:
             code = (KNOWN / concept / f"{approach}.js").read_text("utf-8")
             try:
                 found = await checker.check(code)
-                print(f"{name}: the right code {found.verdict.state}, tests written {len(checker.rewrites) + 1} times")
+                print(f"{name}: the right code {found.verdict.state}, tests written {checker.written} times")
                 for one in (*checker.rewrites, *found.mistakes):
                     print(f"   {one}")
             except CantCheck as error:
