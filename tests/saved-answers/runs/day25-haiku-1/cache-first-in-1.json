@@ -1,0 +1,8 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "f6ea3314205df477",
+  "quotes": [],
+  "text": "```json\n{ \"unclear\": [] }\n```\n```js\nfunction method(example, settings, record, random) {\n  const slotNums = example.slots.map(s => s.slot).slice().sort((a, b) => a - b);\n  const content = {};\n  for (const s of slotNums) content[s] = null;\n  // Slot numbers in the order their pages were loaded (oldest first).\n  const order = [];\n  let missing = 0;\n\n  function held() {\n    const out = [];\n    for (const s of slotNums) {\n      if (content[s] !== null) out.push({ page: content[s], slot: s });\n    }\n    return out;\n  }\n\n  for (const page of example.requests) {\n    let hitSlot = null;\n    for (const s of slotNums) {\n      if (content[s] === page) { hitSlot = s; break; }\n    }\n    if (hitSlot !== null) {\n      record(\"hit\", { page: page, held: held() }, missing);\n      continue;\n    }\n    const free = slotNums.find(s => content[s] === null);\n    if (free !== undefined) {\n      content[free] = page;\n      order.push(free);\n      missing++;\n      record(\"load\", { page: page, slot: free, held: held() }, missing);\n    } else {\n      const victimSlot = order.shift();\n      const old = content[victimSlot];\n      content[victimSlot] = page;\n      order.push(victimSlot);\n      missing++;\n      record(\"swap\", { page: page, slot: victimSlot, old: old, held: held() }, missing);\n    }\n  }\n\n  return { missing: missing };\n}\n```",
+  "model": "claude-haiku-5-5",
+  "requests": 1
+}
