@@ -127,7 +127,7 @@ class Checker:
         self.sheet = None if trouble else sheet
         if trouble:
             name, _, why = trouble.partition(": ")
-            self.rewrites.append(Rewrite(name, why) if why else Rewrite("the tests", trouble))
+            self.rewrites.append(Rewrite(name, why) if name.isalnum() else Rewrite("the tests", trouble))
 
     async def _review(self, sheet: Named, code: str, verdict: Verdict, new: Sequence[Complaint]) -> list[Rewrite]:
         question = reviewing(self.task, self.papers, sheet, code, verdict, new)
