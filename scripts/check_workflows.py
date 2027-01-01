@@ -3,6 +3,7 @@
 
 - Each Action is pinned to an exact commit, with its version behind it.
 - Each job says what it may do, and how long it may take.
+- A job that is a whole workflow is one of ours, in this same commit.
 - No workflow runs on pull_request_target, which would give strangers' code our access.
 - A job that may write to the repository installs no packages and gets no key.
 - A job that runs AI-written code gets no key.
@@ -16,6 +17,7 @@ from typing import Any
 import yaml
 
 PINNED = re.compile(r"^([\w.-]+/[\w./-]+@[0-9a-f]{40}|\./\.github/actions/[\w-]+)$")
+OURS = re.compile(r"^\./\.github/workflows/[\w-]+\.yml$")
 INSTALLS = re.compile(r"\b(npm (ci|install|i)|npx|install-browsers|uv (sync|run|pip)|pip install)\b")
 KEY = re.compile(r"secrets(\.(?!GITHUB_TOKEN\b)|\[)")
 
@@ -24,7 +26,7 @@ def runs_ai_code(steps: list[dict[str, Any]]) -> bool:
     """The test step of a trial runs what a model wrote, and so does the Checker before its next question."""
     return any(
         step.get("with", {}).get("command") == "test"
-        or re.search(r"cli\.ts test|live_checker\.py questions", str(step.get("run", "")))
+        or re.search(r"cli\.ts test|live_(checker|run)\.py questions", str(step.get("run", "")))
         for step in steps
     )
 
@@ -53,7 +55,11 @@ def look(path: Path) -> list[str]:
     if "permissions" not in flow:
         problems.append("the workflow has no permissions line")
     for name, job in flow["jobs"].items():
-        problems += [f"job {name} has no {part}" for part in ("permissions", "timeout-minutes") if part not in job]
+        # A job that is another workflow: GitHub takes no time limit there, and that workflow's jobs have their own
+        needed = ("permissions",) if "uses" in job else ("permissions", "timeout-minutes")
+        problems += [f"job {name} has no {part}" for part in needed if part not in job]
+        if "uses" in job and not OURS.match(job["uses"]):
+            problems.append(f"job {name} is {job['uses']}, which isn't one of our workflows")
         steps = job.get("steps", [])
         problems += [
             f"job {name} uses {step['uses']} without an exact commit"

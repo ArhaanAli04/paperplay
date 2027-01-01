@@ -5,6 +5,7 @@ scripts/four.py runs it in the server's container too, so nothing in here may ne
 
 from collections.abc import Mapping
 
+from paperplay_agents.checker import Asks
 from paperplay_agents.checks import Amount
 from paperplay_agents.crew import Crew
 from paperplay_agents.engine import Decision
@@ -22,7 +23,10 @@ class Four(Crew):
 
     def __init__(self, programs: Mapping[str, tuple[str, ...]], amount: Amount = AS_MANY) -> None:
         self.told = {approach: Both(CONCEPTS[approach], approach, *said) for approach, said in programs.items()}
-        super().__init__(lambda _, approach: self.told[approach], self.paper, amount, plant=0)
+        super().__init__(self.model, self.paper, amount, plant=0)
+
+    async def model(self, _: Desk, approach: str) -> Asks:
+        return self.told[approach]
 
     async def paper(self, _: Desk, approach: str) -> tuple[Source, ...]:
         return (paper_of(CONCEPTS[approach], approach),)

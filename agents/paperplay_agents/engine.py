@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import logging
 import traceback
+from contextlib import AbstractAsyncContextManager
 from typing import Annotated, Any, NamedTuple, Protocol, TypedDict
 from uuid import UUID, uuid4
 
@@ -24,7 +25,8 @@ from psycopg import OperationalError
 from paperplay_agents.builder import MOST_TRIES
 from paperplay_agents.database import Database
 from paperplay_agents.models import Stopped
-from paperplay_agents.runs import CANCELLED, Desk, Lost, Mode, Runs
+from paperplay_agents.runs import CANCELLED, OVER, Desk, Lost, Mode, Runs
+from paperplay_agents.tracking import Step, Trace, Tracker, step, whole
 
 # Seconds after which a server that says nothing counts as gone. It says something three times as often
 LEASE = 30.0
@@ -95,15 +97,21 @@ class State(TypedDict, total=False):
 type Graph = CompiledStateGraph[State, Desk, State, State]
 
 
-def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
+def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None = None) -> Graph:
+    def tracked(desk: Desk, name: str, **about: str | int) -> AbstractAsyncContextManager[Step]:
+        return step(Trace(tracker, desk.run, desk.concept) if tracker else None, name, **about)
+
     async def finder(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("finding")
-        await agents.find(runtime.context)
+        async with tracked(runtime.context, "Finder"):
+            await agents.find(runtime.context)
         return {}
 
     async def decider(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("deciding")
-        decision = await agents.decide(runtime.context)
+        async with tracked(runtime.context, "Decider") as said:
+            decision = await agents.decide(runtime.context)
+            said.output = decision._asdict()
         return {"approaches": decision.approaches}
 
     async def your_check(state: State, runtime: Runtime[Desk]) -> State:
@@ -122,7 +130,9 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
         await runtime.context.enter("building")
         await runtime.context.begin(state["approach"], state["number"])
         try:
-            await agents.build(runtime.context, state["approach"], state["number"])
+            async with tracked(runtime.context, "Builder", approach=state["approach"], number=state["number"]) as said:
+                await agents.build(runtime.context, state["approach"], state["number"])
+                await _how(said, tracker, runtime.context, state)
         except Drop as why:
             return await _out(runtime.context, state["approach"], why.says)
         return {}
@@ -138,7 +148,9 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
     async def checker(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("checking")
         try:
-            right = await agents.check(runtime.context, state["approach"], state["number"])
+            async with tracked(runtime.context, "Checker", approach=state["approach"], number=state["number"]) as said:
+                right = await agents.check(runtime.context, state["approach"], state["number"])
+                await _how(said, tracker, runtime.context, state)
         except Drop as why:
             return await _out(runtime.context, state["approach"], why.says)
         return {"passed": [state["approach"]]} if right else {}
@@ -161,12 +173,15 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
 
     async def artist(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("drawing")
-        await agents.draw(runtime.context, state["passed"])
+        async with tracked(runtime.context, "Artist"):
+            await agents.draw(runtime.context, state["passed"])
         return {}
 
     async def reviewer(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("reviewing")
-        await runtime.context.finish(await agents.review(runtime.context, state["passed"]))
+        async with tracked(runtime.context, "Reviewer") as said:
+            said.output = visual = await agents.review(runtime.context, state["passed"])
+        await runtime.context.finish(visual)
         return {}
 
     graph = StateGraph(State, context_schema=Desk)
@@ -192,6 +207,16 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver) -> Graph:
     return graph.compile(checkpointer=saver)
 
 
+async def _how(said: Step, tracker: Tracker | None, desk: Desk, state: State) -> None:
+    """What a trace says about a version of the code: if it's right, and what was wrong."""
+    if not tracker:
+        return
+    row = (await desk.tries(state["approach"]))[state["number"] - 1]
+    said.output = {name: row[name] for name in ("passed", "tested", "complaint", "unclear")}
+    if row["passed"] is False:
+        said.level, said.trouble = "WARNING", "This version is wrong."
+
+
 async def _out(desk: Desk, approach: str, why: str) -> State:
     await desk.drop(approach, why)
     return {"out": [approach]}
@@ -208,17 +233,25 @@ class Engine:
     """Carries the runs on that are this server's."""
 
     def __init__(
-        self, database: Database, agents: Agents, lease: float = LEASE, waits: tuple[float, ...] = WAITS
+        self,
+        database: Database,
+        agents: Agents,
+        lease: float = LEASE,
+        waits: tuple[float, ...] = WAITS,
+        tracker: Tracker | None = None,
     ) -> None:
         self.database = database
         self.agents = agents
         self.lease = lease
         self.waits = waits
+        self.tracker = tracker
         self.runs = Runs(database)
         # A new one for each start, so a server never takes its own old self for somebody who is still there
         self.me = uuid4()
         self._tasks: dict[UUID, asyncio.Task[None]] = {}
         self._made: tuple[AsyncPostgresSaver, Graph] | None = None
+        # Runs whose end was tracked. A trace must not get it twice
+        self._tracked: set[UUID] = set()
 
     @property
     def working(self) -> list[asyncio.Task[None]]:
@@ -256,6 +289,8 @@ class Engine:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        if self.tracker:
+            await self.tracker.flush()
 
     async def _carry(self, run: UUID) -> None:
         alive: asyncio.Task[None] | None = None
@@ -320,13 +355,22 @@ class Engine:
     async def _tidy(self, run: UUID) -> None:
         """A finished run never goes on, so what LangGraph wrote down about it can go."""
         row = await self.runs.one(run)
-        if row and row["stage"] in ("ready", "stopped"):
+        if row and row["stage"] in OVER:
             saver, _ = await self._graph()
             await saver.adelete_thread(str(run))
+            if self.tracker and run not in self._tracked:
+                self._tracked.add(run)
+                shown = {name: row[name] for name in ("stage", "mode", "visual")}
+                left = [
+                    {name: one[name] for name in ("name", "passed", "number", "tested", "dropped")}
+                    for one in await self.runs.approaches(run)
+                ]
+                began, output = row["started_at"].timestamp(), {**shown, "approaches": left}
+                whole(Trace(self.tracker, run, row["concept"]), began, output, row["reason"])
 
     async def _graph(self) -> tuple[AsyncPostgresSaver, Graph]:
         await self.database.ready()
         if not self._made:
             saver = self.database.saver()
-            self._made = saver, graph_of(self.agents, saver)
+            self._made = saver, graph_of(self.agents, saver, self.tracker)
         return self._made

@@ -3,13 +3,17 @@
 It isn't in the live run yet. The real agents need the papers' texts, and the Finder that brings them comes on Day 34.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
+from uuid import UUID
 
 from paperplay_agents.builder import Version, build
 from paperplay_agents.checker import Asks, CantCheck, Checker
 from paperplay_agents.checks import ON_THE_SERVER, Amount
+from paperplay_agents.database import Database, DatabaseLog
 from paperplay_agents.engine import Drop
-from paperplay_agents.models import Stopped
+from paperplay_agents.models import Ceilings, Models, Outside, Stopped
+from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Desk
 from paperplay_agents.stand_ins import StandIns, judged, told_to
@@ -20,12 +24,38 @@ NO_ANSWER = "No model gave an answer that can be used."
 NO_TESTS = "Nobody found tests for it that hold, so nobody can say if it's right."
 
 
+class OneForEachRun:
+    """The real models. All agents of a run share one of these, so that its requests are counted together."""
+
+    def __init__(
+        self, database: Database, keys: Keys, ceilings: Ceilings | None = None, outside: Outside | None = None
+    ) -> None:
+        self.database, self.keys = database, keys
+        self.ceilings, self.outside = ceilings or Ceilings(), outside or Outside()
+        self._one = asyncio.Lock()
+        self._last: tuple[UUID, Models] | None = None
+
+    async def __call__(self, desk: Desk, _: str) -> Models:
+        async with self._one:
+            if not self._last or self._last[0] != desk.run:
+                # After a restart, the run has used some of its requests already
+                used = await self.database.fetch(
+                    "select count(*) as requests from ai_requests where run = %s", str(desk.run)
+                )
+                log = DatabaseLog(self.database)
+                models = Models(
+                    str(desk.run), self.keys, log, self.ceilings, self.outside, requests=used[0]["requests"]
+                )
+                self._last = desk.run, models
+            return self._last[1]
+
+
 class Crew(StandIns):
     """ "models" gives whoever answers the questions about an approach, and "papers" the text that it comes from."""
 
     def __init__(
         self,
-        models: Callable[[Desk, str], Asks],
+        models: Callable[[Desk, str], Awaitable[Asks]],
         papers: Callable[[Desk, str], Awaitable[tuple[Source, ...]]],
         amount: Amount = ON_THE_SERVER,
         plant: int = 24,
@@ -40,7 +70,7 @@ class Crew(StandIns):
         if len(tries) < number:
             await desk.says_lines(_begins(one["name"], number))
             earlier = [Version(row["content"], row["complaint"]) for row in tries]
-            models = self.models(desk, approach)
+            models = await self.models(desk, approach)
             try:
                 made = await build(models, Task(**one["task"]), await self.papers(desk, approach), earlier)
             except Stopped as reason:
@@ -57,7 +87,7 @@ class Crew(StandIns):
         name = one["name"]
         watch = told_to(desk, approach, number, f"Tests {name} with examples that nobody has seen before.")
         checker = Checker(
-            self.models(desk, approach),
+            await self.models(desk, approach),
             Task(**one["task"]),
             await self.papers(desk, approach),
             self.amount,

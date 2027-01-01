@@ -22,6 +22,7 @@ type Stage = Literal[
     "finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready", "stopped"
 ]
 type Mode = Literal["compare", "explain"]
+OVER = ("ready", "stopped")
 CANCELLED = "You cancelled it."
 # Any number will do, as long as nothing else in this database uses it
 STARTING = 2027_01_02

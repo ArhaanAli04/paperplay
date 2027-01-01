@@ -1,0 +1,28 @@
+{
+  "problem": "A computer keeps a few pages in a small, fast memory, its cache. Programs ask for one page after the other. When a page isn't there and the cache is full, another one has to go. Load as few pages as possible.",
+  "oneStep": "One step is one request for a page: it's there already, or it has to be loaded.",
+  "form": "The example is { requests, slots: [{ slot }] }. \"requests\" is the list of pages that the program asks for, in this order. Each page is a whole number from 1. \"slots\" are the places in the cache, numbered from 1. At the start, all of them are empty.\nThere are no settings.\n\nRecord exactly one step for each request, in their order:\n- \"hit\", if the page is in the cache, with the facts { page, held }.\n- \"load\", if it isn't there and a place is free, with the facts { page, slot, held }. It goes into the free place with the smallest number.\n- \"swap\", if it isn't there and no place is free, with the facts { page, slot, old, held }. \"old\" is the page that goes, and the new page takes exactly its place, \"slot\".\n\n\"held\" is the list of pages that are in the cache after this request, one { page, slot } for each, in the order of the places. Empty places are left out.\n\n\"count\" is the number of pages loaded so far, so \"load\" and \"swap\" both count, and \"hit\" doesn't.\nReturn { missing }: the number of pages loaded in all.",
+  "facts": {
+    "first-in": "Papers call this method \"first in, first out\", or FIFO. A hit changes nothing about which page goes next.",
+    "least-used": "Papers call this method \"least recently used\", or LRU. Being loaded counts as being used.",
+    "best": "Papers call this method optimal, MIN or OPT. It knows all requests that are still to come. If several pages are never asked for again, the one with the smallest number goes."
+  },
+  "papers": {
+    "first-in": "reineke-2015",
+    "least-used": "reineke-2015",
+    "best": "reineke-2015"
+  },
+  "limits": [
+    {
+      "list": "requests",
+      "least": 1,
+      "most": 40
+    },
+    {
+      "list": "slots",
+      "least": 1,
+      "most": 5
+    }
+  ],
+  "settings": []
+}

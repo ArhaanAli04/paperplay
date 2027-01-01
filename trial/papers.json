@@ -51,5 +51,13 @@
     "year": 1995,
     "files": ["https://arxiv.org/pdf/cond-mat/0611743"],
     "says": ["average direction", "random", "interaction radius"]
+  },
+  {
+    "id": "reineke-2015",
+    "title": "On the Smoothness of Paging Algorithms",
+    "authors": "J. Reineke and A. Salinger",
+    "year": 2015,
+    "files": ["https://arxiv.org/pdf/1510.03362"],
+    "says": ["least-recently-used", "first-in first-out", "latest time in the future"]
   }
 ]

@@ -101,6 +101,7 @@ Node's version is in `.nvmrc` and Python's in `.python-version`. GitHub Actions 
 | `lock.yml` | Makes `package-lock.json` and `agents/uv.lock` when a package list changed, and commits them | By itself, on a `feature/` branch |
 | `pictures.yml` | Takes a picture of every screen in both sizes, and commits them to `docs/pictures/dayNN/` | Change `.github/ask/pictures.txt` and push, or by hand. With the word “design” in it, all designed screens are taken too, and with “next screens” only those in the newest look |
 | `live.yml` | Sends a few real requests to a free model through `agents/paperplay_agents/models.py`. For an agent, it commits the answers to `tests/saved-answers/` | Change `.github/ask/live.json` and push, or by hand. See `live-test.md` |
+| `live-run.yml` | Real Builders and the real Checker work on known concepts with a free model, in up to eight turns of `live-round.yml`, and the answers are committed to `tests/saved-answers/runs/` | Change `.github/ask/run.json` and push. See `live-test.md` |
 | `trial.yml` | Tries out real AI models on the three known concepts and commits the results to `trial/runs/` | Change `.github/ask/trial.json` and push, or by hand. See `live-test.md` |
 
 **What a cloud session may do there, tried on Day 2.** `R` is `owner/paperplay`.
