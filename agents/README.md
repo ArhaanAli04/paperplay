@@ -13,12 +13,14 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `quoted.py` | Marks text from outside as quoted, and cuts long papers to the parts that are needed |
 | `answers.py` | Finds the JSON or the code in what a model wrote |
 | `request_log.py` | What is written down about every request, without its text and without keys |
+| `costs.py` | The switch for paid use, the monthly limit, and what a run has cost. Also the calls `/costs` for the Settings screen |
 | `tracking.py` | Shows each run with all of its AI requests in Langfuse, and hides keys and addresses before. A run never waits for it |
 | `login.py` | Lets only the owner in: checks the token of every call |
 | `database.py` | The only way to the database: builds the tables, asks again after a pause, and holds the request log |
 | `migrations/` | The tables, as numbered steps. One that has run is never changed |
 | `engine.py` | The run: which agent comes after which, and how a run goes on after the server was gone |
 | `runs.py` | The runs in the database. Only the server that has a run may write to it |
+| `problem.py` | A plain reason for whoever calls, in the form that the app shows |
 | `run_calls.py` | The calls about runs: start, look, cancel, and the unfinished ones |
 | `stand_ins.py` | Simple stand-ins for the six agents, until each real one is in the live run. Their tests are real |
 | `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |

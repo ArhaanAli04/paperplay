@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { ID, MOMENTS, stands } from "./run.ts";
+import { costs } from "./costs.ts";
+import { ID, MOMENTS, stands, waiting } from "./run.ts";
 
 /** Without the service worker, so that the answers can be made-up ones. */
 const alone = (page: Page) => page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
@@ -109,7 +110,20 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       },
     })),
   ),
-  ...Object.entries(MOMENTS).map(([name, [stage, changes]]) => ({
+  // The settings: before a limit is chosen, with paid use on, at the limit, in a low window, and while the server sleeps
+  ...([["new", {}], ["on", { paid: true, rupees_a_month: 50 }], ["used-up", { free: 0, rupees: 123.4, paid: true, rupees_a_month: 100 }], ["low", { free: 7, paid: true, rupees_a_month: 50 }], ["away", "away"]] as const).map(([name, said]) => ({
+    name: `settings-${name}`,
+    open: async (page: Page) => {
+      if (name === "low") await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 640 } : { width: 1280, height: 600 });
+      await alone(page);
+      await costs(page, said);
+      await page.goto("/settings");
+      await page.locator(name === "away" ? ".message p" : "strong").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(700);
+    },
+  })),
+  ...Object.entries({ ...MOMENTS, waits: waiting() }).map(([name, [stage, changes]]) => ({
     name: `run-${name}`,
     open: async (page: Page) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -175,14 +189,21 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     },
   })),
   // The papers, and a low window, such as a page inside another app
-  ...(["papers", "low"] as const).map((name) => ({
+  ...(["papers", "papers-cost", "low"] as const).map((name) => ({
     name: `visual-${name}`,
     open: async (page: Page) => {
       if (name === "low") await page.setViewportSize(page.viewportSize()?.width === 390 ? { width: 390, height: 640 } : { width: 1280, height: 600 });
-      await page.goto("http://127.0.0.1:4174/visual.html?concept=route");
+      if (name === "papers-cost") {
+        await alone(page);
+        await page.route("**/api/visuals/route", async (route) => {
+          const answer = await route.fetch();
+          await route.fulfill({ response: answer, json: { ...(await answer.json()), cost: { requests: 11, paid: 2, rupees: 4.79 } } });
+        });
+      }
+      await page.goto(name === "papers-cost" ? "/watch/route" : "http://127.0.0.1:4174/visual.html?concept=route");
       await page.locator(".pic > *").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
-      if (name === "papers") await page.getByRole("button", { name: "Papers" }).click();
+      if (name !== "low") await page.getByRole("button", { name: "Papers" }).click();
       await page.waitForTimeout(400);
     },
   })),

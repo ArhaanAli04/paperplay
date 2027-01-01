@@ -20,6 +20,13 @@ export interface Approach {
   dropped: string;
 }
 
+/** What something needed from the AI models. "paid" is how many of the requests went to Claude Haiku. */
+export interface Cost {
+  requests: number;
+  paid: number;
+  rupees: number;
+}
+
 /** A run as the server shows it. */
 export interface Run {
   id: string;
@@ -35,7 +42,11 @@ export interface Run {
   approaches: Approach[];
   /** The finished visual, once it's ready. */
   visual: string | null;
+  /** Until when it waits, because the free requests of the day are used up and paid use is off. */
+  waits_until: string | null;
+  cost: Cost;
 }
+
 /**
  * "away" is a server that sleeps, starts or can't be reached, so asking again helps. With "says", it told us more.
  * Nothing helps against the others.
@@ -52,10 +63,11 @@ export function agents(): string {
 }
 
 const isRun = (one: unknown): one is Run =>
-  typeof one === "object" && one !== null && "id" in one && "concept" in one && "stage" in one && STAGES.some((stage) => stage === one.stage) && "approaches" in one && Array.isArray(one.approaches);
+  typeof one === "object" && one !== null && "id" in one && "concept" in one && "stage" in one && STAGES.some((stage) => stage === one.stage) && "approaches" in one && Array.isArray(one.approaches) && "cost" in one;
 const isShort = (one: unknown): one is Pick<Run, "id" | "concept"> => typeof one === "object" && one !== null && "id" in one && "concept" in one;
 
-async function call<T>(path: string, read: (said: unknown) => T | undefined, body?: object): Promise<Said<T>> {
+/** Asks the agent server. "read" takes what it needs from the answer, or nothing if it's not what it should be. */
+export async function call<T>(path: string, read: (said: unknown) => T | undefined, body?: object): Promise<Said<T>> {
   const how = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
   const answer = await ask(`${agents()}${path}`, { ...how, signal: AbortSignal.timeout(LONGEST) });
   const said: unknown = await answer?.json().catch(() => undefined);

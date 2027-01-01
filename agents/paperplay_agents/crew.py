@@ -10,9 +10,10 @@ from uuid import UUID
 from paperplay_agents.builder import Version, build
 from paperplay_agents.checker import Asks, CantCheck, Checker
 from paperplay_agents.checks import ON_THE_SERVER, Amount
+from paperplay_agents.costs import Spending
 from paperplay_agents.database import Database, DatabaseLog
 from paperplay_agents.engine import Drop
-from paperplay_agents.models import Ceilings, Models, Outside, Stopped
+from paperplay_agents.models import Ceilings, Models, Outside, Shared, Stopped
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Desk
@@ -25,13 +26,17 @@ NO_TESTS = "Nobody found tests for it that hold, so nobody can say if it's right
 
 
 class OneForEachRun:
-    """The real models. All agents of a run share one of these, so that its requests are counted together."""
+    """The real models. All agents of a run share one of these, so that its requests are counted together.
+
+    What Haiku may cost is the owner's choice on the Settings screen, and nothing until then.
+    """
 
     def __init__(
         self, database: Database, keys: Keys, ceilings: Ceilings | None = None, outside: Outside | None = None
     ) -> None:
         self.database, self.keys = database, keys
         self.ceilings, self.outside = ceilings or Ceilings(), outside or Outside()
+        self.spending, self.shared = Spending(database, keys, self.outside), Shared()
         self._one = asyncio.Lock()
         self._last: tuple[UUID, Models] | None = None
 
@@ -44,7 +49,14 @@ class OneForEachRun:
                 )
                 log = DatabaseLog(self.database)
                 models = Models(
-                    str(desk.run), self.keys, log, self.ceilings, self.outside, requests=used[0]["requests"]
+                    str(desk.run),
+                    self.keys,
+                    log,
+                    self.ceilings,
+                    self.outside,
+                    requests=used[0]["requests"],
+                    allowed=self.spending.allowed,
+                    shared=self.shared,
                 )
                 self._last = desk.run, models
             return self._last[1]

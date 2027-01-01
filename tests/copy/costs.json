@@ -1,0 +1,9 @@
+{
+  "free": 31,
+  "free_a_day": 45,
+  "free_again": "2027-01-02T00:00:00Z",
+  "rupees": 4.79,
+  "rupees_a_month": null,
+  "paid": false,
+  "haiku": true
+}

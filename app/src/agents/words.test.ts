@@ -2,9 +2,9 @@ import { expect, test } from "vitest";
 import { chance } from "../look/dust.ts";
 import { formOf, laid, pile } from "./forms.ts";
 import type { Approach, Run } from "./server.ts";
-import { leftOut, stepsDone, tryOf, wordsFor } from "./words.ts";
+import { costSays, leftOut, rupees, stepsDone, tryOf, wordsFor } from "./words.ts";
 
-const run = (more: Partial<Run>): Run => ({ id: "1", concept: "Shortest route", stage: "finding", agent: "finder", reason: "", number: 2, unit: "papers", says: "Brings two.", approaches: [], visual: null, ...more });
+const run = (more: Partial<Run>): Run => ({ id: "1", concept: "Shortest route", stage: "finding", agent: "finder", reason: "", number: 2, unit: "papers", says: "Brings two.", approaches: [], visual: null, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
 const approach = (more: Partial<Approach>): Approach => ({ name: "A*", code: "", attempt: 1, state: "waiting", tested: 0, dropped: "", ...more });
 const two = [approach({}), approach({ name: "Dijkstra" })];
 
@@ -34,6 +34,29 @@ test("under each approach stands its try, and whoever is out is mentioned with t
   expect(leftOut(left)).toBe("A* is out. It was wrong three times in a row.");
   expect(leftOut(run({ approaches: two }))).toBe("");
   expect(wordsFor({ run: left }, true, 0)).toEqual({ title: "Done", number: 1, unit: "approach", line: leftOut(left), tone: "found" });
+});
+
+test("whoever waits for free requests says how long, and when to come back", () => {
+  const until = new Date(2027, 0, 2, 5, 30).getTime();
+  const waits = run({ stage: "building", agent: "builders", waits_until: new Date(until).toISOString() });
+  const say = (before: number, of = waits) => {
+    const { title, number, unit, line, tone } = wordsFor({ run: of }, true, 0, until - before * 60_000);
+    return [title, number, unit, line, tone];
+  };
+  const line = "Today’s free requests are used up. Open this again after 5:30\u00A0AM.";
+  expect(say(9 * 60 + 20)).toEqual(["Waiting", 9, "hours to go", line, "low"]);
+  expect(say(91).slice(0, 3)).toEqual(["Waiting", 2, "hours to go"]);
+  expect(say(90).slice(0, 3)).toEqual(["Waiting", 90, "minutes to go"]);
+  expect(say(0.5).slice(0, 3)).toEqual(["Waiting", 1, "minute to go"]);
+  // From then on it works again, and a finished run never waits
+  expect(say(0)[0]).toBe("Builders");
+  expect(say(60, run({ stage: "stopped", agent: null, waits_until: waits.waits_until }))[0]).toBe("Stopped");
+});
+
+test("what it cost is said in a few words", () => {
+  const say = (requests: number, paid: number, amount: number) => costSays({ requests, paid, rupees: amount });
+  expect([say(0, 0, 0), say(9, 0, 0), say(11, 2, 4.8), say(11, 1, 5), say(3, 1, 0)]).toEqual(["", "Free models only. ₹0", "Claude Haiku helped. ₹4.80", "Claude Haiku helped. ₹5", "Claude Haiku helped. Less than ₹0.01"]);
+  expect([0, 0.5, 99.99, 123, 1234.5].map(rupees)).toEqual(["₹0", "₹0.50", "₹99.99", "₹123", "₹1,234.50"]);
 });
 
 test("the six are counted in their order", () => {

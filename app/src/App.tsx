@@ -9,6 +9,7 @@ import { First, hasStarted } from "./mine/First.tsx";
 import { ListPage } from "./mine/ListPage.tsx";
 import { Nowhere, WatchPage } from "./mine/WatchPage.tsx";
 import { pageAt } from "./pages.ts";
+import { SettingsPage } from "./settings/SettingsPage.tsx";
 
 export function App() {
   const session = useSession();
@@ -27,5 +28,6 @@ function Mine({ email }: { email: string }) {
   if (page.name === "nowhere") return <Nowhere />;
   if (page.name === "watch") return <WatchPage key={page.id} id={page.id} />;
   if (page.name === "run") return agents() ? <WorkPage key={page.id} id={page.id} /> : <Nowhere />;
+  if (page.name === "settings") return agents() ? <SettingsPage /> : <Nowhere />;
   return started ? <ListPage email={email} /> : <First done={() => setStarted(true)} />;
 }

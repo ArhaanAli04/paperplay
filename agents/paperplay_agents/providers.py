@@ -6,7 +6,7 @@ Each sends one request and nothing twice. What to do about trouble is decided in
 import asyncio
 import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NamedTuple
 
@@ -70,7 +70,11 @@ class Keys:
     @staticmethod
     def from_environment() -> "Keys":
         """The only place that reads them. A key that isn't set is empty, and then its model isn't asked."""
-        return Keys(os.environ.get("OPENROUTER_API_KEY", ""), os.environ.get("ANTHROPIC_API_KEY", ""))
+        return Keys.of(os.environ)
+
+    @staticmethod
+    def of(settings: Mapping[str, str]) -> "Keys":
+        return Keys(settings.get("OPENROUTER_API_KEY", "").strip(), settings.get("ANTHROPIC_API_KEY", "").strip())
 
     def hide(self, text: str) -> str:
         return clean(text, self.openrouter, self.anthropic)

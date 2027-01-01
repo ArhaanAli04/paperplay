@@ -37,3 +37,9 @@ services:
       # Only for a project outside of Europe. It's https://cloud.langfuse.com without it
       - key: LANGFUSE_HOST
         sync: false
+      # The AI models. Without a key, its model is never asked. Haiku costs money, so its key alone changes nothing:
+      # paid use is off until the owner switches it on in the app, with a monthly limit
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

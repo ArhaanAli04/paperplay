@@ -4,7 +4,9 @@ import * as server from "./server.ts";
 import type { Run, Said } from "./server.ts";
 
 /** In milliseconds: between two questions, before a server that didn't answer is asked again, and until a slow answer is mentioned. */
-const [EVERY, AGAIN, SLOW] = [2500, 4000, 3500];
+export const [EVERY, AGAIN, SLOW] = [2500, 4000, 3500];
+/** While it waits for the free requests of the next day, nothing happens that anybody has to see at once. */
+const WAITING = 60_000;
 
 /** The run that this device has started or found last. So its page opens at once, and a start that got lost is repeated. */
 export interface Kept {
@@ -47,6 +49,13 @@ export function begin(concept: string): string {
 }
 
 export const isOver = ({ stage }: Run) => stage === "ready" || stage === "stopped";
+
+/** Until when it waits for free requests, in milliseconds since 1970. Nothing if it doesn't, or not any more. */
+export function waitsUntil(run: Run | undefined, now: number): number | undefined {
+  if (!run?.waits_until || isOver(run)) return undefined;
+  const until = Date.parse(run.waits_until);
+  return until > now ? until : undefined;
+}
 
 /** What is known about a run right now. */
 export interface Seen {
@@ -96,7 +105,7 @@ export function follow(id: string, tell: (seen: Seen) => void): { end: () => voi
     asking = false;
     // Signed out, or over for another reason
     if (ended || current().state !== "in") return;
-    if (take(said)) next = setTimeout(() => void step(), said.ok ? EVERY : AGAIN);
+    if (take(said)) next = setTimeout(() => void step(), said.ok ? (waitsUntil(said.value, Date.now()) ? WAITING : EVERY) : AGAIN);
     else end();
   }
   const back = () => {

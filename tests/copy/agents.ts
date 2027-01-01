@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Run } from "../../app/src/agents/server.ts";
+import { money } from "./costs.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 type Answer = Omit<Run, "id">;
@@ -21,6 +22,7 @@ export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-
 
 if (import.meta.main) {
   const [port = 4176, pace = 1.1] = process.argv.slice(2).map(Number);
+  const costs = money();
   const begun = new Map<string, { at: number; cancelled?: true }>();
   async function play(asked: IncomingMessage, answer: ServerResponse): Promise<unknown> {
     const say = (status: number, body: object) => answer.writeHead(status, { ...OPEN, "Content-Type": "application/json" }).end(JSON.stringify(body));
@@ -28,10 +30,17 @@ if (import.meta.main) {
     if (asked.method === "OPTIONS") return answer.writeHead(204, OPEN).end();
     if (where === "health") return say(200, { status: "ok" });
     if (!asked.headers.authorization) return say(401, { problem: "Sign in first." });
-    if (asked.method === "POST" && !id) {
+    const sent = async () => {
       const parts: Uint8Array[] = [];
       for await (const part of asked) parts.push(part);
-      const wanted: { id: string } = JSON.parse(Buffer.concat(parts).toString());
+      return JSON.parse(Buffer.concat(parts).toString());
+    };
+    if (where === "costs") {
+      const [status, body] = asked.method === "POST" ? costs.change(await sent()) : ([200, costs.now()] as const);
+      return say(status, body);
+    }
+    if (asked.method === "POST" && !id) {
+      const wanted: { id: string } = await sent();
       if (!begun.has(wanted.id)) begun.set(wanted.id, { at: Date.now() });
       return say(200, { id: wanted.id, ...STAGES[0] });
     }

@@ -7,8 +7,10 @@ from uuid import UUID
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, StringConstraints
 
+from paperplay_agents.costs import Cost, cost_of
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
+from paperplay_agents.problem import Problem
 from paperplay_agents.runs import Busy, Mode, Stage
 
 type Agent = Literal["finder", "decider", "builders", "checker", "artist", "reviewer"]
@@ -20,14 +22,6 @@ AGENT_OF: dict[Stage, Agent] = {
     "drawing": "artist",
     "reviewing": "reviewer",
 }
-
-
-class Problem(Exception):
-    """An answer that isn't what was asked for, with one sentence for people."""
-
-    def __init__(self, status: int, says: str) -> None:
-        super().__init__(says)
-        self.status, self.says = status, says
 
 
 class Wanted(BaseModel):
@@ -48,6 +42,8 @@ class Short(BaseModel):
     # Who works on it now. Nobody, while it waits for the owner and once it's over
     agent: Agent | None
     started_at: datetime
+    # It waits for the free requests of the next day, which are there from then on
+    waits_until: datetime | None
 
 
 # "written" means that nobody has tested it yet
@@ -79,6 +75,7 @@ class Seen(Short):
     approaches: list[Shown]
     # Only once it's ready
     visual: str | None
+    cost: Cost
 
 
 def add_calls(app: FastAPI) -> None:
@@ -133,6 +130,7 @@ async def _seen(engine: Engine, run: UUID) -> Seen:
         says=progress.get("says", ""),
         approaches=[_shown(one, row["stage"]) for one in shown],
         visual=row["visual"] if row["stage"] == "ready" else None,
+        cost=await cost_of(engine.database, run),
     )
 
 
@@ -155,7 +153,7 @@ def _state(one: Row, stage: Stage) -> State:
 
 def _short(row: Row) -> Row:
     kept = {name: row[name] for name in ("id", "concept", "stage", "started_at")}
-    return {**kept, "agent": AGENT_OF.get(row["stage"])}
+    return {**kept, "agent": AGENT_OF.get(row["stage"]), "waits_until": row["waits_until"]}
 
 
 def _engine(request: Request) -> Engine:
