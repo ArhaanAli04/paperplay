@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
 import { goTo, Link } from "../Link.tsx";
 import { smooth } from "../look/dust.ts";
@@ -9,17 +9,10 @@ import { begin, isOver, remember, remembered } from "./follow.ts";
 import { hasCells } from "./forms.ts";
 import { AGENTS, type Run } from "./server.ts";
 import { useDust } from "./useDust.ts";
+import { useOnline } from "./useOnline.ts";
 import { useRun } from "./useRun.ts";
-import { leftOut, NAMES, stepsDone, tryOf, wordsFor } from "./words.ts";
+import { costSays, leftOut, NAMES, stepsDone, tryOf, wordsFor } from "./words.ts";
 import "./agents.css";
-
-const internet = (changed: () => void) => {
-  for (const name of ["online", "offline"]) window.addEventListener(name, changed);
-  return () => {
-    for (const name of ["online", "offline"]) window.removeEventListener(name, changed);
-  };
-};
-const useOnline = () => useSyncExternalStore(internet, () => navigator.onLine, () => true);
 
 /** Full seconds since "on" became true. */
 function useSeconds(on: boolean): number {
@@ -66,10 +59,24 @@ function Counting({ to }: { to: number }) {
   return <strong ref={place} />;
 }
 
+/** Ends the run. It asks once, because nothing brings it back. */
+function Cancel({ cancel }: { cancel: () => void }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return undefined;
+    const late = setTimeout(() => setSure(false), 5000);
+    return () => clearTimeout(late);
+  }, [sure]);
+  return (
+    <button type="button" className={sure ? "sure" : ""} onClick={() => (sure ? cancel() : setSure(true))}>
+      {sure ? "Yes, cancel it" : "Cancel"}
+    </button>
+  );
+}
+
 /** The six agents: one bar for each, or a list with their names. */
 function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
   const [open, setOpen] = useState(false);
-  const [sure, setSure] = useState(false);
   const island = useRef<HTMLDivElement>(null);
   const before = useRef(0);
   const done = stepsDone(run);
@@ -79,15 +86,9 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
     before.current = 0;
     if (now && old > 0 && !lessMotion()) now.animate([{ height: `${old}px` }, { height: `${now.getBoundingClientRect().height}px` }], { duration: 520, easing: SOFT });
   });
-  useEffect(() => {
-    if (!sure) return undefined;
-    const late = setTimeout(() => setSure(false), 5000);
-    return () => clearTimeout(late);
-  }, [sure]);
   const turn = () => {
     before.current = island.current?.getBoundingClientRect().height ?? 0;
     setOpen(!open);
-    setSure(false);
   };
   return (
     <div ref={island} className={`island glass${open ? " all" : ""}`}>
@@ -116,9 +117,7 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
       {open && (
         <div className="more">
           <p>You can close this. Every step is saved.</p>
-          <button type="button" className={sure ? "sure" : ""} onClick={() => (sure ? cancel() : setSure(true))}>
-            {sure ? "Yes, cancel it" : "Cancel"}
-          </button>
+          <Cancel cancel={cancel} />
         </div>
       )}
     </div>
@@ -149,8 +148,10 @@ export function WorkPage({ id }: { id: string }) {
   const [visual, setVisual] = useState<Visual>();
   const concept = run?.concept ?? remembered()?.concept ?? "";
   const words = wordsFor(seen, useOnline(), useSeconds(away !== undefined));
-  const { canvas, stage } = useDust(away ? undefined : run, visual);
   const over = run && isOver(run);
+  const stands = away !== undefined || words.title === "Waiting";
+  const { canvas, stage } = useDust(stands ? undefined : run, visual);
+  const cost = run && over ? costSays(run.cost) : "";
   const made = run?.visual ?? undefined;
 
   useEffect(() => {
@@ -189,6 +190,15 @@ export function WorkPage({ id }: { id: string }) {
       All visuals
     </Link>
   );
+  // Nothing happens until tomorrow, unless the owner lets Haiku help
+  else if (!away && stands) foot = (
+    <div className="waits">
+      <Link to="/settings" className="solid">
+        Settings
+      </Link>
+      <Cancel cancel={cancel} />
+    </div>
+  );
   return (
     <main className={`working ${words.tone}`}>
       <i className="light" />
@@ -201,7 +211,7 @@ export function WorkPage({ id }: { id: string }) {
         <b>{concept}</b>
       </header>
       <div ref={stage} className="stage">
-        {run && !away && <Each run={run} />}
+        {run && !stands && <Each run={run} />}
       </div>
       <section>
         <h1>{words.title}</h1>
@@ -212,6 +222,7 @@ export function WorkPage({ id }: { id: string }) {
           </p>
         )}
         <em className={words.number === undefined ? "large" : ""}>{words.line}</em>
+        {cost && <p className="cost">{cost}</p>}
       </section>
       {/* Read out once for each agent, and not for every number on the way */}
       <output className="unseen">{away ? `${words.title}. ${words.line}` : `${words.title}. ${words.number ?? ""} ${words.unit ?? ""}. ${words.line}`}</output>

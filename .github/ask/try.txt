@@ -1,1 +1,1 @@
-
+settings run.spec home.spec login visual.spec online gallery

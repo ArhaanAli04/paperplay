@@ -3,18 +3,25 @@
     "concept": "Shortest route",
     "stage": "finding",
     "agent": "finder",
+    "waits_until": null,
     "mode": null,
     "reason": "",
     "number": 2,
     "unit": "papers",
     "says": "Brings two papers that were ready.",
     "approaches": [],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "deciding",
     "agent": "decider",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 2,
@@ -38,12 +45,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "waiting_for_you",
     "agent": null,
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 2,
@@ -67,12 +80,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "building",
     "agent": "builders",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 175,
@@ -96,12 +115,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "checking",
     "agent": "checker",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 26,
@@ -125,12 +150,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "building",
     "agent": "builders",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 175,
@@ -154,12 +185,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "checking",
     "agent": "checker",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 26,
@@ -183,12 +220,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "drawing",
     "agent": "artist",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 32,
@@ -212,12 +255,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "reviewing",
     "agent": "reviewer",
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": 2,
@@ -241,12 +290,18 @@
         "dropped": ""
       }
     ],
-    "visual": null
+    "visual": null,
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   },
   {
     "concept": "Shortest route",
     "stage": "ready",
     "agent": null,
+    "waits_until": null,
     "mode": "compare",
     "reason": "",
     "number": null,
@@ -270,6 +325,11 @@
         "dropped": ""
       }
     ],
-    "visual": "route"
+    "visual": "route",
+    "cost": {
+      "requests": 0,
+      "paid": 0,
+      "rupees": 0.0
+    }
   }
 ]

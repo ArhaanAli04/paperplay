@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
+import { agents } from "../agents/server.ts";
 import { Work } from "../agents/Work.tsx";
 import { type CardPicture, cardPicture } from "../home/play.ts";
 import { Link } from "../Link.tsx";
 import { signOut } from "../login/session.ts";
 import { land, leave } from "../look/fly.ts";
+import { Icon } from "../look/Icon.tsx";
 import { useMedia } from "../visual/useMedia.ts";
 import { WIDE } from "../visual/VisualScreen.tsx";
 import { Loading, Problem } from "./Message.tsx";
@@ -142,6 +144,11 @@ export function ListPage({ email }: { email: string }) {
       </div>
       <header>
         <h1>PaperPlay</h1>
+        {agents() !== "" && (
+          <Link to="/settings" className="sign glass" label="Settings">
+            <Icon of="settings" />
+          </Link>
+        )}
       </header>
       {!loaded && <Loading />}
       {loaded?.ok === false && <Problem why={loaded.why} again={again} />}

@@ -126,7 +126,18 @@
         "movable": { "description": "Settings that change the winner. The app offers only values that were tested.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/Movable" } },
         "rivals": { "description": "Approaches that Compare looks at first.", "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/Rival" } },
         "player": { "description": "The version of the player that this visual was checked with.", "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$" },
-        "public": { "description": "Off, unless the owner switches it on.", "type": "boolean" }
+        "public": { "description": "Off, unless the owner switches it on.", "type": "boolean" },
+        "cost": { "description": "What the AI models needed for it. A visual that nobody counted for has none.", "$ref": "#/$defs/Cost" }
+      }
+    },
+    "Cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "paid", "rupees"],
+      "properties": {
+        "requests": { "description": "All requests to AI models.", "type": "integer", "minimum": 0, "maximum": 1000 },
+        "paid": { "description": "How many of them went to Claude Haiku. The others were free.", "type": "integer", "minimum": 0, "maximum": 1000 },
+        "rupees": { "type": "number", "minimum": 0, "maximum": 1000 }
       }
     },
     "Paper": {

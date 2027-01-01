@@ -17,10 +17,14 @@ from psycopg import OperationalError
 from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 
+from paperplay_agents.costs import Spending, add_cost_calls
 from paperplay_agents.database import Database
 from paperplay_agents.engine import Agents, Engine
 from paperplay_agents.login import Login, Refused
-from paperplay_agents.run_calls import Problem, add_calls
+from paperplay_agents.models import Outside
+from paperplay_agents.problem import Problem
+from paperplay_agents.providers import Keys
+from paperplay_agents.run_calls import add_calls
 from paperplay_agents.stand_ins import StandIns
 from paperplay_agents.tracking import Tracker
 
@@ -28,7 +32,12 @@ log = logging.getLogger("uvicorn.error")
 OPEN = {"/health"}
 
 
-def make(settings: dict[str, str], agents: Agents | None = None, tracker: Tracker | None = None) -> FastAPI:
+def make(
+    settings: dict[str, str],
+    agents: Agents | None = None,
+    tracker: Tracker | None = None,
+    outside: Outside | None = None,
+) -> FastAPI:
     """The server with these settings. Each one that is missing closes something, and never opens it."""
 
     @asynccontextmanager
@@ -41,6 +50,7 @@ def make(settings: dict[str, str], agents: Agents | None = None, tracker: Tracke
             if database
             else None
         )
+        app.state.spending = Spending(database, Keys.of(settings), outside) if database else None
         building = asyncio.create_task(_build(database, engine)) if database and engine else None
         yield
         if database and engine and building:
@@ -48,11 +58,11 @@ def make(settings: dict[str, str], agents: Agents | None = None, tracker: Tracke
             await asyncio.gather(building, return_exceptions=True)
             await engine.close()
             await database.close()
-            app.state.database = app.state.engine = None
+            app.state.database = app.state.engine = app.state.spending = None
 
     # Without its own pages about the calls, because nobody needs them who isn't signed in
     app = FastAPI(title="PaperPlay agents", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.database = app.state.engine = None
+    app.state.database = app.state.engine = app.state.spending = None
     login = Login.from_environment(settings)
 
     @app.middleware("http")
@@ -77,6 +87,7 @@ def make(settings: dict[str, str], agents: Agents | None = None, tracker: Tracke
     app.get("/health")(health)
     app.get("/me")(me)
     add_calls(app)
+    add_cost_calls(app)
     app.add_exception_handler(Problem, _say)
     app.add_exception_handler(RequestValidationError, _say)
     app.add_exception_handler(OperationalError, _say)

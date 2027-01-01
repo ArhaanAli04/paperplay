@@ -1,6 +1,6 @@
 /** What the Working screen says: who works, one number, and one sentence. */
-import { isOver, type Seen } from "./follow.ts";
-import { type Agent, AGENTS, type Approach, type Run } from "./server.ts";
+import { isOver, type Seen, waitsUntil } from "./follow.ts";
+import { type Agent, AGENTS, type Approach, type Cost, type Run } from "./server.ts";
 
 export const NAMES: Record<Agent, string> = { finder: "Finder", decider: "Decider", builders: "Builders", checker: "Checker", artist: "Artist", reviewer: "Reviewer" };
 
@@ -40,8 +40,22 @@ export const leftOut = ({ approaches }: Run): string =>
     .map(({ name, dropped }) => `${name} is out. ${dropped}`)
     .join(" ");
 
+const clock = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
+/** An hour of the day where the owner is, such as "5:30 AM". Its two halves stay on one line. */
+export const timeOf = (at: number): string => clock.format(at).replaceAll(/\s/gu, "\u00A0");
+
+const money = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const exact = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const rupees = (amount: number): string => `₹${(Number.isInteger(amount) ? money : exact).format(amount)}`;
+
+/** Did Claude Haiku help, and what did it cost? Nothing, if no model was asked. */
+export function costSays({ requests, paid, rupees: amount }: Cost): string {
+  if (requests === 0) return "";
+  return paid > 0 ? `Claude Haiku helped. ${amount > 0 ? rupees(amount) : "Less than ₹0.01"}` : "Free models only. ₹0";
+}
+
 /** "waited" is how many seconds the server has been away. */
-export function wordsFor({ run, away, problem }: Seen, online: boolean, waited: number): Words {
+export function wordsFor({ run, away, problem }: Seen, online: boolean, waited: number, now = Date.now()): Words {
   if (problem) return { title: "That didn’t work", line: problem, tone: "low" };
   if (run && isOver(run)) {
     if (run.stage === "stopped") return { title: "Stopped", line: run.reason, tone: "low" };
@@ -52,6 +66,12 @@ export function wordsFor({ run, away, problem }: Seen, online: boolean, waited: 
   if (away && !online) return { title: "No internet", line: run ? "Nothing is lost. It goes on once you’re back." : "It starts once you’re back.", tone: "low" };
   if (away) return { title: "Waking up", number: waited, unit: waited === 1 ? "second" : "seconds", line: away.says ?? "About a minute.", tone: "search" };
   if (!run) return { title: "Starting", line: "", tone: "search" };
+  const until = waitsUntil(run, now);
+  if (until !== undefined) {
+    const minutes = Math.ceil((until - now) / 60_000);
+    const [number, unit] = minutes > 90 ? [Math.round(minutes / 60), "hours to go"] : [minutes, minutes === 1 ? "minute to go" : "minutes to go"];
+    return { title: "Waiting", number, unit, line: `Today’s free requests are used up. Open this again after ${timeOf(until)}.`, tone: "low" };
+  }
   const title = run.agent ? NAMES[run.agent] : "Your check";
   return run.number === null ? { title, line: "", tone: "search" } : { title, number: run.number, unit: run.unit, line: run.says, tone: "search" };
 }

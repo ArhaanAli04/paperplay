@@ -10,6 +10,7 @@ place in it: the second time, it's there already.
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, NamedTuple
 from uuid import UUID, uuid5
 
@@ -85,7 +86,8 @@ class Runs:
     async def one(self, run: UUID) -> Row | None:
         """Also says if nobody works on it. "free" is never true for one that is finished."""
         rows = await self.database.fetch(
-            "select *, stage not in ('ready', 'stopped') and (held_by is null or held_until < now()) as free, "
+            "select *, stage not in ('ready', 'stopped') and (held_by is null or held_until < now()) "
+            "and (waits_until is null or waits_until <= now()) as free, "
             "(select id from visuals where run_id = runs.id) as visual from runs where id = %s",
             run,
         )
@@ -116,12 +118,29 @@ class Runs:
             run,
         )
 
+    async def wait(self, run: UUID, server: UUID, until: datetime) -> None:
+        """Puts it down until there are free requests again. Everything that is done stays as it is."""
+        await self.database.fetch(
+            "update runs set waits_until = %s, held_by = null, held_until = null, changed_at = now() "
+            "where id = %s and held_by = %s and stage not in ('ready', 'stopped')",
+            until,
+            run,
+            server,
+        )
+
+    async def wait_no_longer(self) -> list[Row]:
+        return await self.database.fetch(
+            "update runs set waits_until = null where waits_until is not null "
+            "and stage not in ('ready', 'stopped') returning id"
+        )
+
     async def take(self, run: UUID, server: UUID, seconds: float) -> Row | None:
         """Gives the run to this server, unless another one has it or it's finished."""
         rows = await self.database.fetch(
             "update runs set lost = lost + (held_by is not null and held_by <> %s)::int, held_by = %s, "
-            "held_until = now() + make_interval(secs => %s) "
+            "held_until = now() + make_interval(secs => %s), waits_until = null "
             "where id = %s and stage not in ('ready', 'stopped') "
+            "and (waits_until is null or waits_until <= now()) "
             "and (held_by is null or held_by = %s or held_until < now()) returning *",
             server,
             server,

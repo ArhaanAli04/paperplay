@@ -24,8 +24,12 @@ export const MOMENTS = {
     },
   ],
   left: ["drawing", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
+  costly: ["ready", { cost: { requests: 11, paid: 2, rupees: 4.79 } }],
   explained: ["ready", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
 } as const satisfies Record<string, [Stage, Partial<Run>]>;
+
+/** The free requests are used up, and the next ones come in a little more than nine hours, whenever this is asked. */
+export const waiting = (): [Stage, Partial<Run>] => ["building", { waits_until: new Date(Date.now() + 9.2 * 3_600_000).toISOString() }];
 
 /** From now on, the agent server says the same for every question: a run at this stage, or nothing at all. */
 export async function stands(page: Page, stage: Stage | "away", changes: Omit<Partial<Run>, "approaches"> & { approaches?: readonly Approach[] } = {}): Promise<void> {

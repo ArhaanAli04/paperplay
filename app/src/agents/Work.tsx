@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { goTo } from "../Link.tsx";
 import { Icon } from "../look/Icon.tsx";
-import { begin, type Kept, remember, remembered, type Seen } from "./follow.ts";
+import { begin, type Kept, remember, remembered, type Seen, waitsUntil } from "./follow.ts";
 import { AGENTS, agents, unfinished } from "./server.ts";
 import { useRun } from "./useRun.ts";
 import { stepsDone } from "./words.ts";
@@ -14,6 +14,7 @@ function howFar({ run, away }: Seen): string {
   if (run?.stage === "ready") return "Ready";
   if (run?.stage === "stopped") return "Stopped";
   if (away) return "Waking up";
+  if (waitsUntil(run, Date.now())) return "Waiting";
   return run ? `Step ${Math.min(AGENTS.length, stepsDone(run) + 1)} of ${AGENTS.length}` : "Opening";
 }
 

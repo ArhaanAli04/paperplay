@@ -1,0 +1,268 @@
+/* The settings: the free models and Haiku, each with its one huge number. */
+
+.settings .both {
+  display: grid;
+  gap: 34px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px var(--edge) calc(28px + var(--bottom));
+  animation: arrive 0.45s ease-out;
+}
+
+.settings section {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.settings h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+}
+
+.settings strong {
+  margin: 16px 0 10px -0.03em;
+  font-size: 112px;
+}
+
+.settings strong.money {
+  font-size: 84px;
+}
+
+.settings section > span {
+  color: var(--soft);
+}
+
+/* Each grain is a request. Nothing here has a colour, because nothing works and nothing is found */
+.grains {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 9px;
+  margin: 20px 0 16px;
+}
+
+.grains u {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.grains .left {
+  background: var(--ink);
+}
+
+.bar-of {
+  height: 8px;
+  margin: 20px 0 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+.bar-of u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.settings em {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+
+/* ---------------------------------------------------------------- the switch and the limit */
+
+.settings ul {
+  margin-top: 18px;
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.settings li {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 0 8px 0 20px;
+}
+
+.settings li + li {
+  box-shadow: inset 20px 0.5px 0 -20px var(--hair), inset 0 0.5px var(--hair);
+}
+
+.settings li b {
+  flex: 1;
+  font-weight: 400;
+  letter-spacing: -0.008em;
+  text-align: left;
+}
+
+.settings li:has([role="switch"]) {
+  padding: 0;
+}
+
+.settings [role="switch"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px 0 20px;
+}
+
+.settings [role="switch"]:focus-visible {
+  outline-offset: -4px;
+  border-radius: 24px;
+}
+
+.settings li small,
+.settings .small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.settings .small {
+  margin: 12px 20px 0;
+  text-wrap: pretty;
+}
+
+[role="switch"] i {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--fill);
+  transition: background 0.3s;
+}
+
+[role="switch"] u {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 34px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--ink);
+  transition: transform 0.55s var(--give), background 0.3s;
+}
+
+[role="switch"][aria-checked="true"] i {
+  background: var(--ink);
+}
+
+[role="switch"][aria-checked="true"] u {
+  background: var(--night);
+  transform: translateX(18px);
+}
+
+/* On its way: it turns once the server has it */
+[role="switch"][aria-busy="true"] i {
+  animation: asks 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes asks {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.settings [aria-disabled="true"] :is(i, .icon) {
+  opacity: 0.35;
+}
+
+.settings li > button:not([role]) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.settings li > button:not([role]) .icon {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--fill);
+  transition: transform 0.55s var(--give);
+}
+
+.settings li > button:not([role]):active .icon {
+  transform: scale(1.15);
+}
+
+.settings li output {
+  min-width: 3.4em;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .sent output {
+  color: var(--soft);
+}
+
+/* While the server can't be reached, the numbers are those of before */
+.settings .old strong {
+  opacity: 0.5;
+}
+
+@media (min-width: 1000px) {
+  .settings .both {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 96px;
+    max-width: 1180px;
+    padding-top: clamp(20px, 7dvh, 72px);
+  }
+
+  .settings h2 {
+    font-size: 28px;
+  }
+
+  .settings strong {
+    margin: 30px 0 20px -0.03em;
+    font-size: 220px;
+  }
+
+  .settings strong.money {
+    /* Both stand on the same line, whatever their size is */
+    margin-top: 82px;
+    font-size: 155px;
+  }
+
+  .settings section > span {
+    font-size: 20px;
+  }
+
+  .grains {
+    gap: 12px;
+  }
+
+  .bar-of {
+    margin-top: 26px;
+  }
+
+  .settings em {
+    font-size: 17px;
+  }
+}
+
+/* A low window has no room for numbers of that size */
+@media (min-width: 1000px) and (max-height: 720px) {
+  .settings strong {
+    margin-top: 20px;
+    font-size: 150px;
+  }
+
+  .settings strong.money {
+    margin-top: 51px;
+    font-size: 110px;
+  }
+}

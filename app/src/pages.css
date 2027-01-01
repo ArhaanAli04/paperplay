@@ -23,6 +23,13 @@
   text-align: left;
 }
 
+/* It goes up with the name */
+.home > header .sign {
+  position: absolute;
+  top: calc(18px + var(--top));
+  right: max(16px, calc(50% - 264px));
+}
+
 .bar {
   position: fixed;
   z-index: 2;
@@ -205,6 +212,11 @@ output.message {
 
   .home h1 {
     font-size: 44px;
+  }
+
+  .home > header .sign {
+    top: calc(39px + var(--top));
+    right: max(48px, calc(50% - 636px));
   }
 
   .bar {

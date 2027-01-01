@@ -14,7 +14,7 @@ const { begin, follow, remembered, remember } = await import("./follow.ts");
 const { cancel, unfinished } = await import("./server.ts");
 
 const ID = "0c5b6f0e-0d7c-4a8e-9f0a-111111111111";
-const run = (stage: string, more = {}) => ({ id: ID, concept: "Shortest route", stage, agent: null, reason: "", number: 2, unit: "papers", says: "", approaches: [], visual: null, ...more });
+const run = (stage: string, more = {}) => ({ id: ID, concept: "Shortest route", stage, agent: null, reason: "", number: 2, unit: "papers", says: "", approaches: [], visual: null, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
 let asked: string[] = [];
 let answer: (method: string, path: string, body: string) => Response | Promise<Response>;
 const kept = new Map<string, string>();
@@ -159,4 +159,21 @@ test("whoever signs out takes the run along", () => {
   session.state = "out";
   for (const listener of session.listeners) listener();
   expect([remembered(), kept.size]).toEqual([undefined, 0]);
+});
+
+test("a run that waits for tomorrow's free requests is asked about once a minute, and then as often as before", async () => {
+  vi.setSystemTime("2027-01-01T18:00:00Z");
+  let until: string | null = "2027-01-02T00:00:00Z";
+  answer = () => Response.json(run("building", { waits_until: until }));
+  const { end } = watch();
+  await vi.advanceTimersByTimeAsync(59_000);
+  expect(asked).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(asked).toHaveLength(2);
+  until = null;
+  await vi.advanceTimersByTimeAsync(60_100);
+  expect(asked).toHaveLength(3);
+  await vi.advanceTimersByTimeAsync(5100);
+  expect(asked).toHaveLength(5);
+  end();
 });
