@@ -92,11 +92,12 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
     name,
     open: async (page: Page) => {
       if (writes) await page.emulateMedia({ reducedMotion: "no-preference" });
+      // Without the service worker, so that the answers can be made-up ones
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
+      if (name !== "first") await page.context().clearCookies();
       await page.goto("/nowhere");
-      await page.evaluate((first) => {
-        if (first) localStorage.removeItem("started");
-        else localStorage.clear();
-      }, name === "first");
+      await page.getByText(name === "first" ? "There’s no such page." : "See how").waitFor();
+      await page.evaluate(() => localStorage.removeItem("started"));
       const [status, text] = name === "login-stranger" ? [403, "can’t open"] : name === "login-closed" ? [503, "isn’t set up"] : [200, name === "first" ? "Pick an idea" : "See how"];
       if (status !== 200) await page.route("**/api/login", (route) => route.fulfill({ status: 503, json: { problem: "No." } }));
       if (status === 403) await page.route("**/api/session*", (route) => route.fulfill({ status, json: { problem: "No." } }));
