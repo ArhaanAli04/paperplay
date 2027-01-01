@@ -28,8 +28,8 @@ export function tryOf({ state, attempt }: Approach): string {
   const nth = TRIES[attempt - 1] ?? `${attempt}th`;
   if (state === "waiting") return "";
   if (state === "dropped") return "Out";
-  if (state === "failed") return `${nth} try was wrong`;
-  if (state === "passed") return attempt > 1 ? `Right on the ${nth.toLowerCase()} try` : "Right";
+  if (state === "failed") return `${nth} try failed`;
+  if (state === "passed") return attempt > 1 ? `Right, ${nth.toLowerCase()} try` : "Right";
   return `${nth} try`;
 }
 

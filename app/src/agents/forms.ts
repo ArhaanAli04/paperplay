@@ -58,7 +58,7 @@ export function pile(many: number, room: Box, most: number, state: Approach["sta
   const rows = Math.max(1, Math.floor(most / columns));
   const step = Math.min(room.width / columns, room.height / rows, 54);
   const count = Math.min(columns * rows, many);
-  const [left, bottom] = [room.x + (room.width - step * columns) / 2, room.y + (room.height + step * rows) / 2];
+  const [left, bottom] = [room.x + (room.width - step * columns) / 2, room.y + room.height];
   return (i, time) => {
     const at = { x: left + ((i % columns) + 0.5) * step, y: bottom - (Math.floor(i / columns) + 0.5) * step };
     if (i >= count) return { x: left + chance(i) * step * columns, y: bottom - step * rows - chance(i + 3) * 20, a: 0 };

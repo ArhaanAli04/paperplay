@@ -29,7 +29,7 @@ test("every state has a name and a sentence", () => {
 test("under each approach stands its try, and whoever is out is mentioned with the reason", () => {
   const say = (state: Approach["state"], attempt = 1) => tryOf(approach({ state, attempt }));
   expect([say("waiting"), say("writing"), say("writing", 2), say("written", 2), say("testing", 3)]).toEqual(["", "First try", "Second try", "Second try", "Third try"]);
-  expect([say("failed"), say("passed"), say("passed", 3), say("dropped", 3)]).toEqual(["First try was wrong", "Right", "Right on the third try", "Out"]);
+  expect([say("failed"), say("passed"), say("passed", 3), say("dropped", 3)]).toEqual(["First try failed", "Right", "Right, third try", "Out"]);
   const left = run({ stage: "ready", agent: null, approaches: [approach({ state: "dropped", dropped: "It was wrong three times in a row." }), approach({ name: "Dijkstra", state: "passed" })] });
   expect(leftOut(left)).toBe("A* is out. It was wrong three times in a row.");
   expect(leftOut(run({ approaches: two }))).toBe("");

@@ -48,7 +48,7 @@ test("each approach has its own place and its try, and a wrong one comes back", 
   const each = page.getByRole("list", { name: "The approaches" }).getByRole("listitem");
   await stands(page, "checking");
   await page.goto(`/run/${ID}`);
-  await expect(each).toHaveText(["A*First try was wrong", "DijkstraRight"]);
+  await expect(each).toHaveText(["A*First try failed", "DijkstraRight"]);
   await expect(page.locator("em")).toHaveText("A* broke a rule: “No other route is shorter.”");
   await stands(page, ...MOMENTS.second);
   await expect(each).toHaveText(["A*Second try", "DijkstraRight"], { timeout: 10_000 });

@@ -61,7 +61,7 @@ The run goes through its nine stages with stand-ins. Code is handed on once, and
 
 - **Builders:** each approach has a place of its own, with its name and its try under it. Its code stands there once it's written. Until then, the dust is loose. Two stand side by side, and four on a phone stand two by two.
 - **Checker:** one dot for each example that was tested, piled up from the bottom. They turn blue if all was right. If a rule was broken, they're hollow, and the sentence says which rule.
-- **The tries:** “Second try”, “First try was wrong”, “Right on the second try”, “Out”.
+- **The tries:** “Second try”, “First try failed”, “Right, second try”, “Out”.
 - **Whoever had to leave** is mentioned as long as the run goes on, and at its end.
 
 ## Outcome

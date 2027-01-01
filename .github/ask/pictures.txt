@@ -1,1 +1,1 @@
-2027-01-01 the builders and the checker, with larger dots for few tests
+2027-01-01 the builders and the checker, with shorter words for a try
