@@ -15,8 +15,7 @@ async function opened({ remembers, address = "https://app.test/" }: { remembers?
 let asked: string[];
 let answer: () => Promise<Response>;
 let count: number;
-const inMinutes = (minutes: number) => Date.now() / 1000 + minutes * 60;
-const good = (minutes = 15) => () => Promise.resolve(Response.json({ email: "owner@example.com", until: inMinutes(minutes), token: `token ${++count}` }));
+const good = (minutes = 15) => () => Promise.resolve(Response.json({ email: "owner@example.com", seconds: minutes * 60, token: `token ${++count}` }));
 const says = (status: number) => () => Promise.resolve(Response.json({ problem: "No." }, { status }));
 const gone = () => Promise.reject(new TypeError("no internet"));
 

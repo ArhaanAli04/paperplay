@@ -125,9 +125,10 @@ test("the owner signs in, stays signed in, and gets a fresh token each time", as
   const { back, done } = await signIn(OWNER);
   expect(back.pathname).toBe("/watch/route");
   expect(done.status).toBe(200);
-  const said: { email: string; token: string; until: number } = await done.json();
+  const said: { email: string; token: string; seconds: number } = await done.json();
   expect(said.email).toBe(OWNER);
-  expect(said.until - Date.now() / 1000).toBeGreaterThan(800);
+  expect(said.seconds).toBeGreaterThan(890);
+  expect(said.seconds).toBeLessThanOrEqual(900);
   expect((await ask("/api/visuals", { token: said.token })).status).toBe(200);
   // The app asks again before the token ends, and only has its cookie for that
   const later = await ask("/api/session", { cookie: kept(done) });

@@ -13,7 +13,7 @@ const SOON = 60;
 const LONGEST = 15_000;
 
 let now: Session = { state: "out" };
-/** Only in memory, so it's gone when the app is closed. */
+/** Only in memory, so it's gone when the app is closed. "until" goes by this device's own clock, whatever it says. */
 let held: { token: string; until: number } | undefined;
 let asked: Promise<void> | undefined;
 const listeners = new Set<() => void>();
@@ -64,8 +64,8 @@ async function ask(verifier?: string): Promise<void> {
   } catch {
     // No internet, or something else stands between us and the service
   }
-  if (answer?.ok && typeof said === "object" && said && "token" in said && "until" in said && "email" in said) {
-    held = { token: String(said.token), until: Number(said.until) };
+  if (answer?.ok && typeof said === "object" && said && "token" in said && "seconds" in said && "email" in said) {
+    held = { token: String(said.token), until: Date.now() / 1000 + Number(said.seconds) };
     const email = String(said.email);
     remember(email);
     set({ state: "in", email });

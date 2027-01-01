@@ -166,7 +166,9 @@ async function session(request: Request, settings: Settings, base: string): Prom
     if (who.status === 403) who.headers.set("Set-Cookie", cookie(here, new Map()));
     return who;
   }
-  return say({ email: who.email, until: who.until, token }, 200, { "Set-Cookie": cookie(here, jar) });
+  // How long it's still good, and not until when, because the clock of a phone may be wrong
+  const seconds = Math.floor(who.until - Date.now() / 1000);
+  return say({ email: who.email, seconds, token }, 200, { "Set-Cookie": cookie(here, jar) });
 }
 
 /** Signs out at Neon too. If that fails, this browser has forgotten it all the same. */

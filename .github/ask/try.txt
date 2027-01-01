@@ -1,1 +1,1 @@
-login.spec app.spec online.spec home.spec sizes font
+login.spec --repeat-each=2

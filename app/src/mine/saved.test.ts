@@ -20,7 +20,7 @@ beforeEach(async () => {
   vi.stubGlobal("localStorage", { getItem: (name: string) => kept.get(name) ?? null, setItem: (name: string, value: string) => kept.set(name, value), removeItem: (name: string) => kept.delete(name) });
   vi.stubGlobal("location", { href: "https://app.test/", pathname: "/" });
   vi.stubGlobal("fetch", (address: string, { headers }: { headers?: Record<string, string> } = {}) => {
-    if (address === "/api/session") return online === gone ? gone() : Promise.resolve(Response.json({ email: "owner@example.com", until: Date.now() / 1000 + 900, token: "good" }));
+    if (address === "/api/session") return online === gone ? gone() : Promise.resolve(Response.json({ email: "owner@example.com", seconds: 900, token: "good" }));
     if (address === "/api/logout") return Promise.resolve(Response.json({}));
     return headers?.Authorization === "Bearer good" ? online(address) : Promise.resolve(Response.json({ problem: "Sign in first." }, { status: 401 }));
   });
