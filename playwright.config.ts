@@ -41,6 +41,8 @@ export default defineConfig({
     { command: "npm run service", url: address, reuseExistingServer: !process.env.CI },
     // Stands in for Neon and Google
     { command: "npm run sign-in", url: "http://127.0.0.1:4175/auth/.well-known/jwks.json", reuseExistingServer: !process.env.CI },
+    // Stands in for the agent server
+    { command: "npm run agents", url: "http://127.0.0.1:4176/health", reuseExistingServer: !process.env.CI },
     // The pages for testing. They aren't in the app
     { command: "npm run gallery:built", url: "http://127.0.0.1:4174", reuseExistingServer: !process.env.CI },
   ],

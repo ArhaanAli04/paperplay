@@ -43,6 +43,8 @@ jobs:
             ~/.cache/apt-packages
           key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Try the screens
+        env:
+          AGENTS_ADDRESS: http://127.0.0.1:4176
         run: |
           read -ra words < .github/ask/try.txt || true
           if bash scripts/install-browsers.sh && npm run build && npx playwright test "${words[@]}"; then

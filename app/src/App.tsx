@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { agents } from "./agents/server.ts";
+import { WorkPage } from "./agents/WorkPage.tsx";
 import { usePath } from "./Link.tsx";
 import { Login } from "./login/Login.tsx";
 import { useSession } from "./login/useSession.ts";
@@ -24,5 +26,6 @@ function Mine({ email }: { email: string }) {
   const [started, setStarted] = useState(hasStarted);
   if (page.name === "nowhere") return <Nowhere />;
   if (page.name === "watch") return <WatchPage key={page.id} id={page.id} />;
+  if (page.name === "run") return agents() ? <WorkPage key={page.id} id={page.id} /> : <Nowhere />;
   return started ? <ListPage email={email} /> : <First done={() => setStarted(true)} />;
 }

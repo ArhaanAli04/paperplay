@@ -39,6 +39,8 @@ jobs:
           key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: bash scripts/install-browsers.sh
       - run: npm run build
+        env:
+          AGENTS_ADDRESS: http://127.0.0.1:4176
       - run: npx playwright test pictures
         env:
           PICTURES: out

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { ID, stands } from "./run.ts";
 
 /** Every screen, and how to get to it. Add one here on the day it's built, and its pictures are taken too. */
 export const screens: { name: string; whole?: boolean; open: (page: Page) => Promise<void> }[] = [
@@ -87,6 +88,33 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(words === "Ran" ? 600 : 850);
     },
   })),
+  // The agents at work, one after the other, and everything else that this screen can say. With movement and a few seconds in
+  ...(["finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready", "stopped", "away"] as const).flatMap((stage) =>
+    (stage === "checking" ? ["", "-open", "-still"] : [""]).map((kind) => ({
+      name: `run-${stage.replaceAll("_", "-")}${kind}`,
+      open: async (page: Page) => {
+        if (kind !== "-still") await page.emulateMedia({ reducedMotion: "no-preference" });
+        await stands(page, stage);
+        await page.goto(`/run/${ID}`);
+        await page.locator("main.working h1").waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(stage === "away" ? 5500 : 3600);
+        if (kind !== "-open") return;
+        await page.getByRole("button", { name: /^Step/ }).click();
+        await page.waitForTimeout(700);
+      },
+    })),
+  ),
+  {
+    name: "home-run",
+    open: async (page) => {
+      await stands(page, "checking");
+      await page.goto("/");
+      await page.getByText("Step 4 of 6").waitFor();
+      await page.locator(".card.on .art > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+    },
+  },
   // The login, what it says to somebody else, and the first start
   ...([["login", 0], ["login-writes", 1], ["login-stranger", 0], ["login-closed", 0], ["first", 0]] as const).map(([name, writes]) => ({
     name,

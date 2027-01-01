@@ -29,6 +29,8 @@ COPY player /app/player
 COPY sandbox /app/sandbox
 COPY --from=node /app/node_modules/quickjs-emscripten-core /app/node_modules/quickjs-emscripten-core
 COPY --from=node /app/node_modules/@jitl /app/node_modules/@jitl
+# What the stand-ins hand on, until the real agents are there
+COPY tests/known-concepts/route /app/tests/known-concepts/route
 COPY agents/paperplay_agents paperplay_agents
 ENV PATH="/app/agents/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=10000
 # Nothing in here may change the program: it belongs to root, and the server runs as nobody

@@ -1,0 +1,135 @@
+"""The calls about runs: start one, see how far it is, stop it, and list the ones that aren't finished."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import FastAPI, Request
+from pydantic import BaseModel, StringConstraints
+
+from paperplay_agents.database import Row
+from paperplay_agents.engine import Engine
+from paperplay_agents.runs import Busy, Mode, Stage
+
+type Agent = Literal["finder", "decider", "builders", "checker", "artist", "reviewer"]
+AGENT_OF: dict[Stage, Agent] = {
+    "finding": "finder",
+    "deciding": "decider",
+    "building": "builders",
+    "checking": "checker",
+    "drawing": "artist",
+    "reviewing": "reviewer",
+}
+
+
+class Problem(Exception):
+    """An answer that isn't what was asked for, with one sentence for people."""
+
+    def __init__(self, status: int, says: str) -> None:
+        super().__init__(says)
+        self.status, self.says = status, says
+
+
+class Wanted(BaseModel):
+    """The app makes up the id, so that asking twice starts one run."""
+
+    id: UUID
+    concept: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\x00-\x1f]*$")
+    ]
+
+
+class Short(BaseModel):
+    """A run in a list."""
+
+    id: UUID
+    concept: str
+    stage: Stage
+    # Who works on it now. Nobody, while it waits for the owner and once it's over
+    agent: Agent | None
+    started_at: datetime
+
+
+class Shown(BaseModel):
+    name: str
+    code: str
+
+
+class Seen(Short):
+    """A run with everything that the Working screen shows."""
+
+    mode: Mode | None
+    reason: str
+    number: int | None
+    unit: str
+    says: str
+    approaches: list[Shown]
+    # Only once it's ready
+    visual: str | None
+
+
+def add_calls(app: FastAPI) -> None:
+    app.get("/runs")(unfinished)
+    app.post("/runs")(start)
+    app.get("/runs/{run}")(look)
+    app.post("/runs/{run}/cancel")(cancel)
+
+
+async def unfinished(request: Request) -> list[Short]:
+    engine = _engine(request)
+    rows = await engine.runs.unfinished()
+    for row in rows:
+        engine.wake(row["id"])
+    return [Short(**_short(row)) for row in rows]
+
+
+async def start(wanted: Wanted, request: Request) -> Seen:
+    engine = _engine(request)
+    try:
+        await engine.runs.start(wanted.id, wanted.concept)
+    except Busy as busy:
+        raise Problem(409, f"“{busy.concept}” is still being made. One at a time.") from busy
+    return await _seen(engine, wanted.id)
+
+
+async def look(run: UUID, request: Request) -> Seen:
+    """This is also what wakes a run up: if nobody works on it, this server does from now on."""
+    return await _seen(_engine(request), run)
+
+
+async def cancel(run: UUID, request: Request) -> Seen:
+    engine = _engine(request)
+    await engine.cancel(run)
+    return await _seen(engine, run)
+
+
+async def _seen(engine: Engine, run: UUID) -> Seen:
+    row = await engine.runs.one(run)
+    if not row:
+        raise Problem(404, "There's no such run.")
+    if row["free"]:
+        engine.wake(run)
+    shown = await engine.runs.approaches(run)
+    progress = row["progress"]
+    return Seen(
+        **_short(row),
+        mode=row["mode"],
+        reason=row["reason"],
+        number=progress.get("number"),
+        unit=progress.get("unit", ""),
+        says=progress.get("says", ""),
+        approaches=[Shown(name=one["name"], code=one["code"]) for one in shown],
+        visual=row["visual"] if row["stage"] == "ready" else None,
+    )
+
+
+def _short(row: Row) -> Row:
+    kept = {name: row[name] for name in ("id", "concept", "stage", "started_at")}
+    return {**kept, "agent": AGENT_OF.get(row["stage"])}
+
+
+def _engine(request: Request) -> Engine:
+    engine: Engine | None = request.app.state.engine
+    if not engine:
+        raise Problem(503, "The database isn't set up yet.")
+    return engine

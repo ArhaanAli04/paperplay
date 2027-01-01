@@ -1,0 +1,161 @@
+[
+  {
+    "concept": "Shortest route",
+    "stage": "finding",
+    "agent": "finder",
+    "mode": null,
+    "reason": "",
+    "number": 2,
+    "unit": "papers",
+    "says": "Brings two papers that were ready.",
+    "approaches": [],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "deciding",
+    "agent": "decider",
+    "mode": "compare",
+    "reason": "",
+    "number": 2,
+    "unit": "approaches",
+    "says": "Takes both. They can run on the same map.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": ""
+      },
+      {
+        "name": "Dijkstra",
+        "code": ""
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "waiting_for_you",
+    "agent": null,
+    "mode": "compare",
+    "reason": "",
+    "number": 2,
+    "unit": "approaches",
+    "says": "Later, you choose here. For now, it goes on by itself.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": ""
+      },
+      {
+        "name": "Dijkstra",
+        "code": ""
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "building",
+    "agent": "builders",
+    "mode": "compare",
+    "reason": "",
+    "number": 175,
+    "unit": "lines of code",
+    "says": "Brings code that was ready.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js"
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js"
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "checking",
+    "agent": "checker",
+    "mode": "compare",
+    "reason": "",
+    "number": 16,
+    "unit": "recorded steps",
+    "says": "Reads the steps that were ready.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js"
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js"
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "drawing",
+    "agent": "artist",
+    "mode": "compare",
+    "reason": "",
+    "number": 32,
+    "unit": "places and roads",
+    "says": "Brings a drawing that was ready.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js"
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js"
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "reviewing",
+    "agent": "reviewer",
+    "mode": "compare",
+    "reason": "",
+    "number": 2,
+    "unit": "approaches",
+    "says": "Lets them through for now.",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js"
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js"
+      }
+    ],
+    "visual": null
+  },
+  {
+    "concept": "Shortest route",
+    "stage": "ready",
+    "agent": null,
+    "mode": "compare",
+    "reason": "",
+    "number": null,
+    "unit": "",
+    "says": "",
+    "approaches": [
+      {
+        "name": "A*",
+        "code": "a-star.js"
+      },
+      {
+        "name": "Dijkstra",
+        "code": "dijkstra.js"
+      }
+    ],
+    "visual": "route"
+  }
+]

@@ -1,0 +1,104 @@
+/** A run as its owner sees it: start it, follow it, leave it and come back, cancel it. */
+import { expect, test } from "@playwright/test";
+import { ID, stands } from "./run.ts";
+
+// Otherwise a made-up answer could come from the service worker instead
+test.use({ serviceWorkers: "block" });
+const heading = { level: 1 } as const;
+
+test("a run goes from the start page to the finished visual", async ({ page }) => {
+  const wrong: string[] = [];
+  page.on("pageerror", (error) => wrong.push(error.message));
+  page.on("console", (message) => message.type() === "error" && wrong.push(message.text()));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Watch the agents work" }).click();
+  await expect(page).toHaveURL(/\/run\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveTitle("Shortest route · PaperPlay");
+  await expect(page.getByRole("heading", heading)).toHaveText("Finder");
+  await expect(page.locator("strong")).toHaveText("2");
+  await expect(page.getByRole("heading", heading)).toHaveText("Done", { timeout: 25_000 });
+  await page.getByRole("link", { name: "Watch it" }).click();
+  await expect(page).toHaveURL(/\/watch\/route$/);
+  await expect(page.locator(".pic [data-approach]")).toHaveCount(2);
+  // The start page doesn't bring it up again
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Watch the agents work" })).toBeVisible();
+  // The security rules in _headers would show here
+  expect(wrong).toEqual([]);
+});
+
+test("it goes on while nobody looks, and the start page says how far it is", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Watch the agents work" }).click();
+  await expect(page.getByRole("heading", heading)).toHaveText("Finder");
+  const address = page.url();
+  await page.getByRole("link", { name: "Close" }).click();
+  await expect(page.locator(".dock")).toContainText(/Shortest routeStep [1-6] of 6/);
+  // As if the app was closed, and opened again later
+  await page.goto("about:blank");
+  await page.waitForTimeout(9000);
+  await page.goto("/");
+  await expect(page.locator(".dock")).toContainText("Ready");
+  await page.locator(".dock button").click();
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole("heading", heading)).toHaveText("Done");
+});
+
+test("a run that was begun on another device is found", async ({ page }) => {
+  await stands(page, "checking");
+  await page.goto("/");
+  await expect(page.locator(".dock")).toContainText("Shortest routeStep 4 of 6");
+  await page.locator(".dock button").click();
+  await expect(page).toHaveURL(new RegExp(`/run/${ID}$`));
+  await expect(page.getByRole("heading", heading)).toHaveText("Checker");
+});
+
+test("the six agents open into a list, and Cancel asks once more", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Watch the agents work" }).click();
+  const six = page.getByRole("button", { name: /Step \d of 6/ });
+  await expect(six).toHaveAttribute("aria-expanded", "false");
+  await six.click();
+  await expect(page.getByRole("list", { name: "The six agents" }).getByRole("listitem")).toHaveText([/^Finder/, /^Decider/, /^Builders/, /^Checker/, /^Artist/, /^Reviewer/]);
+  await expect(page.getByText("Every step is saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", heading)).not.toHaveText("Stopped");
+  await page.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(page.getByRole("heading", heading)).toHaveText("Stopped");
+  await expect(page.locator("em")).toHaveText("You cancelled it.");
+  const old = page.url();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).not.toHaveURL(old);
+  await expect(page.getByRole("heading", heading)).toHaveText("Finder");
+});
+
+test("while the server wakes up, the screen says so, and then it goes on by itself", async ({ page }) => {
+  await stands(page, "away");
+  await page.goto(`/run/${ID}`);
+  await expect(page.getByRole("heading", heading)).toHaveText("Waking up");
+  await expect(page.locator("em")).toHaveText("About a minute.");
+  await expect(page.locator("strong")).not.toHaveText("0", { timeout: 10_000 });
+  await stands(page, "drawing");
+  await expect(page.getByRole("heading", heading)).toHaveText("Artist", { timeout: 15_000 });
+  await expect(page.locator("strong")).toHaveText("32");
+});
+
+test("a run that nobody knows, and an address that can't be one", async ({ page }) => {
+  await page.goto(`/run/${ID}`);
+  await expect(page.locator("em")).toHaveText("There's no such run.");
+  await expect(page.getByRole("link", { name: "All visuals" })).toBeVisible();
+  await page.goto("/run/1");
+  await expect(page.getByRole("alert")).toContainText("no such page");
+});
+
+test("whoever signs out leaves no run behind on this device", async ({ page }) => {
+  await stands(page, "checking");
+  // The other tests still need this sign-in
+  await page.route("**/api/logout", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".dock")).toContainText("Shortest route");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: /Google/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("run"))).toBeNull();
+});

@@ -5,6 +5,7 @@
 !agents/paperplay_agents/**
 !player/**
 !sandbox/**
+!tests/known-concepts/route/**
 !package.json
 !package-lock.json
 !*/package.json

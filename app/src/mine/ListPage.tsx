@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
+import { Work } from "../agents/Work.tsx";
 import { type CardPicture, cardPicture } from "../home/play.ts";
 import { Link } from "../Link.tsx";
 import { signOut } from "../login/session.ts";
@@ -145,6 +146,7 @@ export function ListPage({ email }: { email: string }) {
       {!loaded && <Loading />}
       {loaded?.ok === false && <Problem why={loaded.why} again={again} />}
       {loaded?.ok && <Cards visuals={loaded.value} />}
+      <Work />
       <footer>
         <span>{email}</span>
         <button type="button" onClick={() => void signOut()}>

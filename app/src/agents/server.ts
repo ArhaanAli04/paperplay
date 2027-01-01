@@ -1,0 +1,62 @@
+/** What the app asks the agent server: start a run, look how far it is, stop it, and list the ones that aren't finished. */
+import { ask } from "../login/ask.ts";
+
+/** The six agents in the order in which they work. */
+export const AGENTS = ["finder", "decider", "builders", "checker", "artist", "reviewer"] as const;
+export type Agent = (typeof AGENTS)[number];
+const STAGES = ["finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready", "stopped"] as const;
+export type Stage = (typeof STAGES)[number];
+
+/** A run as the server shows it. */
+export interface Run {
+  id: string;
+  concept: string;
+  stage: Stage;
+  /** Who works on it now. */
+  agent: Agent | null;
+  /** Why it stopped, and only then. */
+  reason: string;
+  number: number | null;
+  unit: string;
+  says: string;
+  approaches: { name: string; code: string }[];
+  /** The finished visual, once it's ready. */
+  visual: string | null;
+}
+/**
+ * "away" is a server that sleeps, starts or can't be reached, so asking again helps. With "says", it told us more.
+ * Nothing helps against the others.
+ */
+export type Said<T> = { ok: true; value: T } | { ok: false; why: "away"; says?: string } | { ok: false; why: "missing" | "refused"; says: string };
+
+/** The free server needs about a minute to wake up, and the question waits for it. In milliseconds. */
+const LONGEST = 90_000;
+
+/** Where the agent server is. The build gets it from a setting. Without one, the app shows nothing about agents. */
+export function agents(): string {
+  const address: unknown = import.meta.env["VITE_AGENTS_ADDRESS"];
+  return typeof address === "string" ? address : "";
+}
+
+const isRun = (one: unknown): one is Run =>
+  typeof one === "object" && one !== null && "id" in one && "concept" in one && "stage" in one && STAGES.some((stage) => stage === one.stage) && "approaches" in one && Array.isArray(one.approaches);
+const isShort = (one: unknown): one is Pick<Run, "id" | "concept"> => typeof one === "object" && one !== null && "id" in one && "concept" in one;
+
+async function call<T>(path: string, read: (said: unknown) => T | undefined, body?: object): Promise<Said<T>> {
+  const how = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const answer = await ask(`${agents()}${path}`, { ...how, signal: AbortSignal.timeout(LONGEST) });
+  const said: unknown = await answer?.json().catch(() => undefined);
+  const value = answer?.ok ? read(said) : undefined;
+  if (value !== undefined) return { ok: true, value };
+  // Only our own server explains itself like this. Whatever stands in front of it while it sleeps doesn't
+  const says = typeof said === "object" && said && "problem" in said ? String(said.problem) : undefined;
+  if (!answer || says === undefined) return { ok: false, why: "away" };
+  if (answer.status >= 500) return { ok: false, why: "away", says };
+  return { ok: false, why: answer.status === 404 ? "missing" : "refused", says };
+}
+const run = (said: unknown) => (isRun(said) ? said : undefined);
+
+export const start = (id: string, concept: string) => call("/runs", run, { id, concept });
+export const look = (id: string) => call(`/runs/${id}`, run);
+export const cancel = (id: string) => call(`/runs/${id}/cancel`, run, {});
+export const unfinished = () => call("/runs", (said) => (Array.isArray(said) && said.every(isShort) ? said : undefined));

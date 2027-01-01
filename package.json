@@ -21,6 +21,7 @@
     "screens": "playwright test",
     "service": "wrangler dev --config worker/wrangler.jsonc --ip 127.0.0.1 --port 4173 --var NEON_AUTH_URL:http://127.0.0.1:4175/auth --var ALLOWED_EMAIL:owner@example.com",
     "sign-in": "node tests/copy/neon.ts 4175",
+    "agents": "node tests/copy/agents.ts 4176",
     "gallery": "vite tests/gallery --host 127.0.0.1 --port 4174 --strictPort",
     "gallery:built": "vite build tests/gallery && vite preview tests/gallery --host 127.0.0.1 --port 4174 --strictPort",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"

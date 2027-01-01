@@ -19,10 +19,10 @@ beforeEach(async () => {
   const kept = new Map([["signed-in", "owner@example.com"]]);
   vi.stubGlobal("localStorage", { getItem: (name: string) => kept.get(name) ?? null, setItem: (name: string, value: string) => kept.set(name, value), removeItem: (name: string) => kept.delete(name) });
   vi.stubGlobal("location", { href: "https://app.test/", pathname: "/" });
-  vi.stubGlobal("fetch", (address: string, { headers }: { headers?: Record<string, string> } = {}) => {
+  vi.stubGlobal("fetch", (address: string, { headers }: RequestInit = {}) => {
     if (address === "/api/session") return online === gone ? gone() : Promise.resolve(Response.json({ email: "owner@example.com", seconds: 900, token: "good" }));
     if (address === "/api/logout") return Promise.resolve(Response.json({}));
-    return headers?.Authorization === "Bearer good" ? online(address) : Promise.resolve(Response.json({ problem: "Sign in first." }, { status: 401 }));
+    return new Headers(headers).get("Authorization") === "Bearer good" ? online(address) : Promise.resolve(Response.json({ problem: "Sign in first." }, { status: 401 }));
   });
   vi.stubGlobal("caches", {
     open: async () => ({

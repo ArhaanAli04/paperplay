@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The whole of PaperPlay on one computer, without any account: the app with the service beside it, the agent server in its
 # container with Render's limits, Postgres, and a stand-in for Neon Auth and Google. Then tests/copy/ask.ts asks both
-# servers who gets in. Everything is thrown away at the end, the key of the sign-in too: it never leaves the memory.
+# servers who gets in, and tests/copy/run.ts makes a run and kills the server in the middle of it. Everything is thrown away at the end, the key of the sign-in too: it never leaves the memory.
 # Use, after `npm ci`, `npm run build` and `docker build -t paperplay-agents -f agents/Dockerfile .`:  bash scripts/test-copy.sh
 set -euo pipefail
 name="paperplay-copy-$$"
@@ -42,3 +42,5 @@ until_there "$neon/auth/.well-known/jwks.json" keys
 until_there "$app/api/health" ok
 until_there "$agents/health" '"database":"ready"'
 node tests/copy/ask.ts "$app" "$agents" "$neon"
+# A whole run, and the server is killed in the middle of it
+node tests/copy/run.ts "$agents" "$neon" "$name"
