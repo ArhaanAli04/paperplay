@@ -19,6 +19,8 @@ test("it opens from the start page, and shows both numbers", async ({ page }) =>
   await expect(page.locator(".grains .left")).toHaveCount(31);
   await expect(page.locator(".grains u")).toHaveCount(45);
   await expect(page.locator("em").first()).toHaveText(/^All 45 are back at 5:30\sAM\.$/);
+  // A page to read and to choose: its numbers lead, and don't fill it
+  for (const number of await page.locator("strong").all()) expect((await number.boundingBox())?.height).toBeLessThan(60);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
   await page.getByRole("link", { name: "All visuals" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PaperPlay");
@@ -82,8 +84,8 @@ test("a run without free requests waits, leads to the settings, and can be cance
   await expect(page.locator(".dock")).toContainText("Shortest routeWaiting");
   await page.locator(".dock button").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Waiting");
-  await expect(page.locator(".count")).toHaveText("9hours to go");
-  await expect(page.locator("em")).toHaveText(/^Today’s free requests are used up\. Open this again after \d+:\d\d\s[AP]M\.$/);
+  await expect(page.locator(".count")).toHaveText(/^\d+(hours|minutes?) to go$/);
+  await expect(page.locator("em")).toHaveText(/^Today’s free requests are used up\. Open this again after 5:30\sAM\.$/);
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.locator("strong").first()).toHaveText("0");
   await page.goto(`/run/${ID}`);

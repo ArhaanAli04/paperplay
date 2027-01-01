@@ -22,8 +22,10 @@ function Free({ costs }: { costs: Costs }) {
   return (
     <section>
       <h2>Free models</h2>
-      <strong>{costs.free ?? "–"}</strong>
-      <span>{costs.free === 1 ? "request left today" : "requests left today"}</span>
+      <p className="count">
+        <strong>{costs.free ?? "–"}</strong>
+        <span>{costs.free === 1 ? "request left today" : "requests left today"}</span>
+      </p>
       <i className="grains" aria-hidden="true">
         {Array.from({ length: costs.free_a_day }, (_, i) => <u key={i} className={i < (costs.free ?? 0) ? "left" : ""} />)}
       </i>
@@ -36,13 +38,14 @@ function Free({ costs }: { costs: Costs }) {
 function Haiku({ costs, wanted, refused, change }: { costs: Costs; wanted: Wanted | undefined; refused: string | undefined; change: (wanted: Wanted) => void }) {
   const { paid, rupees_a_month: limit } = wanted ?? costs;
   const [less, more] = [nextLimit(limit, false), nextLimit(limit, true)];
-  const spent = costs.rupees >= 100 ? Math.round(costs.rupees) : costs.rupees;
   const to = (rupees_a_month: number | undefined) => rupees_a_month !== undefined && change({ paid, rupees_a_month });
   return (
     <section>
       <h2>Claude Haiku</h2>
-      <strong className="money">{rupees(spent)}</strong>
-      <span>this month</span>
+      <p className="count">
+        <strong>{rupees(costs.rupees)}</strong>
+        <span>this month</span>
+      </p>
       <i className="bar-of" aria-hidden="true">
         <u style={{ width: `${costs.rupees_a_month ? Math.min(100, (costs.rupees / costs.rupees_a_month) * 100) : 0}%` }} />
       </i>

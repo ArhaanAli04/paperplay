@@ -19,7 +19,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 | Colours | Page `#0b0d0e`, cards `#15181a`, words white, quiet words `#9aa1a6`. Light: `#ff8f52` while it works, `#9db8ff` once it's found |
 | Light and dark mode | Always dark, also when the phone is in light mode |
 | Letters | `--letters`: San Francisco on Apple's devices, and Inter on all others. Never `system-ui`, which would be Segoe on Windows. Apple's letters may not be sent along with a website, so they're only named |
-| Numbers | `--digits-font`, weight 700, as large as the room allows. They're round in Safari, and plain Inter anywhere else |
+| Numbers | `--digits-font`, weight 700. Huge only while something works, in a visual and for an agent, and then as large as the room allows. On a page to read or to choose, such as the settings or a run that waits, `--number`: 52 pixels on the phone and 72 on the laptop, with what it counts beside it. The owner found larger ones too big there. They're round in Safari, and plain Inter anywhere else |
 | Sizes | Large name of a page 34 pixels, name of a card 28, of an approach 20, words 17, quiet words 15 and 13. Weights are 400, 600 and 700. Larger on the laptop |
 | Words inside a picture | Always Inter, because the server and the layouts know how wide each letter is |
 | Glass | Class `glass`: only for what floats over the page and can be pressed. A few still pieces on a screen, never a piece on another one, and never under text that is read |

@@ -1,1 +1,1 @@
-2027-01-01 the settings again, with the owner's time
+2027-01-01 smaller numbers on the settings and while a run waits

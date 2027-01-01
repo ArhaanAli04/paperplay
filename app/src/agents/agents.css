@@ -207,6 +207,23 @@
   align-self: end;
 }
 
+/* Nobody is at work, so its number is as large as on the settings, and not as an agent's */
+.working.waiting strong {
+  font-size: var(--number);
+}
+
+.working.waiting .count {
+  display: flex;
+  align-items: baseline;
+  margin: 16px 0 14px -1px;
+}
+
+.working.waiting .count span {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+}
+
 /* What it cost, quietly under the result */
 .working .cost {
   margin: -8px 0 16px;

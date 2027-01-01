@@ -135,6 +135,21 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.waitForTimeout(3600);
     },
   })),
+  ...(["checking", "building"] as const).map((stage) => ({
+    name: `sketch-${stage}`,
+    open: async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await alone(page);
+      await stands(page, stage);
+      await page.goto(`/run/${ID}`);
+      await page.locator("main.working h1").waitFor();
+      await page.evaluate(() => {
+        document.querySelector("main.working")?.classList.add("waiting");
+      });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(3600);
+    },
+  })),
   {
     name: "home-run",
     open: async (page) => {

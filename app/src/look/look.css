@@ -22,6 +22,8 @@
   --letters: -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   /* The huge numbers. Only Safari has the round ones */
   --digits-font: ui-rounded, var(--letters);
+  /* A number on a page that is read and not watched, such as the settings. docs/design.md says which ones */
+  --number: 52px;
   --night: #0b0d0e;
   --card: #15181a;
   --ink: #fff;
@@ -298,6 +300,7 @@ header h1 {
 @media (min-width: 1000px) {
   :root {
     --edge: 48px;
+    --number: 72px;
   }
 
   main > header {
