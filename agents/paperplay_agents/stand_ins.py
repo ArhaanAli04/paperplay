@@ -121,7 +121,7 @@ class StandIns:
 
 def _reviewed(mistakes: int) -> str:
     if mistakes == 0:
-        return "Every number and every move is right, on the phone and on the laptop."
+        return "Every number and every move in them is right."
     return f"Found {'one mistake' if mistakes == 1 else 'mistakes'} in the drawing. The Artist tries again."
 
 
