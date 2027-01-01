@@ -1,0 +1,12 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "760b6779e8a621ac",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1,
+  "quotes": [
+    "The model was changed to use an inverse square of the distance.",
+    "The model was changed to use an inverse square of the distance.",
+    "The model was changed to use an inverse square of the distance."
+  ],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test expects the centering vector to point toward the unweighted center of mass of neighbors within 'near', but the paper specifies an inverse-square distance weighting for neighbor influence. The program correctly implements this weighting, so its centering vector points toward the weighted center of mass, which can differ in direction from the unweighted center. The test is therefore wrong.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The model was changed to use an inverse square of the distance.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The test expects the velocity matching vector to point toward the unweighted average velocity of neighbors within 'near', but the paper specifies an inverse-square distance weighting for neighbor influence. The program correctly uses this weighting, so its matching vector points toward the weighted average velocity, which can differ in direction from the unweighted average. The test is therefore wrong.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The model was changed to use an inverse square of the distance.\"\n    },\n    {\n      \"complaint\": 3,\n      \"why\": \"The test expects the avoidance vector to point away from the unweighted center of mass of neighbors closer than 'tooClose', but the paper specifies an inverse-square distance weighting for neighbor influence. The program correctly uses this weighting, so its avoidance vector points away from the weighted center of mass, which can differ in direction from the unweighted center. The test is therefore wrong.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The model was changed to use an inverse square of the distance.\"\n    }\n  ]\n}"
+}
