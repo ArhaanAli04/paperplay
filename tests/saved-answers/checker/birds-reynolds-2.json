@@ -1,10 +1,10 @@
 {
   "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
-  "asked": "1c7df222c30d953b",
+  "asked": "8707c1d3d899b5ef",
   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
   "requests": 1,
   "quotes": [
-    "In each move, all birds decide at the same time, from where everyone was before the move."
+    "The way between two birds is always the shortest one, also across an edge."
   ],
-  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test 'simultaneousUpdate' fails with a TypeError ('not a function') when trying to read the record. The program correctly implements simultaneous updates by computing all rule vectors from the previous step's state before updating any bird. The test's failure is due to an internal error in the test harness (likely passing the record callback instead of the collected record data), not a flaw in the program.\",\n      \"wrong\": \"test\",\n      \"quote\": \"In each move, all birds decide at the same time, from where everyone was before the move.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The test 'initialVelocity' incorrectly assumes the example object contains a 'settings' property. The description clearly states that the example and settings are separate arguments: the example has 'size' and 'birds', while settings has 'near', 'tooClose', 'speed', etc. The test tries to read 'settings.speed' from 'example.settings', which is undefined.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The example is { size, birds: [{ id, x, y, angle }] }. The settings are { near, tooClose, speed, topSpeed, noise, moves }.\"\n    }\n  ]\n}"
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test incorrectly tries to access settings as a property of example, but the worked examples show example and settings as separate top-level properties. The test should read settings from the record's top level.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The example is { size, birds: [{ id, x, y, angle }] }. The settings are { near, tooClose, speed, topSpeed, noise, moves }.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The test's wrap-around distance calculation uses JavaScript's % operator which returns negative values for negative dividends, causing incorrect shortest-path distances across edges. The code's wrapDiff function correctly computes the shortest wrapped distance.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The way between two birds is always the shortest one, also across an edge.\"\n    }\n  ]\n}"
 }
