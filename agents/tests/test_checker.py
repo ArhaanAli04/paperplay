@@ -277,6 +277,32 @@ def test_sharper_tests_that_dont_hold_are_given_up_again() -> None:
     assert checked(one, LOOP).verdict.state == "passed"
     assert one.sheet
     assert one.sheet["worked"][0]["says"] == "Nothing is 0."
+
+
+def test_new_tests_that_arent_sharper_are_given_up_too() -> None:
+    other = [{"says": "Still nothing.", "example": {"numbers": []}, "result": {"sum": 0}}]
+    one, said = checker(form(worked=WEAK), form(worked=other), plant=10)
+    assert checked(one, LOOP).verdict.state == "passed"
+    assert len(said.questions) == 2
+    assert one.sheet
+    assert one.sheet["worked"][0]["says"] == "Nothing is 0."
+
+
+def test_without_a_try_left_only_the_wrong_rule_goes() -> None:
+    # Four rules that say the same, and one that's wrong
+    names = ("small", "low", "tiny", "little")
+    code = "\n".join(
+        [MAKE, *(RULE.replace("small", name) for name in names), 'function odd() { return differ("odd", 1); }']
+    )
+    rules = [{"says": "The sum is never larger than allowed.", "test": name} for name in (*names, "odd")]
+    bad, wrong = form(code=code, rules=rules), judged("test", quote="The sum never grows beyond the limit.")
+    one, said = checker(bad, wrong, bad, wrong, bad, wrong)
+    assert checked(one, RIGHT).verdict.state == "passed"
+    assert len(said.questions) == 6
+    assert one.sheet
+    assert [rule["test"] for rule in one.sheet["rules"]] == list(names)
+    # The reason is kept, as always
+    assert one.rewrites[-1] == Rewrite("odd", "So it is.", "The sum never grows beyond the limit.")
     assert checked(one, RIGHT).verdict.state == "passed"
 
 

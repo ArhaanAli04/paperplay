@@ -15,7 +15,7 @@ from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, check, try_out
 from paperplay_agents.formats import Named, NotRight, read_sheet
 from paperplay_agents.models import Answered, Question, Stopped
-from paperplay_agents.mutants import Missed, sharpness
+from paperplay_agents.mutants import Missed, Sharpness, sharpness
 from paperplay_agents.prompts import fill
 from paperplay_agents.quoted import Source
 from paperplay_agents.sandbox import Case
@@ -23,12 +23,14 @@ from paperplay_agents.task import Task
 
 # How often the tests may be written in all. After that the approach can't be checked
 MOST_WRITTEN = 3
-# After the tests were sharpened, they may be mended once more
-MOST_SHARPENED = 2
+# After the tests were sharpened, they may be mended twice
+MOST_SHARPENED = 3
 # Missed mistakes that the Checker gets to read
 MOST_MISSED = 8
 # Mistakes that the tests have to be made for
 FEWEST_MISTAKES = 5
+# Rules that have to be left when wrong ones are taken out
+FEWEST_RULES = 3
 # Words that a quote needs, so that it says something
 SHORTEST_QUOTE = 4
 NO_QUOTE = (
@@ -111,24 +113,30 @@ class Checker:
         found = await self._check(code)
         if found.mistakes or not self.plant:
             return found
-        weak, sheet = await self._missed(code), self.sheet
-        self.plant = 0
-        if not weak:
+        before, sheet = await self._sharpness(code), self.sheet
+        if not before.missed:
+            self.plant = 0
             return found
-        self.rewrites.append(Rewrite(TOO_WEAK, _sharpen(weak)))
+        self.rewrites.append(Rewrite(TOO_WEAK, _sharpen(before.missed)))
         self.sheet, self._last, self._left = None, sheet, MOST_SHARPENED
         try:
-            return await self._check(code)
-        except (CantCheck, Stopped) as reason:
-            if isinstance(reason, Stopped) and reason.why != "broken":
+            again = await self._check(code)
+            # The new tests have to hold, and to be sharper as well
+            if again.mistakes or (await self._sharpness(code)).share < before.share:
+                return again
+        except CantCheck:
+            pass
+        except Stopped as reason:
+            if reason.why != "broken":
                 raise
-            # Better tests that don't hold are worse than weak ones that do
-            self.sheet = sheet
-            return found
+        finally:
+            self.plant = 0
+        self.sheet = sheet
+        return found
 
-    async def _missed(self, code: str) -> tuple[Missed, ...]:
+    async def _sharpness(self, code: str) -> Sharpness:
         sheet, task = await self.prepare(), self.task
-        return (await sharpness(sheet, code, Case(task.example, task.settings), self.plant)).missed
+        return await sharpness(sheet, code, Case(task.example, task.settings), self.plant)
 
     async def _check(self, code: str) -> Checked:
         while True:
@@ -144,7 +152,8 @@ class Checker:
             if not wrong:
                 return Checked(verdict, tuple(verdict.texts()))
             self.rewrites += wrong
-            self.sheet = None
+            # Without a try left, the rules that are right stay, and the others go
+            self.sheet = None if self._left else _without(sheet, {one.test for one in wrong})
             self._last = sheet
 
     async def _write(self) -> Named:
@@ -299,6 +308,14 @@ class ReadJudged:
         words = _plain(quote)
         texts = (self.task.describe(), *(paper.text for paper in self.papers))
         return len(words.split()) >= SHORTEST_QUOTE and any(words in _plain(text) for text in texts)
+
+
+def _without(sheet: Named, wrong: set[str]) -> Named | None:
+    """The tests without some of their rules. Nothing if more than rules was wrong, or if too few are left."""
+    rules = [one for one in sheet["rules"] if one["test"] not in wrong]
+    if len(sheet["rules"]) - len(rules) < len(wrong) or len(rules) < FEWEST_RULES:
+        return None
+    return {**sheet, "rules": rules}
 
 
 def _looked_for(mistakes: object, sheet: Named) -> None:

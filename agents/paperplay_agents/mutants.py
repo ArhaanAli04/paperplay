@@ -69,6 +69,11 @@ class Sharpness(NamedTuple):
     tried: int
     missed: tuple[Missed, ...]
 
+    @property
+    def share(self) -> float:
+        """Which part of the mistakes got through, from 0 to 1."""
+        return len(self.missed) / max(self.tried, 1)
+
 
 def mutants(code: str) -> Iterator[Mutant]:
     """Every small mistake that this file knows, in the order of the code."""
