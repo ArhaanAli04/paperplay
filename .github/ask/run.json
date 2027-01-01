@@ -1,6 +1,6 @@
 {
   "run": "day25-haiku-1",
-  "concepts": ["route", "cache"],
-  "requests": 34,
+  "concepts": ["route", "cache", "checker"],
+  "requests": 40,
   "model": "haiku"
 }
