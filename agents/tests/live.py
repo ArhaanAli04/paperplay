@@ -30,7 +30,7 @@ from tests.saved import ANSWERS, AS_MANY, KNOWN, TRIAL, NotSaved, Saved, asked, 
 RUNS = ROOT / "tests" / "saved-answers" / "runs"
 
 
-# The runs that the owner has allowed to cost money, and the most dollars for each in all. All others use the free model.
+# The runs that the owner has allowed to cost money, and the most dollars for each in all. All others are free.
 # An allowed run is taken out when it's done, so that nothing more is spent: day25-haiku-1 was allowed $0.25
 PAID: dict[str, float] = {}
 # Not a concept: the Checker with the right programs of the trial, one answer further than its saved ones
