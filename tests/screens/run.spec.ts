@@ -16,6 +16,8 @@ test("a run goes from the start page to the finished visual", async ({ page }) =
   await expect(page).toHaveTitle("Shortest route · PaperPlay");
   await expect(page.getByRole("heading", heading)).toHaveText("Finder");
   await expect(page.locator("strong")).toHaveText("2");
+  // The number leads, and leaves the room to the picture
+  expect((await page.locator("strong").boundingBox())?.height).toBeLessThan(60);
   await expect(page.getByRole("heading", heading)).toHaveText("Done", { timeout: 25_000 });
   await page.getByRole("link", { name: "Watch it" }).click();
   await expect(page).toHaveURL(/\/watch\/route$/);

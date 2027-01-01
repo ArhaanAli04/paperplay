@@ -10,7 +10,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 
 **A few hundred grains of dust show the agents' work.** They are the letters that you type, then the papers, the lines of code, the tests, and at last the parts of the visual. In a visual, they turn the pictures into their code and back.
 
-**Whoever acts speaks in the same way.** A name, one huge number, one small line that says what is counted, and one sentence. That goes for an approach in a visual, and for each of the six agents.
+**Whoever acts speaks in the same way.** A name, one number, one small line that says what is counted, and one sentence. That goes for an approach in a visual, and for each of the six agents. Only in a visual is the number huge.
 
 ## The rules
 
@@ -19,7 +19,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 | Colours | Page `#0b0d0e`, cards `#15181a`, words white, quiet words `#9aa1a6`. Light: `#ff8f52` while it works, `#9db8ff` once it's found |
 | Light and dark mode | Always dark, also when the phone is in light mode |
 | Letters | `--letters`: San Francisco on Apple's devices, and Inter on all others. Never `system-ui`, which would be Segoe on Windows. Apple's letters may not be sent along with a website, so they're only named |
-| Numbers | `--digits-font`, weight 700. Huge only while something works, in a visual and for an agent, and then as large as the room allows. On a page to read or to choose, such as the settings or a run that waits, `--number`: 52 pixels on the phone and 72 on the laptop, with what it counts beside it. The owner found larger ones too big there. They're round in Safari, and plain Inter anywhere else |
+| Numbers | `--digits-font`, weight 700. Huge only inside a visual, and there as large as the room allows. Everywhere else `--number`: 52 pixels on the phone and 72 on the laptop, with what it counts beside it. That goes for all six agents, the settings, and every screen that is still to come. The owner found larger ones too big. They're round in Safari, and plain Inter anywhere else |
 | Sizes | Large name of a page 34 pixels, name of a card 28, of an approach 20, words 17, quiet words 15 and 13. Weights are 400, 600 and 700. Larger on the laptop |
 | Words inside a picture | Always Inter, because the server and the layouts know how wide each letter is |
 | Glass | Class `glass`: only for what floats over the page and can be pressed. A few still pieces on a screen, never a piece on another one, and never under text that is read |
@@ -79,7 +79,7 @@ Two pages show them, with `npm run gallery`:
 - `night.html` has every screen, in the first version of Night. **Its layout, its words, and what the dust does still hold.** `night.html?screen=4&at=4.6` opens one screen at one second. Its pictures are in `docs/design/`.
 - `apple.html` has the two that change most in the new look: the bar on the start page, and the agents at work. `apple.html?screen=working-3&at=3.4` opens the fourth agent. Its pictures are `next-…` in `docs/pictures/day16c/`.
 
-Where they differ, the rules on this page win: letters, numbers, buttons, cards, sheets and movement come from here, never from `night.html`. The code around both is a sketch: it has no real data, so write the screen anew in React, with the files above. What it shows of papers, code, tries and counts is made up, and the app shows only what really happened.
+Their numbers are larger than the app's now: also for the Finder, the Decider, the Artist and the Reviewer, take `--number`. Where they differ, the rules on this page win: letters, numbers, buttons, cards, sheets and movement come from here, never from `night.html`. The code around both is a sketch: it has no real data, so write the screen anew in React, with the files above. What it shows of papers, code, tries and counts is made up, and the app shows only what really happened.
 
 | Day | Screen | Take from Night | In the new look |
 | --- | --- | --- | --- |

@@ -147,17 +147,16 @@
 
 .working .count {
   display: flex;
-  align-items: end;
+  align-items: baseline;
   gap: 10px;
-  margin: 14px 0 12px -3px;
+  margin: 16px 0 14px -1px;
 }
 
 .working strong {
-  font-size: 118px;
+  font-size: var(--number);
 }
 
 .working .count span {
-  padding-bottom: 1px;
   color: var(--soft);
 }
 
@@ -205,23 +204,6 @@
 
 .working footer .solid {
   align-self: end;
-}
-
-/* Nobody is at work, so its number is as large as on the settings, and not as an agent's */
-.working.waiting strong {
-  font-size: var(--number);
-}
-
-.working.waiting .count {
-  display: flex;
-  align-items: baseline;
-  margin: 16px 0 14px -1px;
-}
-
-.working.waiting .count span {
-  margin: 0;
-  padding: 0;
-  font-size: 17px;
 }
 
 /* What it cost, quietly under the result */
@@ -494,7 +476,7 @@
 
 @media (min-width: 1000px) {
   .working {
-    grid-template: auto minmax(0, 1fr) auto / 38% minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto / 34% minmax(0, 1fr);
   }
 
   .working header {
@@ -525,18 +507,8 @@
   }
 
   .working .count {
-    display: block;
-    margin: 24px 0 18px -6px;
-  }
-
-  .working strong {
-    font-size: 220px;
-  }
-
-  .working .count span {
-    display: block;
-    margin: 16px 0 0 6px;
-    font-size: 20px;
+    gap: 14px;
+    margin: 22px 0 18px -2px;
   }
 
   .working em {
@@ -579,19 +551,6 @@
 
   .dock {
     bottom: 30px;
-  }
-}
-
-/* Low windows, such as a phone with its keyboard or an app beside another one */
-@media (max-height: 720px) {
-  .working strong {
-    font-size: 84px;
-  }
-}
-
-@media (max-height: 560px) and (min-width: 1000px) {
-  .working .count {
-    margin: 12px 0;
   }
 }
 
