@@ -26,9 +26,9 @@ test("without the owner's sign-in, every call is closed, and no visual can be ha
   for (const path of ["/visuals.json", "/visuals/route.json", "/public/visuals.json"]) expect((await request.get(path)).status(), path).toBe(404);
 });
 
-test("only the app's own page can start a sign-in", async ({ request, baseURL = "" }) => {
+test("only the app's own page can start a sign-in", async ({ request, baseURL }) => {
   expect((await request.post("/api/login", { headers: { Origin: "https://evil.example" }, data: {} })).status()).toBe(403);
-  const own = await request.post("/api/login", { headers: { Origin: new URL(baseURL).origin }, data: {} });
+  const own = await request.post("/api/login", { headers: { Origin: new URL(baseURL ?? "").origin }, data: {} });
   // 503 until the settings are there
   if (own.status() !== 503) expect(await own.json()).toMatchObject({ url: expect.stringMatching(/^(https:\/\/|http:\/\/127\.0\.0\.1:)/) });
 });

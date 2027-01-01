@@ -74,7 +74,7 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2026-12-31 | 16 | When does the engine load? | At the first press. After that it's kept, and works without the internet | `ENGINE` in `app/src/offline/sw.ts` |
 | 2026-12-31 | 16c | Whose letters? | Apple's own on Apple's devices, which are only named, because a website may not send them along. Inter on all others, so that Windows never shows its own | `--letters` and `--digits-font` in `app/src/look/look.css` |
 | 2026-12-31 | 16c | How does the glass stay cheap? | Few pieces, all still. A visual pauses while the sheet with the papers is open. Without blur, the ground is darker | `.glass` in `app/src/look/look.css`, `opened` in `app/src/visual/VisualScreen.tsx` |
-| 2026-12-31 | 16c | Which card plays on a phone? | The one at the height that the page has been scrolled to: the first at its top, the last at its end | `looked` in `app/src/public/ListPage.tsx` |
+| 2026-12-31 | 16c | Which card plays on a phone? | The one at the height that the page has been scrolled to: the first at its top, the last at its end | `looked` in `app/src/mine/ListPage.tsx` |
 | 2026-12-31 | 16c | What stays visible while a page opens or closes? | A copy of the page that was left, in a layer that nobody can press | `app/src/look/fly.ts` |
 | 2026-12-31 | 16c | Can a mouse pull a visual down? | No, only a finger or a pen. A mouse has the back button, and marks words when it's pulled | `app/src/look/pull.ts` |
 | 2027-01-01 | 17 | What does a test look like? | One form for all concepts, with limits, worked examples, rules, a slow way and one script. A rule says only what it expected and what it got | `TestSheet` in `player/formats/definitions.json` |
@@ -98,3 +98,10 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-01 | 21 | What if Neon sleeps? | A question that was cut off is asked again, up to three times. Every row has its id before it's sent, so nothing is doubled | `_again` in `agents/paperplay_agents/database.py` |
 | 2027-01-01 | 21 | What does `/health` say about the database? | Only what the server already knows. It never asks Neon, or that would never sleep | `agents/paperplay_agents/main.py` |
 | 2027-01-01 | 21 | What stays when a run is deleted? | Its AI requests, because the money is spent, and the saved visual | `001_first_tables.sql` |
+| 2027-01-01 | 22 | Who talks to Neon Auth? | The service beside the app, and never the app itself. So the sign-in's cookie belongs to the app's own address, and Safari keeps it | `worker/src/login.ts` |
+| 2027-01-01 | 22 | Who decides if it's the owner? | Each server by itself, at every call. It needs a token that is signed, not over, made for us, with the owner's email, and Neon has to know that the email is theirs | `worker/src/login.ts`, `agents/paperplay_agents/login.py` |
+| 2027-01-01 | 22 | What if a setting is missing? | Then nobody gets in | `neon` in `worker/src/login.ts` |
+| 2027-01-01 | 22 | What does a device remember? | The email of whoever is signed in, and copies of the visuals that were opened. Never a token. Signing out clears both | `app/src/login/session.ts`, `app/src/mine/saved.ts` |
+| 2027-01-01 | 22 | What happens without the internet? | The app stays open for whoever was signed in, with what this device has. Only the service's own answer signs anybody out | `ask` in `app/src/login/session.ts` |
+| 2027-01-01 | 22 | How do tests sign in? | With a stand-in for Neon and Google that makes its own key each time it starts. The key stays in its memory, so it opens nothing else | `tests/copy/neon.ts`, `scripts/test-copy.sh` |
+| 2027-01-01 | 22 | What's tested at the live address? | What everybody can see, and that the rest is closed | `tests/screens/online.spec.ts` |

@@ -197,6 +197,8 @@ test("while Neon is away, it says so, and nobody is signed out", async () => {
   vi.stubGlobal("fetch", () => Promise.reject(new TypeError("nobody is there")));
   const answer = await ask("/api/session", { cookie });
   expect([answer.status, answer.headers.getSetCookie()]).toEqual([502, []]);
-  vi.stubGlobal("fetch", async () => new Response("oh no", { status: 500 }));
-  expect((await ask("/api/session", { cookie })).status).toBe(502);
+  for (const status of [500, 503, 429]) {
+    vi.stubGlobal("fetch", async () => new Response("oh no", { status }));
+    expect((await ask("/api/session", { cookie })).status).toBe(502);
+  }
 });

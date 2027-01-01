@@ -154,7 +154,8 @@ async function session(request: Request, settings: Settings, base: string): Prom
   const verifier = here.searchParams.get("verifier");
   if (jar.size === 0) return NOBODY();
   const answer = await ask(base, `/get-session${verifier ? `?neon_auth_session_verifier=${encodeURIComponent(verifier)}` : ""}`, request, jar);
-  if (answer.status >= 500) return NEON_IS_AWAY();
+  // Too many questions, or a problem there. That's no reason to sign anybody out
+  if (answer.status >= 500 || answer.status === 429) return NEON_IS_AWAY();
   const token = answer.ok ? answer.headers.get("set-auth-jwt") : null;
   // No session, or one that has ended
   if (!token) return say({ problem: "Sign in first." }, 401, { "Set-Cookie": cookie(here, new Map()) });
