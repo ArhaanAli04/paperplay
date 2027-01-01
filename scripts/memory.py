@@ -19,7 +19,7 @@ import pymupdf
 from paperplay_agents import main as server
 from paperplay_agents.database import Database
 from paperplay_agents.formats import read_plan, read_record
-from paperplay_agents.pictures import Wanted, pictures, problems
+from paperplay_agents.pictures import Wanted, compared, pictures, problems
 from paperplay_agents.sandbox import Case, run
 
 LIMIT = 400
@@ -63,6 +63,8 @@ def main(pdf: Path, concept: Path) -> int:
     approaches = [{"name": record["approach"], "record": record} for record in records]
     trouble = asyncio.run(problems(plan, approaches))
     said("trying a drawing plan at every step", trouble=trouble)
+    found = asyncio.run(compared(plan, approaches))
+    said("comparing every picture with the record", pictures=found.pictures, mistakes=found.mistakes)
     made = asyncio.run(
         _with_a_database(
             pictures(
