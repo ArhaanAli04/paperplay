@@ -68,4 +68,22 @@ None. The screens of Day 24 already show what the Builders do.
 - The live run was played through with made-up answers, and then three times on GitHub with 0 requests. That showed in time that the old papers about caches can’t be read there, and that the job with the key asked for a database it doesn’t have.
 - Found on the way: the saved picture of cache clearing named the wrong file for the paper of 1970.
 
+**The live run with Haiku,** which the owner allowed this evening with at most $0.25, was `day25-haiku-1`. The limit is in code: before each request, the most that it could cost is added to what was spent. A test with very expensive made-up answers stops by itself below it.
+
+| Method | Tries | The Checker's tests | A person's tests, 1,000 random examples |
+| --- | --- | --- | --- |
+| Dijkstra | right at once | held at once | all pass |
+| A* | right at once | held at once, after one answer that was too long | all pass |
+| Oldest goes | right at once | held at once | all pass |
+| Longest unused goes | right at once | held at once | all pass |
+| Knows the future | right at once | held at once | all pass |
+
+- 11 requests and $0.118 for both concepts, so ₹4.8 for shortest route and ₹6.2 for cache clearing. Writing a program took about 9 seconds and ₹0.4, and writing its tests about 100 seconds and ₹1.8.
+- **The Checker's two open questions of Day 20,** with what was left: the tests for the most likely words now hold and also notice the planted mistakes, on the third version. It was told its earlier mistakes, and none of them came back.
+- **The tests for the three bird rules got sharper, and now call the right program wrong.** The paper gives each bird a limit for how much it may change in one move, and weights near birds more. The Checker's second look said that the program had made this up, because the description doesn't mention it. So it looked at the description and not at the paper. To do in the free run: tell it to look for it in the paper before it says that.
+- **Our own mistake, fixed:** after an answer that was too long, the same question was asked again in the same way, and was too long again. Most of it was thinking. Now the second try thinks less, and the next one came through.
+- In all 17 requests and $0.211. The run is closed in code, so nothing more can be spent on it.
+
+**Still to come on January 2:** the same two concepts on the free model, which is the one that the app asks first.
+
 **Not checked yet:** that Langfuse itself shows all this, which needs the account of Day 21.

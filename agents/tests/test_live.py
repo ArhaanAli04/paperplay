@@ -91,7 +91,9 @@ def test_a_changed_question_is_asked_again_and_the_limit_holds(tmp_path: Path) -
         asyncio.run(asyncio.wait_for(work(url), 120))
 
 
-def test_a_paid_run_stops_by_itself_before_its_limit_and_no_other_run_may_pay(tmp_path: Path) -> None:
+def test_a_paid_run_stops_by_itself_before_its_limit_and_no_other_run_may_pay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """With answers that are as expensive as they can be, and never in the right form, so that each is asked twice."""
     sent: list[str] = []
     paper = tmp_path / f"{source_of('route', 'dijkstra', '').id}.txt"
@@ -117,8 +119,9 @@ def test_a_paid_run_stops_by_itself_before_its_limit_and_no_other_run_may_pay(tm
         lines = [json.loads(line) for line in log.read_text("utf-8").splitlines()] if log.exists() else []
         return float(sum(line["rupees"] for line in lines)) / 93
 
-    (run, allowed), *others = PAID.items()
-    assert not others and allowed == 0.25
+    assert not PAID
+    run = "day00-paid"
+    monkeypatch.setitem(PAID, run, 0.25)
     cost = asyncio.run(work(run, 40))
     # Each costs $0.021, and the next one would have gone over the limit
     assert 0.25 - 0.03 < cost <= 0.25
@@ -126,7 +129,7 @@ def test_a_paid_run_stops_by_itself_before_its_limit_and_no_other_run_may_pay(tm
     # The number of requests holds too, also when it goes on later
     assert asyncio.run(work(run, 11)) == cost and len(sent) == 11
     # A run that nobody allowed never asks Haiku, even if it has the key
-    assert asyncio.run(work("day25-haiku-2", 40)) == 0 and len(sent) == 11
+    assert asyncio.run(work("day00-not-paid", 40)) == 0 and len(sent) == 11
 
 
 @needs_postgres
