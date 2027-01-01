@@ -1,0 +1,44 @@
+/**
+ * Stands in for the agent server in the tests of the screens. It plays a run with the answers in stages.json, which
+ * agents/tests/test_run.py compares with those of the real server.
+ *   node tests/copy/agents.ts [port] [seconds for each stage]
+ */
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { Run } from "../../app/src/agents/server.ts";
+
+const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+type Answer = Omit<Run, "id">;
+
+/** What the server says at each stage, with the code of the approaches in it. */
+const said: Answer[] = JSON.parse(read("stages.json"));
+for (const one of said.flatMap(({ approaches }) => approaches)) one.code &&= read(`../known-concepts/route/${one.code}`);
+export const STAGES = said;
+export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST" };
+
+if (import.meta.main) {
+  const [port = 4176, pace = 1.1] = process.argv.slice(2).map(Number);
+  const begun = new Map<string, { at: number; cancelled?: true }>();
+  async function play(asked: IncomingMessage, answer: ServerResponse): Promise<unknown> {
+    const say = (status: number, body: object) => answer.writeHead(status, { ...OPEN, "Content-Type": "application/json" }).end(JSON.stringify(body));
+    const [, where = "", id = "", what] = (asked.url ?? "").split("/");
+    if (asked.method === "OPTIONS") return answer.writeHead(204, OPEN).end();
+    if (where === "health") return say(200, { status: "ok" });
+    if (!asked.headers.authorization) return say(401, { problem: "Sign in first." });
+    if (asked.method === "POST" && !id) {
+      const parts: Uint8Array[] = [];
+      for await (const part of asked) parts.push(part);
+      const wanted: { id: string } = JSON.parse(Buffer.concat(parts).toString());
+      if (!begun.has(wanted.id)) begun.set(wanted.id, { at: Date.now() });
+      return say(200, { id: wanted.id, ...STAGES[0] });
+    }
+    // The tests run side by side, so one of them doesn't hear of another one's run
+    if (!id) return say(200, []);
+    const run = begun.get(id);
+    if (!run) return say(404, { problem: "There's no such run." });
+    if (what === "cancel") run.cancelled = true;
+    const now = STAGES[Math.min(STAGES.length - 1, Math.floor((Date.now() - run.at) / 1000 / pace))];
+    return say(200, { id, ...now, ...(run.cancelled && { stage: "stopped", agent: null, reason: "You cancelled it.", visual: null }) });
+  }
+  createServer((asked, answer) => void play(asked, answer).catch(() => answer.writeHead(500).end())).listen(port, "127.0.0.1");
+}

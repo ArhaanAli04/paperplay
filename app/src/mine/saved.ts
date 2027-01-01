@@ -1,7 +1,8 @@
 /** The owner's visuals: loads them, and keeps a copy of each one that was opened, so it opens without the internet too. */
 import { type Checked, readVisual } from "../../../player/formats/check.ts";
 import type { Visual } from "../../../player/formats/types.ts";
-import { current, listen, refused, token } from "../login/session.ts";
+import { ask } from "../login/ask.ts";
+import { current, listen } from "../login/session.ts";
 import { forgetStart } from "./First.tsx";
 
 /** What the list says about a visual. */
@@ -24,19 +25,6 @@ const PATIENCE = 4000;
 const copies = () => caches.open(COPIES).catch(() => undefined);
 
 const isIn = () => current().state === "in";
-
-/** What the service says, with a token of whoever is signed in. */
-async function ask(address: string): Promise<Response | undefined> {
-  for (const last of [false, true]) {
-    const key = await token();
-    if (!key) return undefined;
-    const answer = await fetch(address, { headers: { Authorization: `Bearer ${key}` } }).catch(() => undefined);
-    // A token can end while it's on its way
-    if (answer?.status !== 401 || last) return answer;
-    await refused();
-  }
-  return undefined;
-}
 
 const after = (time: number) => new Promise<undefined>((done) => setTimeout(done, time));
 

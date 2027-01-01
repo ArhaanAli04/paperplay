@@ -1,0 +1,491 @@
+/* The agents at work, and the capsule on the start page that leads there. One agent at a time fills the screen. */
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.working {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100dvh;
+  min-height: 480px;
+  overflow: hidden;
+  animation: arrive 0.45s ease-out;
+}
+
+.working canvas {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* It works, and then it's found */
+.working .light {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: radial-gradient(62% 46% at 50% 36%, rgb(255 143 82 / 0.34), transparent 78%);
+  transition: opacity 1.2s;
+}
+
+.working .light.found {
+  background: radial-gradient(62% 46% at 50% 36%, rgb(127 159 245 / 0.4), transparent 78%);
+  opacity: 0;
+}
+
+.working.low .light {
+  opacity: 0.22;
+}
+
+.working.found .light {
+  opacity: 0;
+}
+
+.working.found .light.found {
+  opacity: 1;
+}
+
+.working.low .light.found {
+  opacity: 0;
+}
+
+.working header b {
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.working .stage {
+  min-height: 0;
+  margin: 8px var(--edge) 14px;
+}
+
+.working section {
+  padding: 0 24px;
+}
+
+.working h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+}
+
+.working .count {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0 12px -3px;
+}
+
+.working strong {
+  font-size: 118px;
+}
+
+.working .count span {
+  padding-bottom: 1px;
+  color: var(--soft);
+}
+
+/* Always as high as two lines, so that nothing above it jumps */
+.working em {
+  display: block;
+  min-height: 2.6em;
+  max-width: 21em;
+  margin-bottom: 14px;
+  color: var(--search);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  transition: color 0.6s;
+}
+
+.working.found em {
+  color: var(--found);
+}
+
+.working.low em {
+  color: var(--ink);
+}
+
+/* Without a number, the sentence is the large thing */
+.working em.large {
+  min-height: 0;
+  margin: 10px 0 26px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.014em;
+}
+
+.working.low h1:has(+ em.large) {
+  color: var(--soft);
+  font-size: 20px;
+}
+
+.working footer {
+  display: grid;
+  min-height: calc(92px + var(--bottom));
+  padding: 0 16px calc(18px + var(--bottom));
+}
+
+.working footer .solid {
+  align-self: end;
+}
+
+/* ---------------------------------------------------------------- the six: one piece of glass that opens into a list */
+
+.glass.island {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: calc(18px + var(--bottom));
+  left: 16px;
+  overflow: hidden;
+  padding: 6px 22px 16px;
+  border-radius: 32px;
+}
+
+.island .open {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  margin-bottom: -4px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Something this wide doesn't grow under the finger */
+.glass.island .open:active {
+  transform: none;
+}
+
+.island .open::after {
+  content: none;
+}
+
+.island .open .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--soft);
+  transition: transform 0.55s var(--give);
+}
+
+.island ol {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.island li > span,
+.island li > b {
+  display: none;
+}
+
+.island li i {
+  display: block;
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.island li u {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+}
+
+.island .past u {
+  background: var(--found);
+}
+
+/* Nobody knows how long an agent needs, so its bar only says that it works */
+.island .on u {
+  right: 45%;
+  background: var(--search);
+  animation: works 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes works {
+  from {
+    transform: translateX(-30%);
+  }
+
+  to {
+    transform: translateX(110%);
+  }
+}
+
+.glass.island.all {
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)), rgb(34 38 42 / 0.78);
+}
+
+.island.all .open .icon {
+  transform: rotate(180deg);
+}
+
+.island.all ol {
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin-top: 4px;
+}
+
+.island.all li {
+  display: grid;
+  grid-template-columns: 1fr 72px 22px;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+}
+
+.island.all li + li {
+  border-top: 0.5px solid var(--hair);
+}
+
+.island.all li > span,
+.island.all li > b {
+  display: block;
+}
+
+.island.all li i {
+  opacity: 0;
+}
+
+.island.all .on i {
+  grid-column: 2 / 4;
+  opacity: 1;
+}
+
+.island.all .on > span {
+  font-weight: 600;
+}
+
+.island li b {
+  grid-column: 3;
+  color: var(--found);
+}
+
+.island li b .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.island .more {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+}
+
+.island .more p {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.island .more button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.island .more .sure {
+  background: var(--ink);
+  color: var(--night);
+}
+
+/* ---------------------------------------------------------------- on the start page */
+
+.dock {
+  position: fixed;
+  z-index: 3;
+  right: 16px;
+  bottom: calc(18px + var(--bottom));
+  left: 16px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.dock button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  max-width: 400px;
+  min-height: 56px;
+  padding: 0 24px;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.dock button:has(i) {
+  padding-block: 12px 14px;
+}
+
+.dock button.glass:active {
+  transform: scale(1.03);
+}
+
+.dock b {
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock span {
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.dock .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.dock i {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.dock u {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+
+.dock .past {
+  background: var(--found);
+}
+
+/* The end of the page stays clear of it */
+.home:has(.dock) {
+  padding-bottom: calc(112px + var(--bottom));
+}
+
+@media (min-width: 1000px) {
+  .working {
+    grid-template: auto minmax(0, 1fr) auto / 38% minmax(0, 1fr);
+  }
+
+  .working header {
+    grid-column: 1 / 3;
+    min-height: 72px;
+    padding: 12px 28px 0;
+    font-size: 18px;
+  }
+
+  .working :is(.light, .light.found) {
+    background-position: 20vw 6vh;
+    background-repeat: no-repeat;
+  }
+
+  .working .stage {
+    grid-area: 2 / 2;
+    margin: 0 56px 24px 0;
+  }
+
+  .working section {
+    grid-area: 2 / 1;
+    align-self: end;
+    padding: 0 0 26px 48px;
+  }
+
+  .working h1 {
+    font-size: 52px;
+  }
+
+  .working .count {
+    display: block;
+    margin: 24px 0 18px -6px;
+  }
+
+  .working strong {
+    font-size: 220px;
+  }
+
+  .working .count span {
+    display: block;
+    margin: 16px 0 0 6px;
+    font-size: 20px;
+  }
+
+  .working em {
+    font-size: 20px;
+  }
+
+  .working em.large {
+    max-width: 11em;
+    font-size: 40px;
+  }
+
+  .working footer {
+    grid-column: 1 / 3;
+    min-height: 108px;
+    padding: 0 0 28px 48px;
+  }
+
+  .working footer .solid {
+    justify-self: start;
+    min-width: 220px;
+  }
+
+  .glass.island {
+    right: 56px;
+    bottom: 28px;
+    left: auto;
+    width: min(560px, 46vw);
+  }
+
+  .dock {
+    bottom: 30px;
+  }
+}
+
+/* Low windows, such as a phone with its keyboard or an app beside another one */
+@media (max-height: 720px) {
+  .working strong {
+    font-size: 84px;
+  }
+}
+
+@media (max-height: 560px) and (min-width: 1000px) {
+  .working .count {
+    margin: 12px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working {
+    animation: none;
+  }
+
+  .island .on u {
+    animation: none;
+  }
+}

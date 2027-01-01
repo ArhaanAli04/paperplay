@@ -105,3 +105,11 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-01 | 22 | What happens without the internet? | The app stays open for whoever was signed in, with what this device has. Only the service's own answer signs anybody out | `ask` in `app/src/login/session.ts` |
 | 2027-01-01 | 22 | How do tests sign in? | With a stand-in for Neon and Google that makes its own key each time it starts. The key stays in its memory, so it opens nothing else | `tests/copy/neon.ts`, `scripts/test-copy.sh` |
 | 2027-01-01 | 22 | What's tested at the live address? | What everybody can see, and that the rest is closed | `tests/screens/online.spec.ts` |
+| 2027-01-01 | 23 | How does a run survive a restart? | LangGraph writes down every finished step. Whoever finds the run later goes on with the first step that isn't done | `agents/paperplay_agents/engine.py` |
+| 2027-01-01 | 23 | What if a step is cut off in the middle? | It begins again. Every row's id follows from the run and its place in it, so nothing is there twice | `Desk` in `agents/paperplay_agents/runs.py` |
+| 2027-01-01 | 23 | What if two servers find the same run? | One of them has it, for 30 seconds at a time. Every write first checks that the run is still the writer's own | `take` and `write` in `agents/paperplay_agents/runs.py` |
+| 2027-01-01 | 23 | Who wakes a run up? | Every question about it, and the server itself when it starts. No timer | `wake` and `pick_up` in `agents/paperplay_agents/engine.py` |
+| 2027-01-01 | 23 | How many runs at a time? | One. One that waits for its owner doesn't count | `start` in `agents/paperplay_agents/runs.py` |
+| 2027-01-01 | 23 | How does the app reach the agent server? | Directly, with the owner's token. The address is a variable at GitHub, `AGENTS_ADDRESS`, and the build also writes it into the page's security rules. Without it, the app shows nothing about agents | `app/agents-address.ts` |
+| 2027-01-01 | 23 | What do the stand-ins hand on? | What has been right since Day 6, for the shortest route only. They say that it was ready, and every number they show is counted | `agents/paperplay_agents/stand_ins.py` |
+| 2027-01-01 | 23 | How do the app's tests know what the server says? | From its recorded answers, and the server's own test compares them | `tests/copy/stages.json` |

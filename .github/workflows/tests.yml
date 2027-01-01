@@ -38,7 +38,7 @@ jobs:
 
   agents:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     defaults:
@@ -120,7 +120,10 @@ jobs:
             ~/.cache/apt-packages
           key: browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: bash scripts/install-browsers.sh
+      # tests/copy/agents.ts stands there in the agent server's place
       - run: npm run build
+        env:
+          AGENTS_ADDRESS: http://127.0.0.1:4176
       - run: npm run screens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
