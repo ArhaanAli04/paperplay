@@ -42,7 +42,7 @@ The tests of Day 17 are written by hand for four known concepts. For any other c
 - **Taken:** B.
 
 **3. How do the tests get sharper?**
-- **Taken:** before it writes a test, the agent lists small mistakes that could happen in this method, and names the test that catches each. Plain code checks that these tests exist. Before that, its tests for A* accepted Dijkstra under another name, and the ones for the flock knew almost nothing about the three rules. Afterwards they noticed both.
+- **Taken:** before it writes a test, the agent lists small mistakes that could happen in this method, and names the test that catches each. Plain code checks that these tests exist. Before that, its tests for A* accepted Dijkstra under another name. Afterwards they noticed it.
 
 **4. What does plain code repair by itself?**
 - **Taken:** what has only one meaning. JSON without marks around it, a setting that was left out, a slow way without a size, and a variable called `near` that hides the helper of that name. Everything else goes back to the model with the exact place.
@@ -72,4 +72,4 @@ The Checker's own tests accept the correct code of all six methods.
 
 - 36 free requests in all, nothing paid. The first 19 taught us how this model really answers, and led to decisions 3 and 4.
 - The Vicsek test insists that a bird flies in its new direction. The paper's formula can also be read as the old one. Code that does that would go to a dispute.
-- A test may still be too weak. Day 20 finds out, with ten planted mistakes.
+- **Still open:** the tests for the three rules are too weak. They accept birds that fly away from the middle of their flock. The other five sets catch every one of the 13 mistakes that were planted in their methods in the trial. Day 20 has to solve this.
