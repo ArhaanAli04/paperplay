@@ -365,12 +365,19 @@ def fits(plan: Named, records: list[Named]) -> list[str]:
     return _tidy(problems)
 
 
+class Found(dict[str, str]):
+    """What was found. The same mistake often shows up at many steps, and then the first one is enough."""
+
+    def add(self, problem: str, mistake: str = "") -> None:
+        self.setdefault(mistake or problem, problem)
+
+
 Thing = tuple[str, Named, Any]
 """The id, the part, and the entry that it was made from."""
 
 
 def _fits_one(plan: Named, record: Named) -> list[str]:
-    problems: set[str] = set()
+    problems = Found()
     for name in ("problem", "shapes"):
         for wanted in names(plan[name]):
             if show(record["example"].get(wanted, MISSING)) is None:
@@ -389,7 +396,7 @@ def _fits_one(plan: Named, record: Named) -> list[str]:
             this = f"the part {_quote(part['id'])} needs a list"
             problems.add(f"{this}, but {_quote(part['for'])} isn't one{first}.")
     if problems:
-        return list(problems)
+        return list(problems.values())
 
     # A list that a step doesn't repeat stays as it was
     lists: dict[str, list[Json]] = {}
@@ -411,10 +418,10 @@ def _fits_one(plan: Named, record: Named) -> list[str]:
             things = _things_in(plan, lists, problems)
             _joined(things, problems)
         _step_fits(plan, step, things, problems)
-    return list(problems)
+    return list(problems.values())
 
 
-def _things_in(plan: Named, lists: dict[str, list[Json]], problems: set[str]) -> list[Thing]:
+def _things_in(plan: Named, lists: dict[str, list[Json]], problems: Found) -> list[Thing]:
     """One thing for each entry of each part's list. Says what an entry lacks."""
     seen: set[str] = set()
     things: list[Thing] = []
@@ -435,13 +442,13 @@ def _things_in(plan: Named, lists: dict[str, list[Json]], problems: set[str]) ->
             if made is None:
                 continue
             if made in seen:
-                problems.add(f"{named} gives the id {_quote(made)} twice.")
+                problems.add(f"{named} gives the id {_quote(made)} twice.", f"{named} twice")
             seen.add(made)
             things.append((made, part, entry))
     return things
 
 
-def _joined(things: list[Thing], problems: set[str]) -> None:
+def _joined(things: list[Thing], problems: Found) -> None:
     """The parts that a line joins, and the box that holds a part, have to be there."""
     boxes = {made for made, part, _ in things if part["type"] == "box"}
     solid = {made for made, part, _ in things if part["type"] != "line"}
@@ -452,10 +459,10 @@ def _joined(things: list[Thing], problems: set[str]) -> None:
                 continue
             what = "box" if name == "inside" else "part"
             this = f'the part {_quote(part["id"])} has "{name}": {_quote(made)}'
-            problems.add(f"{this}, but there is no such {what}.")
+            problems.add(f"{this}, but there is no such {what}.", f"{part['id']} {name}")
 
 
-def _step_fits(plan: Named, step: Named, things: list[Thing], problems: set[str]) -> None:
+def _step_fits(plan: Named, step: Named, things: list[Thing], problems: Found) -> None:
     kind = f'"{step["kind"]}"'
     if step["kind"] not in plan["looks"]:
         problems.add(f"the plan has no looks and no sentence for {kind}.")
@@ -491,7 +498,7 @@ def _step_fits(plan: Named, step: Named, things: list[Thing], problems: set[str]
             found = any(made == wanted for made, _, _ in things)
         if not found:
             this = f"a look for {kind} is about {_quote(wanted)}"
-            problems.add(f"{this}, but there is no such part.")
+            problems.add(f"{this}, but there is no such part.", f"{kind} {look['part']}")
 
 
 # ---------------------------------------------------------------- the rules for a finished visual

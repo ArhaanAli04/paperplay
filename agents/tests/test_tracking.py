@@ -169,7 +169,7 @@ def test_many_entries_go_out_in_parts_and_too_many_are_left_out() -> None:
 
 
 class Real(Crew):
-    """The real Builder and Checker with the real way to the models. Only the internet is made up."""
+    """The real Builder, Checker and Artist with the real way to the models. Only the internet is made up."""
 
     def __init__(self, database: Database, answers: dict[str, list[str]]) -> None:
         self.answers = answers
@@ -198,10 +198,15 @@ class Real(Crew):
         asked = json.loads(request.content)
         self.asked.append(asked["model"])
         prompt = asked["messages"][-1]["content"]
-        assert PAPER in prompt
-        which = "a-star" if "paper-of-a-star" in prompt else "dijkstra"
-        kind = "code" if "The program is one function:" in prompt else "tests"
-        text = self.answers[f"{which} {kind}"].pop(0)
+        if "Plan the picture." in prompt:
+            # The Artist gets what was recorded, and no paper
+            assert PAPER not in prompt
+            which = "drawing"
+        else:
+            assert PAPER in prompt
+            approach = "a-star" if "paper-of-a-star" in prompt else "dijkstra"
+            which = f"{approach} {'code' if 'The program is one function:' in prompt else 'tests'}"
+        text = self.answers[which].pop(0)
         return (free if asked["model"] == FREE.id else haiku)(text)(request)
 
 
@@ -225,6 +230,7 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
                     "a-star tests": [sheet_for("a-star")],
                     "dijkstra code": [leak],
                     "dijkstra tests": [sheet_for("dijkstra")],
+                    "drawing": [(KNOWN / "route" / "plan.json").read_text("utf-8")],
                 },
             )
             engine.agents, engine.tracker = crew, langfuse.tracker()
@@ -237,7 +243,7 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
             # A server that goes on with this run knows how many requests it has had
             desk = Desk(engine.database, run, "", engine.me)
             again = OneForEachRun(engine.database, Keys())
-            assert (await again(desk, "")).requests == len(rows) == 6
+            assert (await again(desk, "")).requests == len(rows) == 7
             assert await again(desk, "") is await again(desk, "")
 
         spans = {span["spanId"]: span for span in langfuse.spans}
@@ -252,9 +258,10 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
         for one in asked:
             parent = spans[one["parentSpanId"]]
             found = about(parent)
-            at = (parent["name"], found["langfuse.observation.metadata.approach"])
-            places.append((one["name"], *at, int(found["langfuse.observation.metadata.number"])))
+            at = (parent["name"], found.get("langfuse.observation.metadata.approach", "both"))
+            places.append((one["name"], *at, int(found.get("langfuse.observation.metadata.number", 1))))
         assert sorted(places) == [
+            ("draw: ok", "Artist", "both", 1),
             ("test: ok", "Checker", "a-star", 2),
             ("test: ok", "Checker", "dijkstra", 1),
             ("write: ok", "Builder", "a-star", 1),
@@ -267,6 +274,9 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
         steps = [span["name"] for key, span in spans.items() if kinds[key] == "agent"]
         assert all(span["parentSpanId"] == root["spanId"] for key, span in spans.items() if kinds[key] == "agent")
         assert sorted(steps) == sorted(["Finder", "Decider", *["Builder"] * 3, *["Checker"] * 3, "Artist", "Reviewer"])
+        artist = next(span for span in spans.values() if span["name"] == "Artist")
+        (plan,) = json.loads(about(artist)["langfuse.observation.output"])
+        assert plan["complaint"] == "" and "place-{name}" in plan["content"]
         # Nothing of the owner's, no key, and no text of a paper
         for secret in (*SETTINGS.values(), "a-password", PAPER):
             if secret != SETTINGS["LANGFUSE_PUBLIC_KEY"]:

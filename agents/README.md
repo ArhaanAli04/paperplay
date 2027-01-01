@@ -5,7 +5,7 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | File | Does |
 | --- | --- |
 | `formats.py` | Checks step records, drawing plans and visuals, with the rules of `player/formats/` |
-| `pictures.py` | Draws any steps as pictures, without a browser |
+| `pictures.py` | Draws any steps as pictures, without a browser, and tries a drawing plan at every step on both sizes |
 | `sandbox.py` | Runs AI-written code. Nothing else on the server may |
 | `checks.py` | Tests an approach's code with a `TestSheet`, decides whether the code or the test is wrong, and writes the complaints for the Builder |
 | `models.py` | The only place that talks to AI models: which model does which job, the second try, the backup, and the three ceilings |
@@ -25,6 +25,7 @@ The agent server: Python, FastAPI and LangGraph, hosted on Render. It holds the 
 | `stand_ins.py` | Simple stand-ins for the six agents, until each real one is in the live run. Their tests are real |
 | `task.py` | What an approach has to do: the same words and limits for its Builder and its Checker |
 | `builder.py` | The Builder agent: writes one approach as a program from its paper, and again with the exact complaints |
+| `artist.py` | The Artist agent: plans one drawing for all approaches from what their code recorded, and again with the exact complaints |
 | `crew.py` | The real agents that are built so far, in the places of their stand-ins |
 | `checker.py` | The Checker agent: writes tests from the paper, runs them on the code, and looks again at who is wrong |
 | `mutants.py` | Puts small mistakes into right code and says which ones the tests don't notice |

@@ -1,6 +1,7 @@
-"""Reads a large PDF, draws six pictures and stops greedy code, as the server will, and says how much memory that took.
+"""Reads a large PDF, tries a drawing plan, draws six pictures and stops greedy code, as the server will.
 
-container.sh runs it inside the server's container, with Render's limits. It fails at 400 of the 512 MB.
+It says how much memory that took. container.sh runs it inside the server's container, with Render's limits.
+It fails at 400 of the 512 MB.
 """
 
 import asyncio
@@ -18,7 +19,7 @@ import pymupdf
 from paperplay_agents import main as server
 from paperplay_agents.database import Database
 from paperplay_agents.formats import read_plan, read_record
-from paperplay_agents.pictures import Wanted, pictures
+from paperplay_agents.pictures import Wanted, pictures, problems
 from paperplay_agents.sandbox import Case, run
 
 LIMIT = 400
@@ -58,11 +59,15 @@ def main(pdf: Path, concept: Path) -> int:
     said("the PDF", megabytes=round(pdf.stat().st_size / 1024 / 1024, 1), pages=pages, letters=letters)
     records = [read_record((concept / f"{name}.record.json").read_text("utf-8")) for name in ("vicsek", "reynolds")]
     last = max(len(record["steps"]) for record in records)
+    plan = read_plan((concept / "plan.json").read_text("utf-8"))
+    approaches = [{"name": record["approach"], "record": record} for record in records]
+    trouble = asyncio.run(problems(plan, approaches))
+    said("trying a drawing plan at every step", trouble=trouble)
     made = asyncio.run(
         _with_a_database(
             pictures(
-                read_plan((concept / "plan.json").read_text("utf-8")),
-                [{"name": record["approach"], "record": record} for record in records],
+                plan,
+                approaches,
                 [Wanted(step, size) for size in ("phone", "laptop") for step in (1, last // 2, last)],
             )
         )
@@ -73,7 +78,9 @@ def main(pdf: Path, concept: Path) -> int:
     said("code that wants all memory, four times", stopped=[one.why for one in stopped])
     most = used()["at most"]
     print(f"at most {most} MB of 512, and the limit for this test is {LIMIT}")
-    return int(most >= LIMIT or letters == 0 or len(made) != 6 or {one.why for one in stopped} != {"memory"})
+    return int(
+        most >= LIMIT or letters == 0 or bool(trouble) or len(made) != 6 or {one.why for one in stopped} != {"memory"}
+    )
 
 
 if __name__ == "__main__":

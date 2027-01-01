@@ -35,6 +35,7 @@ Only for days with a **Live requests** line in `TIMELINE.md`. The keys are on Gi
 | --- | --- |
 | `small` | Three small requests with `scripts/live.py`. What came back is in the log of the job `ask`, and nothing is committed |
 | `checker` | Runs each Checker with its saved answers, asks the model what is still missing, and commits the answers to `tests/saved-answers/checker/`. Do it again until nothing is missing. To see what's next without asking, run `uv run python ../scripts/live_checker.py questions ../out/questions.json` in `agents/` |
+| `artist` | Asks for a drawing plan of each trial concept, up to three times with what was wrong, and commits the answers to `tests/saved-answers/artist/`. Ten requests are enough in most cases. If they run out, the next start goes on from there. With 0, it's a rehearsal |
 
 A changed instruction makes all its saved answers out of date, and asking for them again costs requests. So change several things at once.
 

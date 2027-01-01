@@ -15,6 +15,8 @@ from paperplay_agents.nodes import ROOT, node, small
 
 FONTS = [str(ROOT / "player" / "font" / f"Inter-{name}.otf") for name in ("Regular", "SemiBold")]
 PLAYER = (*small(128), str(ROOT / "player" / "server" / "draw.ts"))
+# Draws nothing, and only says what wouldn't fit
+TRIES = (*small(128), str(ROOT / "player" / "server" / "try.ts"))
 # The free server has a tenth of a processor, and there Node needs some seconds only to start
 LONGEST = 180
 
@@ -45,8 +47,24 @@ async def pictures(
     return [await asyncio.to_thread(png, svg) for svg in svgs]
 
 
+async def problems(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> list[str]:
+    """Tries a plan at every step, on the phone and on the laptop, and says everything that doesn't fit.
+
+    The plan and the records have to be checked before, each by itself and together.
+    """
+    said: list[str] = json.loads(await _asked(TRIES, json.dumps({"plan": plan, "approaches": approaches})))
+    return said
+
+
 async def _drawn(question: str) -> list[str]:
-    async with node(*PLAYER) as player:
+    said = json.loads(await _asked(PLAYER, question))
+    if not said["ok"]:
+        raise NoPicture(" ".join(said["problems"]))
+    return [str(svg) for svg in said["svgs"]]
+
+
+async def _asked(program: Sequence[str], question: str) -> str:
+    async with node(*program) as player:
         try:
             async with asyncio.timeout(LONGEST):
                 answer, trouble = await player.communicate(question.encode())
@@ -54,10 +72,7 @@ async def _drawn(question: str) -> list[str]:
             raise NoPicture(f"The player needed more than {LONGEST} seconds.") from None
         if player.returncode != 0:
             raise NoPicture(f"The player stopped: {trouble.decode(errors='replace')[-500:]}")
-    said = json.loads(answer)
-    if not said["ok"]:
-        raise NoPicture(" ".join(said["problems"]))
-    return [str(svg) for svg in said["svgs"]]
+    return answer.decode()
 
 
 def png(svg: str) -> bytes:

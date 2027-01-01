@@ -248,6 +248,19 @@ export function fits(plan: DrawingPlan, records: StepRecord[]): string[] {
   return tidy(problems);
 }
 
+/** What was found. The same mistake often shows up at many steps, and then the first one is enough. */
+class Found {
+  readonly #all = new Map<string, string>();
+
+  add(problem: string, mistake = problem): void {
+    if (!this.#all.has(mistake)) this.#all.set(mistake, problem);
+  }
+
+  list(): string[] {
+    return [...this.#all.values()];
+  }
+}
+
 interface Thing {
   id: string;
   part: Part;
@@ -255,7 +268,7 @@ interface Thing {
 }
 
 function fitsOne(plan: DrawingPlan, record: StepRecord): string[] {
-  const problems = new Set<string>();
+  const problems = new Found();
   for (const [name, line] of [["problem", plan.problem], ["shapes", plan.shapes]] as const) {
     for (const wanted of names(line)) {
       const value = has(record.example, wanted) ? record.example[wanted] : undefined;
@@ -273,7 +286,7 @@ function fitsOne(plan: DrawingPlan, record: StepRecord): string[] {
       problems.add(`the part ${quote(part.id)} needs a list, but ${quote(part.for)} isn't one${from === "step" ? " in the first step" : ""}.`);
     }
   }
-  if (problems.size > 0) return [...problems];
+  if (problems.list().length > 0) return problems.list();
 
   // A list that a step doesn't repeat stays as it was
   const lists = new Map<string, Json[]>();
@@ -295,11 +308,11 @@ function fitsOne(plan: DrawingPlan, record: StepRecord): string[] {
     }
     stepFits(plan, step, things, problems);
   }
-  return [...problems];
+  return problems.list();
 }
 
 /** One thing for each entry of each part's list. Says what an entry lacks. */
-function thingsIn(plan: DrawingPlan, lists: Map<string, Json[]>, problems: Set<string>): Thing[] {
+function thingsIn(plan: DrawingPlan, lists: Map<string, Json[]>, problems: Found): Thing[] {
   const seen = new Set<string>();
   return plan.parts.flatMap((part) =>
     (lists.get(part.for) ?? []).flatMap((entry): Thing[] => {
@@ -316,7 +329,7 @@ function thingsIn(plan: DrawingPlan, lists: Map<string, Json[]>, problems: Set<s
       }
       const id = fill(part.id, (name) => field(entry, name));
       if (id === undefined) return [];
-      if (seen.has(id)) problems.add(`the part ${quote(part.id)} gives the id ${quote(id)} twice.`);
+      if (seen.has(id)) problems.add(`the part ${quote(part.id)} gives the id ${quote(id)} twice.`, `${named} twice`);
       seen.add(id);
       return [{ id, part, entry }];
     }),
@@ -324,7 +337,7 @@ function thingsIn(plan: DrawingPlan, lists: Map<string, Json[]>, problems: Set<s
 }
 
 /** The parts that a line joins, and the box that holds a part, have to be there. */
-function joined(things: Thing[], problems: Set<string>): void {
+function joined(things: Thing[], problems: Found): void {
   const boxes = new Set(things.filter(({ part }) => part.type === "box").map(({ id }) => id));
   const solid = new Set(things.filter(({ part }) => part.type !== "line").map(({ id }) => id));
   for (const { part, entry } of things) {
@@ -332,12 +345,12 @@ function joined(things: Thing[], problems: Set<string>): void {
       const text = part[name];
       const id = text === undefined ? undefined : fill(text, (wanted) => field(entry, wanted));
       if (id === undefined || (name === "inside" ? boxes : solid).has(id)) continue;
-      problems.add(`the part ${quote(part.id)} has "${name}": ${quote(id)}, but there is no such ${name === "inside" ? "box" : "part"}.`);
+      problems.add(`the part ${quote(part.id)} has "${name}": ${quote(id)}, but there is no such ${name === "inside" ? "box" : "part"}.`, `${part.id} ${name}`);
     }
   }
 }
 
-function stepFits(plan: DrawingPlan, step: StepRecord["steps"][number], things: Thing[], problems: Set<string>): void {
+function stepFits(plan: DrawingPlan, step: StepRecord["steps"][number], things: Thing[], problems: Found): void {
   const kind = `"${step.kind}"`;
   if (!has(plan.looks, step.kind)) {
     problems.add(`the plan has no looks and no sentence for ${kind}.`);
@@ -362,7 +375,7 @@ function stepFits(plan: DrawingPlan, step: StepRecord["steps"][number], things: 
     }
     const wanted = fill(part ?? "", fact) ?? "";
     const found = wanted.endsWith("*") ? things.some(({ id }) => id.startsWith(wanted.slice(0, -1))) : things.some(({ id }) => id === wanted);
-    if (!found) problems.add(`a look for ${kind} is about ${quote(wanted)}, but there is no such part.`);
+    if (!found) problems.add(`a look for ${kind} is about ${quote(wanted)}, but there is no such part.`, `${kind} ${part}`);
   }
 }
 

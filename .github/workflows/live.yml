@@ -18,7 +18,8 @@ concurrency:
   group: trial
 
 jobs:
-  # Only for an agent: runs it with its saved answers, and finds out what it wants to ask next
+  # For the Checker: runs it with its saved answers, and finds out what it wants to ask next. That runs AI-written code.
+  # The Artist only writes a plan, which is no program, so it asks and checks in one go
   questions:
     if: startsWith(github.ref_name, 'feature/')
     runs-on: ubuntu-24.04
@@ -34,12 +35,12 @@ jobs:
           persist-credentials: false
       - id: order
         run: jq -r '"what=\(.what)", "requests=\(.requests)"' .github/ask/live.json >> "$GITHUB_OUTPUT"
-      - if: steps.order.outputs.what != 'small'
+      - if: steps.order.outputs.what == 'checker'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: steps.order.outputs.what != 'small'
+      - if: steps.order.outputs.what == 'checker'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -47,10 +48,10 @@ jobs:
           enable-cache: false
       - run: uv sync --locked
         working-directory: agents
-      - if: steps.order.outputs.what != 'small'
+      - if: steps.order.outputs.what == 'checker'
         run: uv run --locked --no-sync python ../scripts/live_checker.py questions ../out/questions.json
         working-directory: agents
-      - if: steps.order.outputs.what != 'small'
+      - if: steps.order.outputs.what == 'checker'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: questions
@@ -80,17 +81,28 @@ jobs:
           REQUESTS: ${{ needs.questions.outputs.requests }}
         run: uv run --locked --no-sync python ../scripts/live.py "$REQUESTS"
         working-directory: agents
-      - if: needs.questions.outputs.what != 'small'
+      - if: needs.questions.outputs.what == 'artist'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.questions.outputs.what == 'artist'
+        name: Ask for the Artist's plans, and try them in the player
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REQUESTS: ${{ needs.questions.outputs.requests }}
+        run: uv run --locked --no-sync python ../scripts/live_artist.py "$REQUESTS"
+        working-directory: agents
+      - if: needs.questions.outputs.what == 'checker'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: questions
           path: out
-      - if: needs.questions.outputs.what != 'small'
+      - if: needs.questions.outputs.what == 'checker'
         name: Fetch the papers
         run: uv run --locked --no-sync python ../trial/papers.py ../papers-text
         working-directory: agents
-      - if: needs.questions.outputs.what != 'small'
-        name: Ask the agent's questions
+      - if: needs.questions.outputs.what == 'checker'
+        name: Ask the Checker's questions
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REQUESTS: ${{ needs.questions.outputs.requests }}
@@ -100,7 +112,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: answers
-          path: tests/saved-answers/checker
+          path: tests/saved-answers/${{ needs.questions.outputs.what }}
           if-no-files-found: ignore
           retention-days: 7
 
@@ -115,15 +127,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
-      # Answers to older questions were thrown away, so the folder is taken as a whole
-      - run: rm -rf tests/saved-answers/checker
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: answers
-          path: tests/saved-answers/checker
+          path: new
+        # If the free requests were used up before the first answer, there is nothing to save
+        continue-on-error: true
+      # Answers to older questions were thrown away, so the folder is taken as a whole
       - name: Look for keys, then commit the answers
         env:
           BRANCH: ${{ github.ref_name }}
+          WHAT: ${{ needs.questions.outputs.what }}
         run: |
+          case "$WHAT" in checker|artist) ;; *) exit 1 ;; esac
+          [ -d new ] || { echo "no new answers"; exit 0; }
+          rm -rf "tests/saved-answers/$WHAT"
+          mv new "tests/saved-answers/$WHAT"
           bash scripts/safety-scan.sh
-          bash scripts/save-to-branch.sh "what the model answered" tests/saved-answers/checker
+          bash scripts/save-to-branch.sh "what the model answered" "tests/saved-answers/$WHAT"
