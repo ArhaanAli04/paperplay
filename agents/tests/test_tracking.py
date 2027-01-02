@@ -190,7 +190,9 @@ class Real(Crew):
 
     async def decide(self, desk: Desk) -> Decision:
         tasks = [task_of("route", approach) for approach in ("a-star", "dijkstra")]
-        await desk.approaches("compare", [Approach(one.approach, one.name, "In one plain line.", 0, vars(one)) for one in tasks])
+        await desk.approaches(
+            "compare", [Approach(one.approach, one.name, "In one plain line.", 0, vars(one)) for one in tasks]
+        )
         return Decision("compare", [one.approach for one in tasks])
 
     def reply(self, request: httpx2.Request) -> httpx2.Response:
