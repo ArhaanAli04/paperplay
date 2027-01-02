@@ -10,7 +10,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 
 **A few hundred grains of dust show the agents' work.** They are the letters that you type, then the papers, the lines of code, the tests, and at last the parts of the visual. In a visual, they turn the pictures into their code and back.
 
-**The agents lead their screens.** Whoever looks sees six agents at work, and not a progress bar: who hands the work to whom, what comes back, the real code, the real tests, the real drawings, and a log of it all. Each of these things comes from the run itself. What a run doesn't have is left out, and nothing is ever made up or rounded up to look better.
+**The agents lead their screens.** Whoever looks sees six agents at work, and not a progress bar: who hands the work to whom, what comes back, the real code, the real tests, the real drawings, and a log of it all. Each of these things comes from the run itself. What a run doesn't have is left out, and nothing is ever made up or rounded up to look better. The owner's rule for the finished app, of Jan 2, 2027: the data has to be real and belong to the concept, and may not be any random static data. Until Day 36, stand-ins with prepared data play some of the agents, and their sentences say so. Days 36 and 38 check that none of it is left.
 
 **Whoever acts speaks in the same way.** A name, one number, one small line that says what is counted, and one sentence. That goes for an approach in a visual, and for each of the six agents. Only in a visual is the number huge.
 

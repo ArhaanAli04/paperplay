@@ -117,6 +117,7 @@ A limit, an error or an outage can end a night at any moment, so nothing is save
 - Build only what the day lists. A new idea goes into `docs/later.md`.
 - Anything a person can see ships with its screen on the same day, in both layouts.
 - **How it looks is a rule (the owner, Dec 31, 2026).** The app has to look really modern and classy, on phone and laptop, and give a wow feeling. Basic screens aren’t enough, and neither is anything that looks like generic AI design. Every day with a screen follows this, on phone and laptop, and the wish for very little text still stands. A screen that only works isn’t finished. Look at its pictures at both sizes before the merge, and change whatever looks basic, crowded or like a ready-made template. From the Design day on, every screen follows `docs/design.md`, and it’s always dark. A day whose screen is designed already has a line “Design”. Names of pictures there are in `docs/design/`, and those that begin with `next` are in `docs/pictures/day16c/`. Letters, buttons, cards and movement are always those of the second design day.
+- **Everything shown is real (the owner, Jan 2, 2027).** Once the app is finished, the data has to be real and belong to the concept, and may not be any random static data. That goes for every agent’s screen, the log, the code, the facts and the “Stopped” screen: each run fills them with what its own agents found, wrote, tested and drew for that concept. Until Day 36, stand-ins with prepared data play some agents, and their sentences say so. Days 36 and 38 check that none of it is left in the live app.
 - Write tests along with the code. Tests use saved AI answers in `tests/saved-answers/`, so they’re free and always give the same result.
 - Packages named in the plan or in this timeline are fine to add. Any other package is written in the day’s brief with a reason, goes into `docs/decisions.md`, and has to be widely used.
 - If the same problem has beaten three different fixes, give it to a subagent that hasn’t seen them. If that fails too, merge what works, give the stuck part a day of its own, such as 12b, mark it Waiting for you with what was tried, and go on with days that don’t need it.
@@ -768,10 +769,10 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - The “Your check” screen in both layouts: each approach with one plain line and its paper, the example, and Remove, Swap and Go ahead. Swap offers the candidates that weren’t picked.
   - `POST /runs/{id}/approve`. If you remove all but one, the app explains that one.
   - Unfinished runs show at the top of Home, so that you can answer hours later.
-  - All six real agents are now in the run. The stand-ins stay only in the tests.
-- **Tests:** go ahead, remove one, swap one, remove all but one, answer after a restart, and answer twice.
+  - All six real agents are now in the run. The stand-ins stay only in the tests, and the live server can’t start one.
+- **Tests:** go ahead, remove one, swap one, remove all but one, answer after a restart, and answer twice. One more check fails if a sentence, a paper, code or a drawing of the stand-ins can reach the live app.
 - **Live requests:** about 15 to 20.
-- **Verify:** type “shortest route” on the live app, go ahead, and get a finished visual. The day’s screens also follow the rule for the look, on phone and laptop.
+- **Verify:** type “shortest route” on the live app, go ahead, and get a finished visual. Then do the same with a clearly different concept, such as “cache clearing”. Each of the two fills every agent’s screen, the log, the code and the facts with its own papers, code, tests, numbers and drawings, and the check for stand-ins is green. The day isn’t done otherwise. The day’s screens also follow the rule for the look, on phone and laptop.
 
 ### Day 37 — The Compare button
 
@@ -797,7 +798,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
   - Check Render against the plan’s three signs that it’s time to move: over 10 minutes because of the server, out of memory, or a wake-up time that bothers you. Write the result down. Moving is your decision.
 - **Live requests:** about 60 to 100, so this can take two or three calendar days.
 - **Release:** `develop` into `main`, tag v0.5.0. From here on, the app is useful.
-- **Verify:** at least two of your own concepts end in a visual that passed review, or in an honest message that says why not.
+- **Verify:** at least two of your own concepts end in a visual that passed review, or in an honest message that says why not. Two clearly different ones, typed on the live app, fill every agent’s screen, the log, the code, the facts and, if one stops, the “Stopped” screen with their own papers, code, tests, numbers and drawings. The check for stand-ins is green on the release. The day isn’t done otherwise.
 
 ## Phase 7: PDF upload, your own examples and polish (Days 39–46)
 
