@@ -22,8 +22,8 @@ from paperplay_agents.models import Ceilings, Models, Outside, Shared, Stopped
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
 from paperplay_agents.reviewer import SIX, Seen, compare, look
-from paperplay_agents.runs import Desk
-from paperplay_agents.stand_ins import StandIns, judged, told_to
+from paperplay_agents.runs import Desk, Fault
+from paperplay_agents.stand_ins import Looked, StandIns, fault_of, judged, told_to
 from paperplay_agents.task import Task
 
 NTH = {2: "second", 3: "third"}
@@ -141,7 +141,8 @@ class Crew(StandIns):
         await desk.remember(approach, checker.memory())
         verdict = found.verdict
         rule = verdict.complaints[0].says if found.mistakes else ""
-        await desk.judge(approach, number, verdict.tried, "\n".join(found.mistakes), judged(name, rule))
+        fault = fault_of(verdict) if found.mistakes else None
+        await desk.judge(approach, number, verdict.tried, "\n".join(found.mistakes), judged(name, rule), fault)
         return not found.mistakes
 
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
@@ -162,7 +163,7 @@ class Crew(StandIns):
             await desk.attempt(None, number, made.text, complaint=made.complaint)
             plans.append(made)
 
-    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> str:
+    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> Looked:
         """Somebody who isn't told what it's about looks at six pictures. Then another request compares."""
         approved, models = await self.approved(desk, approaches), await self.models(desk, REVIEWER)
         lines = [(await desk.approach(approach))["line"] for approach in approaches]
@@ -177,7 +178,7 @@ class Crew(StandIns):
             found = await compare(models, seen, approved, lines, papers)
         except Stopped as reason:
             raise (Stop(NOBODY_LOOKED) if reason.why in {"broken", "too long"} else reason) from reason
-        return found.complaint
+        return Looked(found.complaint, Fault(found.says, "look") if found.complaint else None)
 
     async def approved(self, desk: Desk, approaches: list[str]) -> list[Approved]:
         """What each approach has to do, and what its tested code recorded."""

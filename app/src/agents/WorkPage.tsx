@@ -1,17 +1,24 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
 import { goTo, Link } from "../Link.tsx";
 import { smooth } from "../look/dust.ts";
 import { Icon } from "../look/Icon.tsx";
 import { lessMotion, SOFT } from "../look/spring.ts";
 import { loadVisual } from "../mine/saved.ts";
+import { SixPictures, Whole } from "./Drawn.tsx";
 import { begin, isOver, remember, remembered } from "./follow.ts";
-import { hasCells } from "./forms.ts";
-import { AGENTS, type Run } from "./server.ts";
+import { Hands } from "./Hands.tsx";
+import { smallOf, testedOf } from "./log.ts";
+import { type Made, nowDrawn, type Pictures, picturesOf, sentBackNow } from "./made.ts";
+import { Panes } from "./Panes.tsx";
+import { AGENTS, type Approach, type Run } from "./server.ts";
+import { Tech } from "./Tech.tsx";
+import { Tries } from "./Tries.tsx";
 import { useDust } from "./useDust.ts";
+import { useMade } from "./useMade.ts";
 import { useOnline } from "./useOnline.ts";
 import { useRun } from "./useRun.ts";
-import { costSays, leftOut, NAMES, stepsDone, tryOf, wordsFor } from "./words.ts";
+import { costSays, leftOut, NAMES, sentBackSays, stepsDone, tryOf, wordsFor } from "./words.ts";
 import "./agents.css";
 
 /** Full seconds since "on" became true. */
@@ -74,8 +81,8 @@ function Cancel({ cancel }: { cancel: () => void }) {
   );
 }
 
-/** The six agents: one bar for each, or a list with their names. */
-function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
+/** The six agents: who hands the work to whom, or a list with their names. */
+function Six({ run, made, cancel }: { run: Run | undefined; made: Made | undefined; cancel: () => void }) {
   const [open, setOpen] = useState(false);
   const island = useRef<HTMLDivElement>(null);
   const before = useRef(0);
@@ -98,7 +105,8 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
         </span>
         <Icon of="up" />
       </button>
-      <ol id="six" aria-label="The six agents">
+      {!open && <Hands run={run} made={made} />}
+      <ol id="six" aria-label="The six agents" hidden={!open}>
         {AGENTS.map((agent, i) => (
           <li key={agent} className={i < done ? "past" : i === working ? "on" : ""} aria-current={i === working ? "step" : undefined}>
             <span>{NAMES[agent]}</span>
@@ -124,21 +132,36 @@ function Six({ run, cancel }: { run: Run | undefined; cancel: () => void }) {
   );
 }
 
-/** The approaches side by side, each with its place for the dust, its name and its try. Or who had to leave. */
-function Each({ run }: { run: Run }) {
+/** What is worked on: the code, the tests, the drawing, or the pictures that somebody looks at. Or who had to leave. */
+function Each({ run, made, phone, laptop }: { run: Run; made: Made | undefined; phone: Pictures | undefined; laptop: Pictures | undefined }) {
   const out = leftOut(run);
-  if (!hasCells(run)) return out && !isOver(run) ? <p className="out">{out}</p> : null;
+  const left = out && !isOver(run) && <p className="out">{out}</p>;
+  if (run.stage === "building" && run.approaches.length > 0) return <Panes run={run} made={made} />;
+  if (run.stage !== "checking" || run.approaches.length === 0) {
+    return (
+      <>
+        {left}
+        {run.stage === "reviewing" && phone && laptop ? <SixPictures phone={phone} laptop={laptop} /> : phone && <Whole pictures={phone} />}
+      </>
+    );
+  }
   return (
-    <ul className="each" aria-label="The approaches">
+    <ul className={`each many-${run.approaches.length}`} aria-label="The approaches">
       {run.approaches.map((approach) => (
         <li key={approach.name} className={approach.state}>
           <i data-cell />
           <b>{approach.name}</b>
-          <span>{tryOf(approach)}</span>
+          <span>{testedNow(approach, made) || tryOf(approach)}</span>
         </li>
       ))}
     </ul>
   );
+}
+
+/** What the Checker found in the version that is there now. */
+function testedNow({ name, attempt, state }: Approach, made: Made | undefined): string {
+  const version = made?.tries.find((one) => one.name === name && one.number === attempt);
+  return version && (state === "passed" || state === "failed") ? testedOf(version) : "";
 }
 
 /** One run while it's made: who works on it, as large as the screen, until the visual is there. */
@@ -150,18 +173,27 @@ export function WorkPage({ id }: { id: string }) {
   const words = wordsFor(seen, useOnline(), useSeconds(away !== undefined));
   const over = run && isOver(run);
   const stands = away !== undefined || words.title === "Waiting";
-  const { canvas, stage } = useDust(stands ? undefined : run, visual);
-  const cost = run && over ? costSays(run.cost) : "";
-  const made = run?.visual ?? undefined;
+  const { made, shown, pending } = useMade(run);
+  // The newest plan of the Artist. One that was sent back shows on the “Stopped” screen only
+  const plan = made && run && ["drawing", "reviewing", "ready"].includes(run.stage) ? nowDrawn(made).findLast(({ passed }) => passed !== false)?.plan : undefined;
+  const [phone, laptop] = useMemo(() => [picturesOf(plan, shown, "phone"), picturesOf(plan, shown, "laptop")], [plan, shown]);
+  const tries = run?.stage === "stopped" && run.redraw && made && nowDrawn(made).some(({ passed }) => passed === false) ? made : undefined;
+  const { canvas, stage } = useDust(stands ? undefined : run, { made, phone, visual, quiet: tries !== undefined });
+  const small = run && !stands ? smallOf(run, made) : [];
+  const cost = run?.stage === "ready" ? costSays(run.cost) : "";
+  const ready = run?.visual ?? undefined;
+  const rejected = tries && sentBackSays(nowDrawn(tries).length, sentBackNow(tries).length);
+  // Nothing for a moment, rather than one sentence that turns into another one
+  const line = run?.stage === "stopped" && run.redraw && pending ? "" : (rejected ?? words.line);
 
   useEffect(() => {
-    if (!made) return undefined;
+    if (!ready) return undefined;
     let wanted = true;
-    void loadVisual(made).then((loaded) => wanted && loaded.ok && setVisual(loaded.value));
+    void loadVisual(ready).then((loaded) => wanted && loaded.ok && setVisual(loaded.value));
     return () => {
       wanted = false;
     };
-  }, [made]);
+  }, [ready]);
   useEffect(() => {
     // It was seen, so the start page doesn't have to bring it up again
     if (over && remembered()?.id === id) remember(undefined);
@@ -174,13 +206,14 @@ export function WorkPage({ id }: { id: string }) {
     };
   }, [concept]);
 
-  let foot: ReactNode = <Six run={run} cancel={cancel} />;
+  const six = <Six run={run} made={made} cancel={cancel} />;
+  let foot: ReactNode = six;
   if (run?.visual) foot = (
     <Link to={`/watch/${run.visual}`} className="solid">
       Watch it
     </Link>
   );
-  else if (away) foot = <Six run={run} cancel={cancel} />;
+  else if (away) foot = six;
   // The code is right, and writing it again would take the longest
   else if (run?.redraw) foot = (
     <div className="waits">
@@ -212,7 +245,7 @@ export function WorkPage({ id }: { id: string }) {
     </div>
   );
   return (
-    <main className={`working ${words.tone}`}>
+    <main className={`working ${words.tone}${tries ? " stopped" : ""}${foot === six ? " at-work" : ""}`}>
       <i className="light" />
       <i className="light found" />
       <canvas ref={canvas} aria-hidden="true" />
@@ -221,9 +254,11 @@ export function WorkPage({ id }: { id: string }) {
           <Icon of="shut" />
         </Link>
         <b>{concept}</b>
+        {run && made && <Tech run={run} made={made} />}
       </header>
       <div ref={stage} className="stage">
-        {run && !stands && <Each run={run} />}
+        {run && !stands && !tries && <Each run={run} made={made} phone={phone} laptop={laptop} />}
+        {tries && <Tries made={tries} shown={shown} />}
       </div>
       <section>
         <h1>{words.title}</h1>
@@ -233,11 +268,19 @@ export function WorkPage({ id }: { id: string }) {
             <span>{words.unit}</span>
           </p>
         )}
-        <em className={words.number === undefined ? "large" : ""}>{words.line}</em>
+        <em className={words.number === undefined ? "large" : ""}>{line}</em>
+        {rejected && <p className="right">The code is tested and right.</p>}
+        {small.length > 0 && (
+          <p className="small">
+            {small.map((one) => (
+              <span key={one}>{one}</span>
+            ))}
+          </p>
+        )}
         {cost && <p className="cost">{cost}</p>}
       </section>
       {/* Read out once for each agent, and not for every number on the way */}
-      <output className="unseen">{away ? `${words.title}. ${words.line}` : `${words.title}. ${words.number ?? ""} ${words.unit ?? ""}. ${words.line}`}</output>
+      <output className="unseen">{away ? `${words.title}. ${line}` : `${words.title}. ${words.number ?? ""} ${words.unit ?? ""}. ${line}`}</output>
       <footer>{foot}</footer>
     </main>
   );

@@ -13,7 +13,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   height: 100dvh;
   min-height: 480px;
   overflow: hidden;
@@ -240,8 +240,12 @@
   bottom: calc(18px + var(--bottom));
   left: 16px;
   overflow: hidden;
-  padding: 6px 22px 16px;
+  padding: 10px 20px 14px;
   border-radius: 32px;
+}
+
+.glass.island.all {
+  padding: 6px 22px 16px;
 }
 
 .island .open {
@@ -254,6 +258,29 @@
   border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
+}
+
+/* Closed, the ways back have the room beside the words */
+.island:not(.all) .open {
+  position: absolute;
+  inset: 0;
+  justify-content: start;
+  align-items: start;
+  gap: 4px;
+  height: auto;
+  margin: 0;
+  padding: 11px 24px;
+  border-radius: 32px;
+  font-size: 13px;
+}
+
+.island:not(.all) .open .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.island .open:focus-visible {
+  outline-offset: -4px;
 }
 
 /* Something this wide doesn't grow under the finger */
@@ -272,15 +299,13 @@
   transition: transform 0.55s var(--give);
 }
 
-.island ol {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+.island [hidden] {
+  display: none;
 }
 
-.island li > span,
-.island li > b {
-  display: none;
+.island .hands {
+  /* The whole piece of glass opens it */
+  pointer-events: none;
 }
 
 .island li i {
@@ -296,10 +321,6 @@
   position: absolute;
   inset: 0;
   border-radius: 3px;
-}
-
-.island .past u {
-  background: var(--found);
 }
 
 /* Nobody knows how long an agent needs, so its bar only says that it works */
@@ -327,9 +348,7 @@
   transform: rotate(180deg);
 }
 
-.island.all ol {
-  grid-template-columns: 1fr;
-  gap: 0;
+.island ol {
   margin-top: 4px;
 }
 
@@ -343,11 +362,6 @@
 
 .island.all li + li {
   border-top: 0.5px solid var(--hair);
-}
-
-.island.all li > span,
-.island.all li > b {
-  display: block;
 }
 
 .island.all li i {
@@ -398,6 +412,746 @@
 .island .more .sure {
   background: var(--ink);
   color: var(--night);
+}
+
+/* ---------------------------------------------------------------- the handoffs: who gives the work to whom, and who gets it back */
+
+.graph {
+  display: block;
+  overflow: visible;
+}
+
+.graph :is(.way, .arc) {
+  fill: none;
+  stroke: rgb(235 240 245 / 0.2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 0.5s, opacity 0.5s;
+}
+
+.graph .way.past {
+  stroke: var(--found);
+}
+
+.graph .arc {
+  stroke: rgb(255 143 82 / 0.42);
+  opacity: 0;
+}
+
+.graph .arc.there {
+  opacity: 1;
+}
+
+.graph .arc.lit {
+  stroke: var(--search);
+  stroke-width: 2.5;
+}
+
+.graph .ring {
+  fill: var(--card);
+  stroke: rgb(235 240 245 / 0.24);
+  stroke-width: 1.5;
+  transition: fill 0.5s, stroke 0.5s;
+}
+
+.graph .glow {
+  fill: url("#hands-search");
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.graph .sign-of {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.5s;
+}
+
+.graph .name {
+  fill: var(--soft);
+  font: 500 13px var(--letters);
+  letter-spacing: -0.02em;
+}
+
+.graph .past .ring {
+  fill: #1b2233;
+  stroke: var(--found);
+}
+
+.graph .past .sign-of {
+  stroke: var(--found);
+}
+
+.graph .on .ring {
+  fill: var(--search);
+  stroke: var(--search);
+}
+
+.graph .on .sign-of {
+  stroke: var(--night);
+}
+
+.graph .on .glow {
+  opacity: 1;
+  animation: breathes 1.6s ease-in-out infinite alternate;
+}
+
+.graph .over .ring {
+  fill: #2a1a12;
+  stroke: var(--search);
+}
+
+.graph .over .sign-of {
+  stroke: var(--search);
+}
+
+.graph .over .name {
+  fill: var(--ink);
+}
+
+.graph .back {
+  fill: var(--search);
+}
+
+.graph .forth {
+  fill: var(--found);
+}
+
+@keyframes breathes {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* Room for the piece of glass with the handoffs on it */
+.working.at-work footer {
+  min-height: calc(114px + var(--bottom));
+}
+
+.working > header > .tech-open {
+  grid-column: 3;
+}
+
+/* Exact values, as small as a note at the edge */
+.working .small {
+  margin: 0 0 12px;
+  color: var(--soft);
+  font: 500 13px/1.3 var(--code);
+  letter-spacing: -0.02em;
+}
+
+.small span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.small span + span::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 8px 4px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+
+/* With a small line under it, the sentence needs less air */
+.working em:has(~ .small) {
+  margin-bottom: 8px;
+}
+
+.working .small + .cost {
+  margin-top: -6px;
+}
+
+/* ---------------------------------------------------------------- code */
+
+.code {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  color: #aab1b6;
+  font: 400 12px/1.55 var(--code);
+  letter-spacing: -0.03em;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code .row {
+  display: block;
+}
+
+.code b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.code i {
+  color: #7d868c;
+}
+
+.code u {
+  display: inline-block;
+  width: 2.4em;
+  margin-right: 1em;
+  color: #7d868c;
+  text-align: right;
+  text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.code .later {
+  visibility: hidden;
+}
+
+/* The row that is being written, and the cursor at its end */
+.code .now {
+  background: linear-gradient(90deg, rgb(255 143 82 / 0.3), transparent);
+  color: #ffd9c4;
+}
+
+.code .now::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 2px;
+  background: var(--search);
+  vertical-align: -2px;
+}
+
+.code .old {
+  background: rgb(255 143 82 / 0.14);
+  color: #ffb48c;
+}
+
+.code .old u {
+  color: var(--search);
+}
+
+.code .fresh {
+  background: rgb(157 184 255 / 0.17);
+  color: #cfdcff;
+}
+
+.code .fresh u {
+  color: var(--found);
+}
+
+.panes {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  animation: arrive 0.6s ease-out;
+}
+
+.panes:is(.many-3, .many-4) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* One is written again, and the others only keep their names */
+.panes.again {
+  display: flex;
+  flex-direction: column;
+}
+
+.again .pane:not(.brief) {
+  flex: 1;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 0 10px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: rgb(21 24 26 / 0.86);
+}
+
+.pane > p {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px 8px;
+}
+
+.pane > p b {
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane > p span {
+  flex: none;
+  color: var(--search);
+  font-size: 15px;
+}
+
+.pane.passed > p span {
+  color: var(--found);
+}
+
+.pane:is(.dropped, .waiting) > p :is(b, span) {
+  color: var(--soft);
+}
+
+/* Two in a row on a phone leave no room for both words beside each other */
+@media (max-width: 999px) {
+  .panes:is(.many-3, .many-4):not(.again) .pane > p {
+    flex-direction: column;
+    gap: 0;
+    padding-inline: 14px;
+  }
+}
+
+/* What was wrong with the version before */
+.pane q {
+  flex: none;
+  padding: 0 18px 8px;
+  color: var(--search);
+  font-size: 15px;
+  quotes: none;
+  text-wrap: pretty;
+}
+
+/* Long rows fade out at the edge */
+.pane .code {
+  flex: 1;
+  min-height: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+
+/* The next version isn't there yet */
+.pane.was .code {
+  opacity: 0.5;
+}
+
+.pane.brief {
+  align-self: start;
+  padding-bottom: 4px;
+}
+
+.pane:is(.writing, .waiting) .code .row:only-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  background: var(--search);
+  vertical-align: -2px;
+  animation: blinks 1s steps(2) infinite;
+}
+
+@keyframes blinks {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- the drawing, and the pictures that the Reviewer gets */
+
+/* Its light may go beyond its edge */
+.picture svg,
+.whole svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.whole {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+}
+
+.whole:is(.many-3, .many-4) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* As large as its place allows, with the name right under it */
+.whole figure {
+  container-type: size;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.whole figure > div {
+  width: min(100cqw, (100cqh - 36px) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  transition: opacity 0.25s;
+}
+
+.whole .later {
+  opacity: 0;
+}
+
+.whole figcaption {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.working .stage:has(> .out) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+}
+
+.six-pictures {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 10px;
+  height: 100%;
+}
+
+.six-pictures li {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--card);
+  animation: looked 0.9s both;
+}
+
+.six-pictures .picture {
+  min-width: 0;
+  min-height: 0;
+}
+
+@keyframes looked {
+  from {
+    opacity: 0.25;
+    box-shadow: 0 0 0 2px transparent;
+  }
+
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--search), 0 0 40px rgb(255 143 82 / 0.5);
+  }
+
+  to {
+    box-shadow: 0 0 0 1.5px rgb(157 184 255 / 0.7);
+  }
+}
+
+/* ---------------------------------------------------------------- "Stopped", with the drawings that nobody understood */
+
+.working.stopped .stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  margin-inline: 0;
+}
+
+.stopped .stage:has(.hands) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.stopped .hands {
+  margin: 0 var(--edge);
+}
+
+.tries {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 84%;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 8%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.tries:focus-visible {
+  outline-offset: -4px;
+}
+
+.tries li {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  padding: 14px 18px 16px;
+  scroll-snap-align: center;
+  border-radius: 32px;
+  background: var(--card);
+}
+
+.tries .top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tries .picture {
+  min-height: 0;
+  margin: 6px 0 8px;
+}
+
+.tries p {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 9px;
+  min-height: 2.6em;
+  color: var(--search);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* Long ones end in the log */
+.tries q {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  text-wrap: pretty;
+}
+
+.tries .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.working.stopped em.large {
+  max-width: none;
+  margin: 4px 0;
+  font-size: 26px;
+}
+
+.stopped .right {
+  color: var(--soft);
+}
+
+.working.stopped .small {
+  margin: 8px 0 14px;
+}
+
+.working.stopped footer {
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------------- the sheet with the log, the code and the facts */
+
+.tech .sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: min(600px, calc(100dvh - 60px - var(--top) - var(--bottom)));
+  overflow: hidden;
+  outline: 0;
+  border-radius: 38px;
+  /* Denser than the papers, because small words have to be read on it */
+  background: rgb(28 31 34 / 0.97);
+}
+
+.tech .sheet header {
+  grid-template-columns: 1fr 44px;
+  gap: 10px;
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgb(118 124 134 / 0.24);
+}
+
+.tabs button {
+  min-height: 38px;
+  border-radius: 99px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tabs [aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.tech .inside {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.tech .sheet .log {
+  padding: 4px 0;
+  border-radius: 0;
+  background: none;
+  font: 400 13px/1.35 var(--code);
+  letter-spacing: -0.03em;
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 6px;
+  color: #d5dade;
+}
+
+.log span {
+  overflow-wrap: anywhere;
+}
+
+.log b {
+  color: #b4babf;
+  font-weight: 400;
+}
+
+.log em {
+  color: #b4babf;
+}
+
+.log .ok em {
+  color: var(--found);
+}
+
+.log :is(.no, .back) em {
+  color: var(--search);
+}
+
+.log .back {
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgb(255 143 82 / 0.17), rgb(255 143 82 / 0.06));
+}
+
+.log .back b {
+  color: var(--search);
+}
+
+.log s {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background: var(--search);
+  vertical-align: -2px;
+  animation: blinks 1s steps(2) infinite;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 2px 10px;
+}
+
+.files button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  color: #b4babf;
+  font: 500 13px var(--code);
+  letter-spacing: -0.02em;
+}
+
+.files [aria-pressed="true"] {
+  background: rgb(118 124 134 / 0.3);
+  color: var(--ink);
+}
+
+.tech .code {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  padding-bottom: 14px;
+}
+
+/* The ground of a row goes on where the longest row does */
+.tech .code .row {
+  width: max-content;
+  min-width: 100%;
+}
+
+.tech .code :is(i, u) {
+  color: #929ba1;
+}
+
+.sum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 6px 14px;
+}
+
+.sum div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.sum dd {
+  margin: 0;
+  font: 700 34px/1 var(--digits-font);
+  letter-spacing: -0.03em;
+}
+
+.sum dt {
+  color: #b4babf;
+  font-size: 13px;
+}
+
+.tech .model,
+.tech .none {
+  margin: 0 6px 14px;
+  color: #b4babf;
+  font: 400 13px/1.3 var(--code);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.facts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 12px;
+  padding: 10px 18px;
+  font-size: 15px;
+}
+
+.facts li + li {
+  border-top: 0.5px solid var(--hair);
+}
+
+.facts b {
+  font-weight: 600;
+}
+
+.facts :is(span, em) {
+  color: #b4babf;
+  font: 400 13px/1.5 var(--code);
+  letter-spacing: -0.03em;
+}
+
+.facts :is(span:nth-of-type(1), em) {
+  text-align: right;
 }
 
 /* ---------------------------------------------------------------- on the start page */
@@ -549,8 +1303,124 @@
     width: min(560px, 46vw);
   }
 
+  .glass.island {
+    padding: 12px 24px 16px;
+  }
+
+  .working.at-work footer {
+    min-height: 122px;
+  }
+
+  .working .small {
+    font-size: 15px;
+  }
+
+  .working.stopped .stage {
+    margin: 0 48px 24px 0;
+  }
+
+  .stopped .hands {
+    margin: 0;
+  }
+
+  .tries {
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 22px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .tries li {
+    max-height: 400px;
+    padding: 18px 20px 20px;
+    transition: background 0.4s;
+  }
+
+  .tries.many-1 li {
+    max-width: 480px;
+  }
+
+  .tries .lit {
+    background: #1c2023;
+  }
+
+  .working.stopped em.large {
+    max-width: 9em;
+    margin: 8px 0 12px;
+    font-size: 40px;
+  }
+
+  .graph .name {
+    font-size: 15px;
+  }
+
+  .code {
+    font-size: 13px;
+  }
+
+  .panes {
+    gap: 18px;
+  }
+
+  .panes.many-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The others stand beside it, one under the other */
+  .panes.again {
+    display: grid;
+    grid-template: repeat(3, auto) minmax(0, 1fr) / 0.5fr 1fr;
+  }
+
+  .again .pane:not(.brief) {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+
+  .again .brief {
+    grid-column: 1;
+  }
+
+  .whole {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .whole:is(.many-3, .many-4) {
+    grid-auto-flow: row;
+    gap: 20px 40px;
+  }
+
+  .six-pictures {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 16px;
+  }
+
+  .tech .sheet {
+    inset: 84px 28px auto auto;
+    width: 560px;
+    height: min(600px, calc(100dvh - 120px));
+    margin: 0;
+    translate: 0 0;
+  }
+
   .dock {
     bottom: 30px;
+  }
+}
+
+/* A low window keeps the picture, and leaves out what the log says too */
+@media (max-height: 700px) and (max-width: 999px) {
+  .stopped .right,
+  .working .small {
+    display: none;
+  }
+
+  .tries q {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 
@@ -559,7 +1429,10 @@
     animation: none;
   }
 
-  .island .on u {
+  .island .on u,
+  .graph .on .glow,
+  .log s,
+  .six-pictures li {
     animation: none;
   }
 }

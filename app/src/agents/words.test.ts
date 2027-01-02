@@ -102,7 +102,7 @@ test("every stage has a form, and no grain gets lost", () => {
   const cells = [{ ...room, width: 160 }, { ...room, x: 210, width: 160 }];
   const code = "function search(town) {\n  return town;\n}";
   const good = (of: Run, what: string) => {
-    const { form } = formOf(of, room, cells, of);
+    const { form } = formOf(of, room, { cells, before: of });
     for (const time of [0, 0.5, 3, 40]) for (let i = 0; i < 520; i += 7) expect(Object.values(form(i, time)).every((value) => !Number.isNaN(value)), what).toBe(true);
   };
   for (const stage of ["finding", "deciding", "waiting_for_you", "drawing", "reviewing", "ready", "stopped"] as const) for (const number of [null, 0, 2, 32, 400]) good(run({ stage, number, approaches: two }), `${stage} ${number}`);

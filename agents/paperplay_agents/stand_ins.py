@@ -13,15 +13,15 @@ import time
 from dataclasses import asdict
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from paperplay_agents import pictures
-from paperplay_agents.checks import Amount, Watch, check
+from paperplay_agents.checks import Amount, Verdict, Watch, check, shown
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Decision, Stop
 from paperplay_agents.formats import read_sheet
 from paperplay_agents.nodes import ROOT
-from paperplay_agents.runs import Approach, Desk, Paper
+from paperplay_agents.runs import Approach, Desk, Fault, Paper
 from paperplay_agents.sandbox import SandboxBroken
 from paperplay_agents.task import Task
 
@@ -40,6 +40,13 @@ RIGHT = "fScore[neighbor] = tentativeG + h(neighbor);"
 MISTAKE = f"if (!(neighbor in fScore)) {RIGHT}"
 # Seconds between two numbers on the screen
 OFTEN = 1.0
+
+
+class Looked(NamedTuple):
+    """What somebody didn't understand in a drawing: all of it for the Artist, and a sentence or two for the app."""
+
+    complaint: str
+    fault: Fault | None
 
 
 class StandIns:
@@ -68,7 +75,9 @@ class StandIns:
 
     async def build(self, desk: Desk, approach: str, number: int) -> None:
         planted = approach == WRONG_AT_FIRST and number == 1
-        await desk.attempt(approach, number, wrong_at_first() if planted else _read(f"{approach}.js"))
+        code = wrong_at_first() if planted else _read(f"{approach}.js")
+        # What the wrong one records for the example that people see, nobody has tried
+        await desk.attempt(approach, number, code, None if planted else json.loads(_read(f"{approach}.record.json")))
         again = "A*: second try, now without the mistake."
         await desk.says_lines(again if number > 1 else "The code was ready. A* has a mistake in it, on purpose.")
         await asyncio.sleep(self.pace)
@@ -84,7 +93,7 @@ class StandIns:
                 raise SandboxBroken(" ".join(verdict.trouble))
             found = verdict.complaints
             says = judged(name, found[0].says if found else "")
-            await desk.judge(approach, number, verdict.tried, "\n".join(verdict.texts()), says)
+            await desk.judge(approach, number, verdict.tried, "\n".join(verdict.texts()), says, fault_of(verdict))
             await asyncio.sleep(self.pace)
             return not found
         return mine["passed"] is True
@@ -101,22 +110,22 @@ class StandIns:
         """First the plain checks, which are real, then a look by an AI. Until Day 30, every run opens one visual."""
         *_, last = await desk.drawings()
         if last["passed"] is None:
-            shown = await self.recorded(desk, approaches)
-            found = await pictures.compared(json.loads(last["content"]), shown)
+            found = await pictures.compared(json.loads(last["content"]), await self.recorded(desk, approaches))
             if found.mistakes:
                 # The word comes first. If the server goes away before the sentence, nothing is lost
-                await desk.judge_drawing(last["number"], "\n".join(found.mistakes))
+                fault = Fault(found.mistakes[0], "checks")
+                await desk.judge_drawing(last["number"], "\n".join(found.mistakes), fault)
             await self._says(desk, found.pictures, "pictures compared", _reviewed(len(found.mistakes)))
             if found.mistakes:
                 return None
             unclear = await self.look(desk, approaches, last)
-            await desk.judge_drawing(last["number"], unclear)
-            return None if unclear else VISUAL
+            await desk.judge_drawing(last["number"], unclear.complaint, unclear.fault)
+            return None if unclear.fault else VISUAL
         return VISUAL if last["passed"] else None
 
-    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> str:
+    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> Looked:
         """Says what nobody could understand. A stand-in asks no model, so it finds nothing and claims nothing."""
-        return ""
+        return Looked("", None)
 
     async def recorded(self, desk: Desk, approaches: list[str]) -> list[dict[str, Any]]:
         """The names, and what the code of each approach recorded. Here it was ready, like the code."""
@@ -138,6 +147,14 @@ def _reviewed(mistakes: int) -> str:
 def judged(name: str, rule: str) -> str:
     """What the app shows once a version was tested."""
     return f"{name} broke a rule: “{rule}”" if rule else f"{name} is right."
+
+
+def fault_of(verdict: Verdict) -> Fault | None:
+    """The worst complaint, for the app."""
+    if not verdict.complaints:
+        return None
+    worst = verdict.complaints[0]
+    return Fault(worst.says, expected=shown(worst.expected), got=shown(worst.got), wrong=verdict.wrong)
 
 
 def told_to(desk: Desk, approach: str, number: int, sentence: str) -> Watch:

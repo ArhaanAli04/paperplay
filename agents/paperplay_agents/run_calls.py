@@ -10,10 +10,10 @@ from pydantic import BaseModel, StringConstraints
 from paperplay_agents.costs import Cost, cost_of
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
+from paperplay_agents.made import Agent, Made, Recorded, made, records
 from paperplay_agents.problem import Problem
 from paperplay_agents.runs import Busy, Mode, NoDrawing, Stage
 
-type Agent = Literal["finder", "decider", "builders", "checker", "artist", "reviewer"]
 AGENT_OF: dict[Stage, Agent] = {
     "finding": "finder",
     "deciding": "decider",
@@ -84,6 +84,8 @@ def add_calls(app: FastAPI) -> None:
     app.get("/runs")(unfinished)
     app.post("/runs")(start)
     app.get("/runs/{run}")(look)
+    app.get("/runs/{run}/made")(how)
+    app.get("/runs/{run}/records")(recorded)
     app.post("/runs/{run}/cancel")(cancel)
     app.post("/runs/{run}/redraw")(redraw)
 
@@ -110,6 +112,20 @@ async def look(run: UUID, request: Request) -> Seen:
     return await _seen(_engine(request), run)
 
 
+async def how(run: UUID, request: Request) -> Made:
+    """Everything behind the stages: the papers, each version of the code and of the drawing, and the AI requests."""
+    engine = _engine(request)
+    await _there(engine, run)
+    return await made(engine.database, run)
+
+
+async def recorded(run: UUID, request: Request) -> list[Recorded]:
+    """What the drawings are drawn from. It can be large and never changes, so it has a call of its own."""
+    engine = _engine(request)
+    await _there(engine, run)
+    return await records(engine.database, run)
+
+
 async def cancel(run: UUID, request: Request) -> Seen:
     engine = _engine(request)
     await engine.cancel(run)
@@ -119,8 +135,7 @@ async def cancel(run: UUID, request: Request) -> Seen:
 async def redraw(run: UUID, request: Request) -> Seen:
     """Keeps the tested code, and lets the Artist and the Reviewer begin anew. They get three more tries."""
     engine = _engine(request)
-    if not await engine.runs.one(run):
-        raise Problem(404, "There's no such run.")
+    await _there(engine, run)
     try:
         await engine.redraw(run)
     except Busy as busy:
@@ -128,6 +143,11 @@ async def redraw(run: UUID, request: Request) -> Seen:
     except NoDrawing as none:
         raise Problem(409, "There's no drawing here that could be tried again.") from none
     return await _seen(engine, run)
+
+
+async def _there(engine: Engine, run: UUID) -> None:
+    if not await engine.runs.one(run):
+        raise Problem(404, "There's no such run.")
 
 
 def _one_at_a_time(busy: Busy) -> Problem:

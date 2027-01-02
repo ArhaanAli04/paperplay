@@ -21,6 +21,12 @@ export function stepsDone(run: Run | undefined): number {
   return run.agent ? AGENTS.indexOf(run.agent) : 0;
 }
 
+const HOW_MANY = ["the drawing", "both drawings", "all three drawings"];
+/** What the "Stopped" screen says if the code is right and no drawing was. Otherwise the reason of the run says enough. */
+export function sentBackSays(rejected: number, looked: number): string | undefined {
+  return looked > 0 && rejected === looked ? `The Reviewer sent back ${HOW_MANY[looked - 1] ?? `all ${looked} drawings`}.` : undefined;
+}
+
 const TRIES = ["First", "Second", "Third"];
 
 /** What stands under the name of an approach while it's written and tested. */

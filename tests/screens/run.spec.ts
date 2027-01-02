@@ -1,6 +1,6 @@
 /** A run as its owner sees it: start it, follow it, leave it and come back, cancel it. */
 import { expect, test } from "@playwright/test";
-import { NO_PICTURE, UNCLEAR } from "../copy/agents.ts";
+import { UNCLEAR } from "../copy/agents.ts";
 import { ID, MOMENTS, stands } from "./run.ts";
 
 // Otherwise a made-up answer could come from the service worker instead
@@ -51,11 +51,18 @@ test("each approach has its own place and its try, and a wrong one comes back", 
   const each = page.getByRole("list", { name: "The approaches" }).getByRole("listitem");
   await stands(page, "checking");
   await page.goto(`/run/${ID}`);
-  await expect(each).toHaveText(["A*First try failed", "DijkstraRight"]);
+  await expect(each).toHaveText(["A*1 of 13 wrong", "Dijkstra13 of 13"]);
+  await expect(page.locator(".small")).toHaveText("expected 89.2, got 149.6");
   await expect(page.locator("em")).toHaveText("A* broke a rule: “No other route is shorter.”");
   await stands(page, ...MOMENTS.second);
-  await expect(each).toHaveText(["A*Second try", "DijkstraRight"], { timeout: 10_000 });
+  // Whoever is right only keeps the name. The other one shows what was wrong, and its last version until the next one is there
+  await expect(each.first()).toHaveText("DijkstraRight", { timeout: 10_000 });
+  await expect(each.last()).toContainText("A*Second tryBroke a rule: “No other route is shorter.”");
   await expect(page.getByRole("heading", heading)).toHaveText("Builders");
+  await stands(page, ...MOMENTS.changed);
+  await expect(each.last().locator(".old")).toHaveCount(1, { timeout: 10_000 });
+  await expect(each.last().locator(".old")).toContainText("if (!(neighbor in fScore))");
+  await expect(each.last().locator(".fresh")).toHaveCount(1);
 });
 
 test("four approaches fit side by side, and nothing lies over anything", async ({ page }) => {
@@ -73,8 +80,8 @@ test("four approaches fit side by side, and nothing lies over anything", async (
     const first = boxes[0];
     if (!line || !first) throw new Error("Something isn't there.");
     expect(line.x + line.width + 30 <= first.x || first.y + first.height <= line.y).toBe(true);
-    // Each keeps enough room for its code
-    for (const place of await page.locator("[data-cell]").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
+    // Each keeps enough room for its code, and for its tests
+    for (const place of await page.locator("[data-cell], .pane:not(.brief) .code").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
   }
 });
 
@@ -122,7 +129,12 @@ test("if nobody found a clear picture, only the drawing is tried again", async (
   await page.reload();
   await page.locator(".dock button").click();
   await expect(page.getByRole("heading", heading)).toHaveText("Stopped", { timeout: 25_000 });
-  await expect(page.locator("em")).toHaveText(NO_PICTURE);
+  await expect(page.locator("section em")).toHaveText("The Reviewer sent back all three drawings.");
+  await expect(page.getByText("The code is tested and right.", { exact: true })).toBeVisible();
+  // Each drawing with what was said about it, drawn by the same player as a finished visual
+  const cards = page.getByRole("list", { name: "The drawings" }).getByRole("listitem");
+  await expect(cards).toHaveText([/^Drawing 1.*I can’t tell where it starts or ends\.$/, /^Drawing 2.*It looks at places, but finds no route\.$/, /^Drawing 3.*places left.*and counts up\.$/]);
+  await expect(cards.locator("[data-approach]")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
   const address = page.url();
   await page.getByRole("button", { name: "Try the drawing again" }).click();
@@ -130,6 +142,61 @@ test("if nobody found a clear picture, only the drawing is tried again", async (
   await expect(page.getByRole("heading", heading)).toHaveText(/Artist|Reviewer/);
   await expect(page.getByRole("heading", heading)).toHaveText("Done", { timeout: 15_000 });
   expect(page.url()).toBe(address);
+});
+
+test("the log, the code and the facts are one tap away", async ({ page }) => {
+  await stands(page, "checking");
+  await page.goto(`/run/${ID}`);
+  await page.getByRole("button", { name: "Log, code and facts" }).click();
+  const sheet = page.getByRole("dialog", { name: "Log, code and facts" });
+  const log = sheet.getByRole("list", { name: "Log" }).getByRole("listitem");
+  await expect(log).toHaveText(["finderdijkstra-1959paper 1", "finderhart-1968paper 2", "decidercompare2 approaches", "buildersa-star.js106 lines", "buildersdijkstra.js69 lines", "checkera-star.js1 wrong", "checkerexpected 89.2, got 149.6sent back", "checkerdijkstra.js13 of 13"]);
+  await sheet.getByRole("button", { name: "Code" }).click();
+  await expect(sheet.locator(".code .row")).toHaveCount(106);
+  await sheet.getByRole("button", { name: "dijkstra.js" }).click();
+  await expect(sheet.locator(".code .row")).toHaveCount(69);
+  await sheet.getByRole("button", { name: "Facts" }).click();
+  await expect(sheet.locator(".facts li")).toHaveText(["Finder2 papers", "Decider2 approaches", "Builders2 tries", "Checker26 examples"]);
+  // No model was asked, so nothing is said about one
+  await expect(sheet.getByText("request")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Log, code and facts" }).click();
+  // The newest line is in sight
+  await sheet.getByRole("button", { name: "Log", exact: true }).click();
+  await expect(log.last()).toBeInViewport();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+});
+
+test("the drawing of a run is there as soon as the Artist has drawn it", async ({ page }) => {
+  for (const stage of ["drawing", "ready"] as const) {
+    await stands(page, stage);
+    await page.goto(`/run/${ID}`);
+    await expect(page.locator(".whole [data-approach]")).toHaveCount(2);
+    await expect(page.locator(".whole figcaption")).toHaveText(["A*", "Dijkstra"]);
+  }
+  await stands(page, "reviewing");
+  await page.goto(`/run/${ID}`);
+  // The start, the middle and the end, on both sizes
+  await expect(page.getByRole("list", { name: "The pictures" }).getByRole("listitem")).toHaveCount(6);
+  await expect(page.locator(".six-pictures [data-approach]")).toHaveCount(6);
+});
+
+test("nothing reaches over the edge of the Stopped screen, also in a low window", async ({ page }) => {
+  for (const size of [undefined, (page.viewportSize()?.width ?? 0) < 1000 ? { width: 360, height: 620 } : { width: 1180, height: 620 }]) {
+    if (size) await page.setViewportSize(size);
+    await stands(page, ...MOMENTS.unclear);
+    await page.goto(`/run/${ID}`);
+    const cards = page.getByRole("list", { name: "The drawings" }).getByRole("listitem");
+    await expect(cards).toHaveCount(3);
+    const [card, words, button] = await Promise.all([cards.first(), page.getByRole("heading", heading), page.getByRole("button", { name: "Start over" })].map((one) => one.boundingBox()));
+    if (!card || !words || !button) throw new Error("Something isn't there.");
+    expect(card.height).toBeGreaterThan(170);
+    expect(words.x + words.width <= card.x || card.y + card.height <= words.y).toBe(true);
+    expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
+    for (const svg of await cards.locator("[data-approach]").all()) expect((await svg.boundingBox())?.height).toBeGreaterThan(40);
+  }
 });
 
 test("while the server wakes up, the screen says so, and then it goes on by itself", async ({ page }) => {

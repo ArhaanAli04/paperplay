@@ -13,6 +13,7 @@ from paperplay_agents.checker import Asks
 from paperplay_agents.crew import ARTIST, NO_PICTURE, NOBODY_LOOKED
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
+from paperplay_agents.made import made as how_it_was_made
 from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.pictures import Compared
 from paperplay_agents.runs import Busy, Desk, NoDrawing
@@ -96,6 +97,12 @@ def test_after_three_wrong_plans_it_stops_and_keeps_the_tested_code(url: str) ->
             made = await drawings(engine, run)
             assert [one["passed"] for one in made] == [False] * 3
             assert made[1]["content"] == "" and "no JSON object" in made[1]["complaint"]
+            shown = (await how_it_was_made(engine.database, run)).drawings
+            assert [(one.plan is None, one.passed, one.fault and one.fault.by) for one in shown] == [
+                (False, False, "artist"),
+                (True, False, "artist"),
+                (False, False, "artist"),
+            ]
             assert all(one["passed"] and one["code"] for one in await engine.runs.approaches(run))
         assert crew.artist and len(crew.artist.questions) == 4
 
@@ -277,6 +284,15 @@ def test_an_unclear_drawing_goes_back_with_what_nobody_understood(url: str) -> N
             run = await new(engine)
             assert (await through(engine, run))["stage"] == "ready"
             (first, complaint, _), second = await looked(engine, run)
+            fault, nothing = [
+                row["fault"]
+                for row in await engine.database.fetch(
+                    "select fault from attempts where run_id = %s and kind = 'drawing' order by number", run
+                )
+            ]
+        # People get only the last sentence or two of it, with the names in place of First and Second
+        assert (fault["by"], nothing) == ("look", {})
+        assert fault["says"] and complaint.endswith(fault["says"]) and len(fault["says"]) < len(complaint)
         assert (first, second) == (False, (True, "", SEES))
         assert "couldn't tell this from it: A*." in complaint and WHY.split("“")[0] in complaint
         assert crew.artist and complaint in crew.artist.questions[1].prompt

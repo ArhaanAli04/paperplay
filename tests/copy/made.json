@@ -1,0 +1,68 @@
+{
+  "papers": [
+    {
+      "title": "A Note on Two Problems in Connexion with Graphs",
+      "authors": [
+        "E. W. Dijkstra"
+      ],
+      "year": 1959
+    },
+    {
+      "title": "A Formal Basis for the Heuristic Determination of Minimum Cost Paths",
+      "authors": [
+        "P. E. Hart",
+        "N. J. Nilsson",
+        "B. Raphael"
+      ],
+      "year": 1968
+    }
+  ],
+  "tries": [
+    {
+      "slug": "a-star",
+      "name": "A*",
+      "number": 1,
+      "code": "a-star.js, with its mistake",
+      "tested": 13,
+      "passed": false,
+      "fault": {
+        "says": "No other route is shorter.",
+        "by": "",
+        "expected": "89.2",
+        "got": "149.60000000000002",
+        "wrong": [
+          2
+        ]
+      }
+    },
+    {
+      "slug": "dijkstra",
+      "name": "Dijkstra",
+      "number": 1,
+      "code": "dijkstra.js",
+      "tested": 13,
+      "passed": true,
+      "fault": null
+    },
+    {
+      "slug": "a-star",
+      "name": "A*",
+      "number": 2,
+      "code": "a-star.js",
+      "tested": 13,
+      "passed": true,
+      "fault": null
+    }
+  ],
+  "drawings": [
+    {
+      "number": 1,
+      "plan": "plan.json",
+      "passed": true,
+      "fault": null,
+      "about": "",
+      "old": false
+    }
+  ],
+  "asked": []
+}
