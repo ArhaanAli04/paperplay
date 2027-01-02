@@ -74,7 +74,7 @@ function checkShape(own: El, shape: Shape, theme: Theme, looks: Looks, say: Say)
     // A bar of no length is only the line where it would start
     if (known !== colour && !(shape.type === "bar" && Math.min(shape.width, shape.height) === 0)) say(`look ${id}`, `"${id}" means "${colour}", and it looks like something that means "${known}"`);
     const [is, has] = [boundsOf(forms), shape.type === "line" ? ends(shape) : boxOf(shape)];
-    const loose = shape.type === "line" ? 7 : "r" in shape ? Math.max(4, shape.r * 0.7) : 4;
+    const loose = shape.type === "line" ? 7 : "r" in shape ? Math.max(4, shape.r * (shape.grown ? 1 : 0.7)) : 4;
     const edges = [is.x - has.x, is.y - has.y, is.x + is.width - has.x - has.width, is.y + is.height - has.y - has.height];
     if (edges.some((off) => Math.abs(off) > loose)) say(`drawn at ${id}`, `"${id}" is drawn at another place, or in another size`);
   }

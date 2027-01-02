@@ -39,6 +39,12 @@ const filled = (text: string, find: (name: string) => Json | undefined) => text.
 
 export const isLine = ({ type, from }: Part) => type === "line" || (type === "arrow" && from !== undefined);
 
+/** "bed is kept." begins with a word, so it gets a capital letter. "x is 5." begins with a name that has only one. */
+function withCapital(sentence: string): string {
+  const [first = ""] = sentence.split(/[ ,.]/);
+  return first.length > 1 && /^[a-z]+$/.test(first) ? `${first.slice(0, 1).toUpperCase()}${sentence.slice(1)}` : sentence;
+}
+
 /** The two plain lines above the pictures. */
 export const linesOf = ({ problem, shapes }: DrawingPlan, { example }: StepRecord) => [problem, shapes].map((line) => filled(line, (name) => example[name]));
 
@@ -75,7 +81,7 @@ export function momentsOf(plan: DrawingPlan, record: StepRecord): Moment[] {
       count: step.count,
       parts: new Map([...there].map(([id, known]) => [id, { ...known, ...markAt(marks.get(id), i) }])),
       number: record.units?.count === "percent" ? `${said(step.count)}% ${of}` : `${said(step.count)} ${step.count === 1 ? one : many}`,
-      sentence: filled(withSigns, (name) => (name === "n" ? step.n : name === "count" ? step.count : step.facts[name])),
+      sentence: withCapital(filled(withSigns, (name) => (name === "n" ? step.n : name === "count" ? step.count : step.facts[name]))),
     };
   });
 }

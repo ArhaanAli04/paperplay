@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from paperplay_agents import pictures
 from paperplay_agents.artist import Approved, Plan, draw, own_numbers, planning, trouble
 from paperplay_agents.formats import DEFINITIONS, MOST_WORDS
 from paperplay_agents.models import Answered, Question, Stopped
@@ -254,3 +255,13 @@ def test_a_saved_plan_of_a_real_model_is_still_judged_the_same(file: Path) -> No
     if saved["plan"]:
         found = asyncio.run(trouble(json.loads(saved["plan"]), approved_of(file.stem.rsplit("-", 1)[0])))
         assert "\n".join(found) == saved["complaint"]
+
+
+@pytest.mark.parametrize("concept", ["route", "next-word", "birds"])
+def test_a_real_models_last_plan_is_drawn_right(concept: str) -> None:
+    """Every picture of it on both sizes, as the Reviewer compares them. The birds grow at the end, all of them."""
+    file = sorted(ARTIST.glob(f"{concept}-*.json"))[-1]
+    plan = json.loads(json.loads(file.read_text("utf-8"))["plan"])
+    shown = [{"name": task.name, "record": record} for task, record in approved_of(concept)]
+    compared = asyncio.run(pictures.compared(plan, shown))
+    assert compared.mistakes == [] and compared.pictures >= 2 * 2 * 5

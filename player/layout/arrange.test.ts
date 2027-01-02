@@ -170,11 +170,16 @@ describe("things that move", () => {
     expect(angles([[18, 5], [19.5, 5], [0.5, 5], [2, 5]])).toEqual([0, 0, 0, 0]);
   });
 
-  test("a percentage gets its sign", () => {
+  test("a percentage gets its sign, and a sentence its capital letter", () => {
     const arranged = arrange(plan, [{ name: "One", record: flight([[1, 1], [2, 2]]) }], "phone");
     const picture = arranged.ok ? arranged.at(2) : undefined;
     expect(picture?.numbers[0]?.text).toBe("1% done");
     expect(picture?.sentences[0]?.text).toBe("It flies 1%.");
+    for (const [way, says] of [["bed", "Bed is out."], ["x", "x is out."], ["bedRoom", "bedRoom is out."], ["the moon", "The moon is out."]] as const) {
+      const record = flight([[1, 1], [2, 2]]);
+      const steps = record.steps.map((step) => ({ ...step, facts: { ...step.facts, way } }));
+      expect(sentence({ ...plan, say: { move: "{way} is out." } }, { ...record, units: {}, steps }, 1)).toBe(says);
+    }
     // A real model wrote the sign as well, and then the word
     for (const say of ["It flies {count}%.", "It flies {count} %.", "It flies {count} percent."]) expect(sentence({ ...plan, say: { move: say } }, flight([[1, 1], [2, 2]]), 1)).toBe("It flies 1%.");
   });

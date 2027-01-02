@@ -388,6 +388,9 @@ export function sentence(plan: DrawingPlan, record: StepRecord, n: number): stri
   const step = record.steps[n];
   if (!step) return "";
   const values: Record<string, Json> = { ...step.facts, n: step.n, count: step.count };
-  return (plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}( ?%| percent\b)?/g, (_, name: string, sign = "") => `${written(values[name])}${record.units?.[name] === "percent" ? "%" : sign}`);
+  return startsWell((plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}( ?%| percent\b)?/g, (_, name: string, sign = "") => `${written(values[name])}${record.units?.[name] === "percent" ? "%" : sign}`));
 }
+
+/** A sentence may begin with a word from the record, such as "bed". A short name, such as x, stays as it is. */
+const startsWell = (text: string) => text.replace(/^[a-z]{2}[a-z]*(?=[ ,.]|$)/, (word) => word.charAt(0).toUpperCase() + word.slice(1));
 
