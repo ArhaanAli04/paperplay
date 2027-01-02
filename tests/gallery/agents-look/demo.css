@@ -160,7 +160,7 @@ body { overflow: hidden; }
   .whole { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: minmax(0, 1fr); gap: 40px; align-content: center; }
   .six-pictures { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 16px; }
   .work footer, .work.with-1:not(.found) footer { min-height: 122px; }
-  .tech .sheet { inset: 84px 28px auto auto; width: 560px; margin: 0; translate: none; transform: none; height: min(600px, calc(100dvh - 120px)); }
+  .tech .sheet { inset: 84px 28px auto auto; width: 560px; margin: 0; translate: 0 0; height: min(600px, calc(100dvh - 120px)); }
 }
 @media (max-height: 700px) and (max-width: 999px) {
   .stopped .right { display: none; }

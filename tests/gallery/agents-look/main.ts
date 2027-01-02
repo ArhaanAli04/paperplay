@@ -30,7 +30,7 @@ const now = { screen: location.hash === "#work" ? "work" : "stopped", on: [true,
 const nav = $("#demo");
 nav.innerHTML = `<div class="which"><button data-screen="stopped">Stopped</button><button data-screen="work">Agents at work</button></div><div class="ideas">${IDEAS.map((name, i) => `<button data-idea="${i}"><b>${i + 1}</b>${name}</button>`).join("")}</div><p></p>`;
 const NOTES = {
-  stopped: "The code, tests and drawings are real. The Reviewer’s words and the times with a dot are made up.",
+  stopped: "Code and tests are real. I made the drawings unclear on purpose. The Reviewer’s words and times with a dot are made up.",
   work: "Code, tests and the handoff back are from a real run. Finder, Decider, Artist and Reviewer are made up.",
 } as Record<string, string>;
 function controls() {
