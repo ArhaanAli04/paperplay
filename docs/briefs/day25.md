@@ -10,7 +10,7 @@ Date: 2027-01-01 · Phase 5: Builders, Artist and Reviewer · Branch: `feature/d
 4. Live runs of shortest route and cache clearing with the real Builders and the real Checker, on the free model. Haiku waits for Day 31
 5. The Checker's open questions of Day 20 asked again with a real model
 
-Parts 1 to 3 and the way to do part 4 need no AI requests. Parts 4 and 5 wait for the free ones of the next day.
+Parts 1 to 3 and the way to do part 4 need no AI requests. Parts 4 and 5 waited for the free ones of the next day.
 
 ## Current behavior
 
@@ -84,6 +84,24 @@ None. The screens of Day 24 already show what the Builders do.
 - **Our own mistake, fixed:** after an answer that was too long, the same question was asked again in the same way, and was too long again. Most of it was thinking. Now the second try thinks less, and the next one came through.
 - In all 17 requests and $0.211. The run is closed in code, so nothing more can be spent on it.
 
-**Still to come on January 2:** the same two concepts on the free model, which is the one that the app asks first.
+**The live run on the free model** was `day25-free-1`, on January 2, with the same two concepts. It's the model that the app asks first.
+
+| Method | Tries | The Checker's tests | A person's tests, 1,000 random examples |
+| --- | --- | --- | --- |
+| Dijkstra | right at once | held at once | all pass |
+| A* | right at once | held on the third version | all pass |
+| Oldest goes | right at once | held on the third version | all pass |
+| Longest unused goes | wrong, then right | held at once | all pass, for both versions |
+| Knows the future | right at once | never held, so it was left out | all pass |
+
+- **All five programs were right at once by a person's tests,** like Haiku's. Four of five methods made it through.
+- **The whole loop worked with a real model for the first time.** The Checker shuffled the places of the cache. “Longest unused goes” took the first free one, and not the one with the smallest number, as the description says. The second look agreed with the test, the Builder got the complaint, and its second version was right. A person's tests had not noticed this.
+- **Writing tests is what the free model finds hard.** For “Knows the future”, the first version wasn't usable, the second had an error in its code, and the third had the very mistake that it should catch. The second look noticed that, and it was right. Haiku wrote good tests for the same method at once.
+- **The plain checks of Day 17 did their part:** in one worked example for “Oldest goes”, the model twice wrote the result of another method. The slow version said something else, so nobody had to notice it by hand.
+- **The Checker's two open questions of Day 20 are answered.** The tests for the most likely words hold. The second look now takes back two wrong tests for the birds, with a sentence from the description for each. Afterwards, the tests still call the right program wrong in 9 of 202 examples: the program limits how much a bird may change in one move, which is in the paper and not in our description of the method. The second look still only went by the description.
+- **Three of our own mistakes, fixed:** an answer with good tests was refused because one sentence had 213 letters, and now such a sentence is cut. It was also refused for a wrong name beside a mistake, which says little about the tests. And two unusable answers in a row ended the method at once. Now they cost one of its three tries.
+- 30 requests and $0. Writing a program took 10 to 130 seconds, and writing tests 40 to 170.
+
+**What this means:** the free model stays first for writing. For testing, it's good enough to begin with, and Haiku is the better second choice, as it is now.
 
 **Not checked yet:** that Langfuse itself shows all this, which needs the account of Day 21.
