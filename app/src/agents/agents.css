@@ -967,7 +967,7 @@
   outline: 0;
   border-radius: 38px;
   /* Denser than the papers, because small words have to be read on it */
-  background: rgb(28 31 34 / 0.94);
+  background: rgb(28 31 34 / 0.97);
 }
 
 .tech .sheet header {
@@ -1414,7 +1414,7 @@
 /* A low window keeps the picture, and leaves out what the log says too */
 @media (max-height: 700px) and (max-width: 999px) {
   .stopped .right,
-  .working:not(.stopped) .small {
+  .working .small {
     display: none;
   }
 

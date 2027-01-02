@@ -57,7 +57,7 @@ test("each approach has its own place and its try, and a wrong one comes back", 
   await stands(page, ...MOMENTS.second);
   // Whoever is right only keeps the name. The other one shows what was wrong, and its last version until the next one is there
   await expect(each.first()).toHaveText("DijkstraRight", { timeout: 10_000 });
-  await expect(each.last()).toContainText("A*Second tryNo other route is shorter.");
+  await expect(each.last()).toContainText("A*Second tryBroke a rule: “No other route is shorter.”");
   await expect(page.getByRole("heading", heading)).toHaveText("Builders");
   await stands(page, ...MOMENTS.changed);
   await expect(each.last().locator(".old")).toHaveCount(1, { timeout: 10_000 });

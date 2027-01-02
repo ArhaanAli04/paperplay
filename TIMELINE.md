@@ -572,7 +572,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day23-run-engine`
 - **Read:** plan part 5 (calls, stages of a run) and part 3 (rules for all six).
-- **Design:** `working`: one agent at a time fills the screen, with its name, a huge number and one sentence. `next-finder`, `next-checker` and `next-agents`: the six agents are one capsule of glass at the bottom that opens into a list.
+- **Design:** `working`: one agent at a time fills the screen, with its name, a huge number and one sentence. `next-finder`, `next-checker` and `next-agents`: the six agents are one capsule of glass at the bottom that opens into a list. Since the third design day, it shows the handoffs while it’s closed.
 - **Build:**
   - The whole run in LangGraph, with all nine stages: `finding`, `deciding`, `waiting_for_you`, `building`, `checking`, `drawing`, `reviewing`, `ready`, `stopped`. Simple stand-ins play each agent for now.
   - The calls `POST /runs`, `GET /runs/{id}` and `POST /runs/{id}/cancel`, plus `GET /runs` to list the unfinished ones. That last one is how you come back to a run hours later.
@@ -585,7 +585,7 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 
 - **Branch:** `feature/day24-builders`
 - **Read:** plan part 3 (Builders and Checker).
-- **Design:** `builders` and `checker`: one column of code for each approach, in the frame of Day 23. What the numbers show has to have happened.
+- **Design:** `builders` and `checker`: one column of code for each approach, in the frame of Day 23. What the numbers show has to have happened. Since the third design day, the code can be read, and each dot is one tested example.
 - **Build:**
   - One Builder for each approach, all at the same time. Each sees only its own approach, its passages, the example and what counts as one step.
   - The loop with the Checker: up to three tries in all, each with the exact complaint. Every version and complaint goes into `attempts`.
@@ -654,6 +654,24 @@ Focus: AI writes the methods and draws them, behind your login, with every run s
 - **Live requests:** about 20 to 40.
 - **Verify:** the chosen model describes good pictures correctly, and doubts the ones that were made unclear on purpose. With saved answers, tests cover a pass, a second try, a third failure and “Try the drawing again”.
 
+### Third design day — The agents lead the screens
+
+It comes right after Day 29 and has no number either.
+
+- **Needs you:** look at it on your phone and your laptop.
+- **Meanwhile:** the live test of Day 29 goes ahead, because it builds no screen.
+- **Branch:** `feature/day29c-agents-look`
+- **Before it:** the screens showed too little of the agents. You saw four ideas in a demo, and kept all of them, on phone and laptop.
+- **Build:**
+  - Handoffs: the six agents as connected points, with a light that runs along when one hands its work on, and back when something is sent back.
+  - Their work: the real drawing out of the dust, the pictures that the Reviewer gets, and on the “Stopped” screen every drawing that came back, with what was said about it.
+  - Code and log: the real code as it’s written, what a second version changed, and a button that opens the log, the code and the facts.
+  - Facts: one small line under each agent’s sentence, and all numbers on the sheet.
+  - The server keeps what was wrong with each version, and tells how a run was made.
+- **Rule:** everything on these screens comes from the run. What it doesn’t have is left out.
+- **Later screens:** `docs/design.md` has the new rules, and Days 34 to 36 say what it means for theirs.
+- **Verify:** all tests pass, the pictures were looked at on both sizes, and the server is online with it.
+
 ### Day 30 — Saving and opening visuals
 
 - **Branch:** `feature/day30-saved-visuals`
@@ -714,7 +732,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day34-finder`
 - **Read:** plan part 3 (Finder).
-- **Design:** `next-home` and `typing`: the bar “Type a concept” is a capsule of glass over the cards, and the letters are made of dust.
+- **Design:** `next-home` and `typing`: the bar “Type a concept” is a capsule of glass over the cards, and the letters are made of dust. The Finder’s screen is in the app, with the real papers. Each place where it searches gets a line in the log.
 - **Build:**
   - Turn a concept into search phrases, search, read the summaries, and return up to eight candidates. Each has a name, the problem it solves, one plain sentence, its paper, and the passage that describes its steps.
   - A candidate counts only if its source could be read. A name that the AI only remembers is thrown out by plain code.
@@ -729,7 +747,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day35-decider`
 - **Read:** plan part 3 (Decider) and part 2 (“When to compare, and when not to”).
-- **Design:** `cannot`: one large sentence in the middle, and one capsule with a concept to try instead.
+- **Design:** `cannot`: one large sentence in the middle, and one capsule with a concept to try instead. The button for the log, the code and the facts stays at the top. What the Decider said about each approach goes into the log.
 - **Build:**
   - Is it one method or a problem? One method is explained, and its rivals are saved for the Compare button. For a problem, the three tests decide: real rivals with readable sources, the same problem, and the same example.
   - At most four approaches, the ones that differ most. Never a weak rival to fill a second panel.
@@ -744,7 +762,7 @@ Focus: you type any concept, and the app finds the papers and the approaches by 
 
 - **Branch:** `feature/day36-your-check`
 - **Read:** plan part 2 (screens) and part 5 (notes on the pause).
-- **Design:** `check`: every approach that was found stands in one list, and a tap takes it in or out, up to four. So Remove and Swap are the same tap. Each row has a round tick at its right, and one white capsule under the list goes on.
+- **Design:** `check`: every approach that was found stands in one list, and a tap takes it in or out, up to four. So Remove and Swap are the same tap. Each row has a round tick at its right, and one white capsule under the list goes on. The handoffs stay in sight, with the Decider done and nobody working.
 - **Build:**
   - The pause, with LangGraph’s interrupt. The paused step starts again from its beginning when the run resumes, so it holds no AI request.
   - The “Your check” screen in both layouts: each approach with one plain line and its paper, the example, and Remove, Swap and Go ahead. Swap offers the candidates that weren’t picked.
