@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
@@ -9,13 +10,14 @@ import pytest
 
 from paperplay_agents import pictures
 from paperplay_agents.checker import Asks
-from paperplay_agents.crew import ARTIST, NO_PICTURE
+from paperplay_agents.crew import ARTIST, NO_PICTURE, NOBODY_LOOKED
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
-from paperplay_agents.models import Stopped
+from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.pictures import Compared
-from paperplay_agents.runs import Desk
+from paperplay_agents.runs import Busy, Desk, NoDrawing
 from tests.four import GOOD, Four
+from tests.looked import SEES, UNCLEAR, WHY, Judges
 from tests.postgres import needs_postgres
 from tests.saved import Gives
 from tests.test_artist import changed, looks, plan_of, say
@@ -238,5 +240,151 @@ def test_without_an_answer_it_stops_and_says_why(url: str, why: str, reason: str
             row = await through(engine, run)
             assert (row["stage"], row["reason"]) == ("stopped", reason)
             assert await drawings(engine, run) == []
+
+    go(work)
+
+
+# ------------------------------------------------ somebody looks who wasn't told anything
+
+
+async def looked(engine: Engine, run: UUID) -> list[tuple[bool | None, str, object]]:
+    rows = await engine.database.fetch(
+        "select passed, complaint, seen from attempts where run_id = %s and kind = 'drawing' order by number", run
+    )
+    return [(row["passed"], row["complaint"], row["seen"]) for row in rows]
+
+
+def test_a_clear_drawing_is_looked_at_once_and_is_ready(url: str) -> None:
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(RIGHT,))
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            assert (await through(engine, run))["stage"] == "ready"
+            assert await looked(engine, run) == [(True, "", SEES)]
+        assert crew.judges.jobs == ["look", "compare"]
+        # Whoever looks isn't told anything, and whoever compares doesn't see anything
+        look, compare = crew.judges.questions
+        assert look.pictures and not look.sources and "Dijkstra" not in look.system + look.prompt
+        assert compare.sources and not compare.pictures and "First is A*" in compare.prompt
+
+    go(work)
+
+
+def test_an_unclear_drawing_goes_back_with_what_nobody_understood(url: str) -> None:
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(RIGHT, RIGHT), judges=Judges(UNCLEAR))
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            assert (await through(engine, run))["stage"] == "ready"
+            (first, complaint, _), second = await looked(engine, run)
+        assert (first, second) == (False, (True, "", SEES))
+        assert "couldn't tell this from it: A*." in complaint and WHY.split("“")[0] in complaint
+        assert crew.artist and complaint in crew.artist.questions[1].prompt
+        assert crew.judges.jobs == ["look", "compare"] * 2
+
+    go(work)
+
+
+def test_after_three_unclear_drawings_it_stops_and_can_be_drawn_again(url: str) -> None:
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(RIGHT,) * 5, judges=Judges(UNCLEAR, UNCLEAR, UNCLEAR, UNCLEAR))
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            row = await through(engine, run)
+            assert (row["stage"], row["reason"], row["redraw"]) == ("stopped", NO_PICTURE, True)
+            code = await attempts(engine, run)
+            await engine.redraw(run)
+            # Pressing twice is the same as pressing once
+            await engine.redraw(run)
+            row = await through(engine, run)
+            assert (row["stage"], row["reason"], row["redraw"]) == ("ready", "", False)
+            assert [passed for passed, _, _ in await looked(engine, run)] == [False] * 4 + [True]
+            # Nobody wrote or tested anything again
+            assert await attempts(engine, run) == code
+            with pytest.raises(NoDrawing):
+                await engine.redraw(run)
+        assert all(crew.jobs(approach) == ["write", "test"] for approach in ROUTE)
+        # The Artist still knows what was wrong before
+        assert crew.artist and len(crew.artist.questions) == 5 and WHY.split("“")[0] in crew.artist.questions[3].prompt
+
+    go(work)
+
+
+def test_drawing_it_again_has_three_tries_too(url: str) -> None:
+    async def work() -> None:
+        crew = Four(ROUTE, plans=(OWN_NUMBER,) * 7)
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            await through(engine, run)
+            await engine.redraw(run)
+            row = await through(engine, run)
+            assert (row["stage"], row["reason"], row["redraw"]) == ("stopped", NO_PICTURE, True)
+        assert crew.artist and len(crew.artist.questions) == 6
+
+    go(work)
+
+
+def test_what_somebody_saw_is_kept_if_the_server_goes_away(url: str) -> None:
+    async def work() -> None:
+        begun = asyncio.Event()
+
+        class Cut(Judges):
+            async def ask[T](self, question: Question, read: Callable[[str], T]) -> Answered[T]:
+                if question.job == "compare":
+                    begun.set()
+                    await asyncio.sleep(60)
+                return await super().ask(question, read)
+
+        first = Four(ROUTE, plans=(RIGHT,), judges=Cut())
+        following = Four({"a-star": (), "dijkstra": ()}, plans=(RIGHT,))
+        async with server(url, first) as old, server(url, following) as now:
+            run = await new(old)
+            old.wake(run)
+            await begun.wait()
+            await old.close()
+            assert (await through(now, run))["stage"] == "ready"
+        assert first.judges.jobs == ["look"] and following.judges.jobs == ["compare"]
+        assert following.artist and following.artist.questions == []
+
+    go(work)
+
+
+@pytest.mark.parametrize("who", ["look", "compare"])
+def test_if_no_model_can_look_the_drawing_waits_for_another_time(url: str, who: str) -> None:
+    async def work() -> None:
+        judges = Judges(blind="broken") if who == "look" else Judges("broken")
+        crew = Four(ROUTE, plans=(RIGHT,), judges=judges)
+        async with server(url, crew) as engine:
+            run = await new(engine)
+            row = await through(engine, run)
+            assert (row["stage"], row["reason"], row["redraw"]) == ("stopped", NOBODY_LOOKED, True)
+            judges.blind = None
+            await engine.redraw(run)
+            assert (await through(engine, run))["stage"] == "ready"
+            # Nothing was wrong with the drawing, so it's still the same one
+            assert await looked(engine, run) == [(True, "", SEES)]
+        assert judges.jobs == (["look"] if who == "look" else ["look", "compare"]) + (
+            ["look", "compare"] if who == "look" else ["compare"]
+        )
+
+    go(work)
+
+
+def test_only_a_run_with_tested_code_can_be_drawn_again(url: str) -> None:
+    async def work() -> None:
+        async with server(url, Four(ROUTE, plans=(OWN_NUMBER,) * 3)) as engine:
+            other = await new(engine)
+            await engine.cancel(other)
+            with pytest.raises(NoDrawing):
+                await engine.redraw(other)
+            run = await new(engine)
+            with pytest.raises(NoDrawing):
+                await engine.redraw(run)
+            await through(engine, run)
+            # Something else is being made now
+            await new(engine)
+            with pytest.raises(Busy):
+                await engine.redraw(run)
+            assert (await engine.runs.one(run) or {})["stage"] == "stopped"
 
     go(work)

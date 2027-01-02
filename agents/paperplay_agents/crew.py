@@ -1,11 +1,12 @@
-"""The real agents, as far as they're built: the Builders, the Checker and the Artist. The others are still stand-ins.
+"""The real agents, as far as they're built: the Builders, the Checker, the Artist and the Reviewer.
 
-The Reviewer's first half is real too. It asks no model, so the stand-ins have the same one.
+The Finder and the Decider are still stand-ins. The Reviewer's first half asks no model, so the stand-ins have it too.
 
 It isn't in the live run yet. The real agents need the papers' texts, and the Finder that brings them comes on Day 34.
 """
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
@@ -15,11 +16,12 @@ from paperplay_agents.builder import Version, build
 from paperplay_agents.checker import Asks, CantCheck, Checker
 from paperplay_agents.checks import ON_THE_SERVER, Amount
 from paperplay_agents.costs import Spending
-from paperplay_agents.database import Database, DatabaseLog
+from paperplay_agents.database import Database, DatabaseLog, Row
 from paperplay_agents.engine import Drop, Stop
 from paperplay_agents.models import Ceilings, Models, Outside, Shared, Stopped
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
+from paperplay_agents.reviewer import SIX, Seen, compare, look
 from paperplay_agents.runs import Desk
 from paperplay_agents.stand_ins import StandIns, judged, told_to
 from paperplay_agents.task import Task
@@ -27,8 +29,10 @@ from paperplay_agents.task import Task
 NTH = {2: "second", 3: "third"}
 NO_ANSWER = "No model gave an answer that can be used."
 NO_PICTURE = "The code is tested and right, but nobody found a picture that shows it clearly."
+NOBODY_LOOKED = "The code is tested and right, and the drawing is finished. But no model could look at it."
 # In the place of an approach, when somebody asks for the models
 ARTIST = "artist"
+REVIEWER = "reviewer"
 NO_TESTS = "Nobody found tests for it that hold, so nobody can say if it's right."
 
 
@@ -45,14 +49,19 @@ class OneForEachRun:
         self.ceilings, self.outside = ceilings or Ceilings(), outside or Outside()
         self.spending, self.shared = Spending(database, keys, self.outside), Shared()
         self._one = asyncio.Lock()
-        self._last: tuple[UUID, Models] | None = None
+        self._last: tuple[tuple[UUID, object], Models] | None = None
 
     async def __call__(self, desk: Desk, _: str) -> Models:
         async with self._one:
-            if not self._last or self._last[0] != desk.run:
-                # After a restart, the run has used some of its requests already
+            # Once the owner says “Try the drawing again”, the run has all its requests again
+            row = await self.database.fetch("select redrawn_at from runs where id = %s", desk.run)
+            since = row[0]["redrawn_at"] if row else None
+            if not self._last or self._last[0] != (desk.run, since):
+                # After a restart, the run has used some of them already
                 used = await self.database.fetch(
-                    "select count(*) as requests from ai_requests where run = %s", str(desk.run)
+                    "select count(*) as requests from ai_requests where run = %s and at >= coalesce(%s, at)",
+                    str(desk.run),
+                    since,
                 )
                 log = DatabaseLog(self.database)
                 models = Models(
@@ -65,7 +74,7 @@ class OneForEachRun:
                     allowed=self.spending.allowed,
                     shared=self.shared,
                 )
-                self._last = desk.run, models
+                self._last = (desk.run, since), models
             return self._last[1]
 
 
@@ -137,24 +146,45 @@ class Crew(StandIns):
 
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
         """Goes on until nothing is wrong with the newest plan. The Reviewer sends it back here."""
-        approved = []
-        for approach in approaches:
-            one, tries = await desk.approach(approach), await desk.tries(approach)
-            approved.append(Approved(Task(**one["task"]), tries[-1]["record"]))
+        approved, earlier = await self.approved(desk, approaches), await desk.drawn()
         steps = sum(len(record["steps"]) for _, record in approved)
         # Plans from before the server went away are still there
         plans = [Plan(row["content"], row["complaint"]) for row in await desk.drawings()]
         while not plans or plans[-1].complaint:
-            if len(plans) == MOST_TRIES:
+            if len(plans) - earlier >= MOST_TRIES:
                 raise Stop(NO_PICTURE)
             number = len(plans) + 1
-            await desk.says(steps, "steps to show", _draws(number))
+            await desk.says(steps, "steps to show", _draws(number - earlier, again=earlier > 0))
             try:
                 made = await draw(await self.models(desk, ARTIST), approved, plans)
             except Stopped as reason:
                 raise (Stop(NO_PICTURE) if reason.why == "too long" else reason) from reason
             await desk.attempt(None, number, made.text, complaint=made.complaint)
             plans.append(made)
+
+    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> str:
+        """Somebody who isn't told what it's about looks at six pictures. Then another request compares."""
+        approved, models = await self.approved(desk, approaches), await self.models(desk, REVIEWER)
+        lines = [(await desk.approach(approach))["line"] for approach in approaches]
+        papers = [paper for approach in approaches for paper in (await self.papers(desk, approach))[:1]]
+        await desk.says(SIX, "pictures to look at", "Somebody looks at them who wasn't told what they show.")
+        try:
+            seen: Seen | None = drawing["seen"]
+            if not seen:
+                seen = await look(models, json.loads(drawing["content"]), approved)
+                await desk.saw(drawing["number"], dict(seen))
+            await desk.says(SIX, "pictures looked at", "Compares what was seen in them with the papers.")
+            found = await compare(models, seen, approved, lines, papers)
+        except Stopped as reason:
+            raise (Stop(NOBODY_LOOKED) if reason.why in {"broken", "too long"} else reason) from reason
+        return found.complaint
+
+    async def approved(self, desk: Desk, approaches: list[str]) -> list[Approved]:
+        """What each approach has to do, and what its tested code recorded."""
+        return [
+            Approved(Task(**(await desk.approach(one))["task"]), (await desk.tries(one))[-1]["record"])
+            for one in approaches
+        ]
 
     async def recorded(self, desk: Desk, approaches: list[str]) -> list[dict[str, Any]]:
         return [
@@ -163,9 +193,9 @@ class Crew(StandIns):
         ]
 
 
-def _draws(number: int) -> str:
+def _draws(number: int, again: bool = False) -> str:
     if number == 1:
-        return "Decides what stands for what, and how it moves."
+        return "Plans the picture anew." if again else "Decides what stands for what, and how it moves."
     return f"Plans the picture a {NTH[number]} time. The last one had a mistake in it."
 
 

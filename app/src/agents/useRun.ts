@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { follow, type Seen } from "./follow.ts";
+import { follow, type Followed, type Seen } from "./follow.ts";
 
 /** Everything that is known about a run, as long as somebody looks at it. */
-export function useRun(id: string | undefined): { seen: Seen; cancel: () => void } {
+export function useRun(id: string | undefined): { seen: Seen; cancel: () => void; redraw: () => void } {
   const [seen, setSeen] = useState<Seen & { id?: string }>({});
-  const followed = useRef<ReturnType<typeof follow>>(undefined);
+  const followed = useRef<Followed>(undefined);
   useEffect(() => {
     if (!id) return undefined;
     const now = follow(id, (said) => setSeen({ ...said, id }));
@@ -12,5 +12,6 @@ export function useRun(id: string | undefined): { seen: Seen; cancel: () => void
     return now.end;
   }, [id]);
   const cancel = useCallback(() => void followed.current?.cancel(), []);
-  return { seen: seen.id === id ? seen : {}, cancel };
+  const redraw = useCallback(() => void followed.current?.redraw(), []);
+  return { seen: seen.id === id ? seen : {}, cancel, redraw };
 }

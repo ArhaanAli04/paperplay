@@ -143,7 +143,7 @@ function Each({ run }: { run: Run }) {
 
 /** One run while it's made: who works on it, as large as the screen, until the visual is there. */
 export function WorkPage({ id }: { id: string }) {
-  const { seen, cancel } = useRun(id);
+  const { seen, cancel, redraw } = useRun(id);
   const { run, away, problem } = seen;
   const [visual, setVisual] = useState<Visual>();
   const concept = run?.concept ?? remembered()?.concept ?? "";
@@ -179,6 +179,18 @@ export function WorkPage({ id }: { id: string }) {
     <Link to={`/watch/${run.visual}`} className="solid">
       Watch it
     </Link>
+  );
+  else if (away) foot = <Six run={run} cancel={cancel} />;
+  // The code is right, and writing it again would take the longest
+  else if (run?.redraw) foot = (
+    <div className="waits">
+      <button type="button" className="solid" onClick={redraw}>
+        Try the drawing again
+      </button>
+      <button type="button" onClick={() => goTo(begin(run.concept))}>
+        Start over
+      </button>
+    </div>
   );
   else if (over) foot = (
     <button type="button" className="solid" onClick={() => goTo(begin(run.concept))}>

@@ -6,6 +6,7 @@ process that ends after each question, because Python and Node together have to 
 
 import asyncio
 import json
+import re
 from collections.abc import Sequence
 from typing import Any, Literal, NamedTuple
 
@@ -23,12 +24,18 @@ REVIEWS = (*small(128), str(ROOT / "player" / "server" / "review.ts"))
 LONGEST = 180
 
 
+type Size = Literal["phone", "laptop"]
+type Theme = Literal["light", "dark"]
+# Around and between the pictures of a sheet
+GAP = 40
+
+
 class Wanted(NamedTuple):
     """One picture. The app has the same two sizes and the same two themes."""
 
     step: int
-    size: Literal["phone", "laptop"]
-    theme: Literal["light", "dark"] = "light"
+    size: Size
+    theme: Theme = "light"
 
 
 class Compared(NamedTuple):
@@ -47,14 +54,37 @@ async def pictures(
     plan: dict[str, Any], approaches: list[dict[str, Any]], wanted: Sequence[Wanted], scale: float = 2
 ) -> list[bytes]:
     """PNG files in the order of the question. An approach is a name and its step record, both already checked."""
+    return [await as_png(svg) for svg in await drawings(plan, approaches, wanted, scale)]
+
+
+async def drawings(
+    plan: dict[str, Any], approaches: list[dict[str, Any]], wanted: Sequence[Wanted], scale: float = 2
+) -> list[str]:
+    """The same, as SVG files."""
     question = {
         "plan": plan,
         "approaches": approaches,
         "pictures": [one._asdict() for one in wanted],
         "scale": scale,
     }
-    svgs = await _drawn(json.dumps(question))
-    return [await asyncio.to_thread(png, svg) for svg in svgs]
+    return await _drawn(json.dumps(question))
+
+
+def sheet(rows: Sequence[Sequence[str]]) -> str:
+    """Several pictures in one, row by row, each as large as it is by itself."""
+    placed, width, top = [], 0.0, float(GAP)
+    for row in rows:
+        left, high = float(GAP), 0.0
+        for svg in row:
+            wide, tall = (float(re.findall(rf'^<svg[^>]* {way}="([\d.]+)"', svg)[0]) for way in ("width", "height"))
+            placed.append(svg.replace("<svg ", f'<svg x="{left:g}" y="{top:g}" ', 1))
+            left, high = left + wide + GAP, max(high, tall)
+        width, top = max(width, left), top + high + GAP
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{top:g}">{"".join(placed)}</svg>'
+
+
+async def as_png(svg: str) -> bytes:
+    return await asyncio.to_thread(png, svg)
 
 
 async def problems(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> list[str]:

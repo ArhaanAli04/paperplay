@@ -14,13 +14,14 @@ import pytest
 from paperplay_agents.crew import Crew, OneForEachRun
 from paperplay_agents.database import Database
 from paperplay_agents.engine import Decision, Engine
-from paperplay_agents.models import FREE, Ceilings, Outside
+from paperplay_agents.models import HAIKU, Ceilings, Outside
 from paperplay_agents.providers import Keys
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Approach, Desk
 from paperplay_agents.stand_ins import StandIns
 from paperplay_agents.tracking import EUROPE, MOST_WAITING, Trace, Tracker, step, whole
 from tests.four import GOOD
+from tests.looked import FITS, SEES
 from tests.one_run import FEW
 from tests.postgres import needs_postgres
 from tests.saved import AS_MANY, KNOWN, Saved, task_of
@@ -198,6 +199,14 @@ class Real(Crew):
         asked = json.loads(request.content)
         self.asked.append(asked["model"])
         prompt = asked["messages"][-1]["content"]
+        answer = haiku if asked["model"] == HAIKU.id else free
+        if isinstance(prompt, list):
+            # Whoever looks at the pictures gets nothing else
+            assert PAPER not in str(prompt) and "route" not in str(prompt[-1])
+            return answer(json.dumps(SEES))(request)
+        if "Compare the two." in prompt:
+            assert PAPER in prompt
+            return answer(json.dumps(FITS))(request)
         if "Plan the picture." in prompt:
             # The Artist gets what was recorded, and no paper
             assert PAPER not in prompt
@@ -207,7 +216,7 @@ class Real(Crew):
             approach = "a-star" if "paper-of-a-star" in prompt else "dijkstra"
             which = f"{approach} {'code' if 'The program is one function:' in prompt else 'tests'}"
         text = self.answers[which].pop(0)
-        return (free if asked["model"] == FREE.id else haiku)(text)(request)
+        return answer(text)(request)
 
 
 def sheet_for(approach: str) -> str:
@@ -243,7 +252,7 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
             # A server that goes on with this run knows how many requests it has had
             desk = Desk(engine.database, run, "", engine.me)
             again = OneForEachRun(engine.database, Keys())
-            assert (await again(desk, "")).requests == len(rows) == 7
+            assert (await again(desk, "")).requests == len(rows) == 9
             assert await again(desk, "") is await again(desk, "")
 
         spans = {span["spanId"]: span for span in langfuse.spans}
@@ -261,7 +270,9 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
             at = (parent["name"], found.get("langfuse.observation.metadata.approach", "both"))
             places.append((one["name"], *at, int(found.get("langfuse.observation.metadata.number", 1))))
         assert sorted(places) == [
+            ("compare: ok", "Reviewer", "both", 1),
             ("draw: ok", "Artist", "both", 1),
+            ("look: ok", "Reviewer", "both", 1),
             ("test: ok", "Checker", "a-star", 2),
             ("test: ok", "Checker", "dijkstra", 1),
             ("write: ok", "Builder", "a-star", 1),
@@ -281,6 +292,8 @@ def test_a_trace_holds_every_request_in_the_step_it_belongs_to_and_no_secret(url
         for secret in (*SETTINGS.values(), "a-password", PAPER):
             if secret != SETTINGS["LANGFUSE_PUBLIC_KEY"]:
                 assert secret.casefold() not in langfuse.text.casefold(), secret
+        # The pictures are only named
+        assert "Picture 6: on a laptop, at the end." in langfuse.text and "base64" not in langfuse.text
         assert "[hidden]" in langfuse.text and "paper-of-a-star, 70 characters" in langfuse.text
 
     langfuse = Langfuse()

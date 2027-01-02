@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # For the Checker: runs it with its saved answers, and finds out what it wants to ask next. That runs AI-written code.
-  # The Artist only writes a plan, which is no program, so it asks and checks in one go
+  # The Artist only writes a plan, which is no program, so it asks and checks in one go. The Reviewer writes only words
   questions:
     if: startsWith(github.ref_name, 'feature/')
     runs-on: ubuntu-24.04
@@ -81,7 +81,7 @@ jobs:
           REQUESTS: ${{ needs.questions.outputs.requests }}
         run: uv run --locked --no-sync python ../scripts/live.py "$REQUESTS"
         working-directory: agents
-      - if: needs.questions.outputs.what == 'artist'
+      - if: needs.questions.outputs.what == 'artist' || needs.questions.outputs.what == 'reviewer'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -97,7 +97,7 @@ jobs:
         with:
           name: questions
           path: out
-      - if: needs.questions.outputs.what == 'checker'
+      - if: needs.questions.outputs.what == 'checker' || (needs.questions.outputs.what == 'reviewer' && needs.questions.outputs.requests != '0')
         name: Fetch the papers
         run: uv run --locked --no-sync python ../trial/papers.py ../papers-text
         working-directory: agents
@@ -107,6 +107,13 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REQUESTS: ${{ needs.questions.outputs.requests }}
         run: uv run --locked --no-sync python ../scripts/live_checker.py ask ../out/questions.json ../papers-text "$REQUESTS"
+        working-directory: agents
+      - if: needs.questions.outputs.what == 'reviewer'
+        name: Show drawings to models that can see
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REQUESTS: ${{ needs.questions.outputs.requests }}
+        run: uv run --locked --no-sync python ../scripts/live_reviewer.py "$REQUESTS" ../papers-text
         working-directory: agents
       - if: always() && needs.questions.outputs.what != 'small'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -139,7 +146,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           WHAT: ${{ needs.questions.outputs.what }}
         run: |
-          case "$WHAT" in checker|artist) ;; *) exit 1 ;; esac
+          case "$WHAT" in checker|artist|reviewer) ;; *) exit 1 ;; esac
           [ -d new ] || { echo "no new answers"; exit 0; }
           rm -rf "tests/saved-answers/$WHAT"
           mv new "tests/saved-answers/$WHAT"

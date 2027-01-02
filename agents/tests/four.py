@@ -7,11 +7,12 @@ from collections.abc import Mapping
 
 from paperplay_agents.checker import Asks
 from paperplay_agents.checks import Amount
-from paperplay_agents.crew import ARTIST, Crew
+from paperplay_agents.crew import ARTIST, REVIEWER, Crew
 from paperplay_agents.engine import Decision
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Approach, Desk, Mode
 from paperplay_agents.stand_ins import VISUAL, StandIns
+from tests.looked import Judges
 from tests.saved import AS_MANY, Both, Gives, paper_of, program, task_of
 
 CONCEPTS = {"a-star": "route", "dijkstra": "route", "nucleus": "next-word", "vicsek": "birds"}
@@ -23,13 +24,20 @@ class Four(Crew):
     """Decides for these approaches, each with the answers that its Builder gets."""
 
     def __init__(
-        self, programs: Mapping[str, tuple[str, ...]], amount: Amount = AS_MANY, plans: tuple[str, ...] = ()
+        self,
+        programs: Mapping[str, tuple[str, ...]],
+        amount: Amount = AS_MANY,
+        plans: tuple[str, ...] = (),
+        judges: Judges | None = None,
     ) -> None:
+        self.judges = judges or Judges()
         self.artist = Gives(*plans) if plans else None
         self.told = {approach: Both(CONCEPTS[approach], approach, *said) for approach, said in programs.items()}
         super().__init__(self.model, self.paper, amount, plant=0)
 
     async def model(self, _: Desk, approach: str) -> Asks:
+        if approach == REVIEWER:
+            return self.judges
         return self.artist if self.artist and approach == ARTIST else self.told[approach]
 
     async def paper(self, _: Desk, approach: str) -> tuple[Source, ...]:

@@ -1,5 +1,8 @@
 {
-  "run": "day27-3",
-  "what": "artist",
-  "requests": 2
+  "run": "day29-list-1",
+  "what": "reviewer",
+  "requests": 0,
+  "models": {},
+  "drawings": [],
+  "compare": false
 }

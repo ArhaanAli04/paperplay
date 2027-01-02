@@ -17,6 +17,7 @@ from typing import Any
 
 from paperplay_agents import pictures
 from paperplay_agents.checks import Amount, Watch, check
+from paperplay_agents.database import Row
 from paperplay_agents.engine import Decision, Stop
 from paperplay_agents.formats import read_sheet
 from paperplay_agents.nodes import ROOT
@@ -97,16 +98,25 @@ class StandIns:
         await self._says(desk, parts, "places and roads", "Brings a drawing that was ready.")
 
     async def review(self, desk: Desk, approaches: list[str]) -> str | None:
-        """The plain checks are real. A look by an AI comes on Day 29, and until Day 30 every run opens one visual."""
+        """First the plain checks, which are real, then a look by an AI. Until Day 30, every run opens one visual."""
         *_, last = await desk.drawings()
         if last["passed"] is None:
             shown = await self.recorded(desk, approaches)
             found = await pictures.compared(json.loads(last["content"]), shown)
-            # The word comes first. If the server goes away before the sentence, nothing is lost
-            await desk.judge_drawing(last["number"], "\n".join(found.mistakes))
+            if found.mistakes:
+                # The word comes first. If the server goes away before the sentence, nothing is lost
+                await desk.judge_drawing(last["number"], "\n".join(found.mistakes))
             await self._says(desk, found.pictures, "pictures compared", _reviewed(len(found.mistakes)))
-            return None if found.mistakes else VISUAL
+            if found.mistakes:
+                return None
+            unclear = await self.look(desk, approaches, last)
+            await desk.judge_drawing(last["number"], unclear)
+            return None if unclear else VISUAL
         return VISUAL if last["passed"] else None
+
+    async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> str:
+        """Says what nobody could understand. A stand-in asks no model, so it finds nothing and claims nothing."""
+        return ""
 
     async def recorded(self, desk: Desk, approaches: list[str]) -> list[dict[str, Any]]:
         """The names, and what the code of each approach recorded. Here it was ready, like the code."""

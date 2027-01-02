@@ -66,10 +66,18 @@ export interface Seen {
   problem?: string;
 }
 
+export interface Followed {
+  end: () => void;
+  cancel: () => Promise<void>;
+  /** "Try the drawing again". From then on, it tells what's new once more. */
+  redraw: () => Promise<void>;
+}
+
 /** Tells everything new about a run, until it's over or "end" is called. Nobody is asked while the app isn't to be seen. */
-export function follow(id: string, tell: (seen: Seen) => void): { end: () => void; cancel: () => Promise<void> } {
+export function follow(id: string, tell: (seen: Seen) => void): Followed {
   let seen: Seen = {};
-  let [ended, asking, failed] = [false, false, 0];
+  // "gone" is when nobody wants to hear about it any more, and "ended" also when there's nothing new to come
+  let [gone, ended, asking, failed] = [false, false, false, 0];
   let next: ReturnType<typeof setTimeout> | undefined;
   const say = (now: Seen) => {
     seen = now;
@@ -118,14 +126,35 @@ export function follow(id: string, tell: (seen: Seen) => void): { end: () => voi
     clearTimeout(next);
     document.removeEventListener("visibilitychange", back);
   }
-  document.addEventListener("visibilitychange", back);
+  function awake(): void {
+    ended = false;
+    document.addEventListener("visibilitychange", back);
+  }
+  awake();
   void step();
   return {
-    end,
+    end: () => {
+      gone = true;
+      end();
+    },
     cancel: async () => {
       const said = await server.cancel(id);
       if (ended) return;
       if (!take(said)) end();
+    },
+    redraw: async () => {
+      if (gone || !ended || asking) return;
+      asking = true;
+      awake();
+      // The server may have gone to sleep since the run stopped
+      const slow = setTimeout(() => say({ ...seen, away: {} }), SLOW);
+      const said = await server.redraw(id);
+      clearTimeout(slow);
+      asking = false;
+      if (gone || current().state !== "in") return;
+      if (said.ok) remember({ id, concept: said.value.concept, there: true });
+      if (take(said)) next = setTimeout(() => void step(), said.ok ? EVERY : AGAIN);
+      else end();
     },
   };
 }

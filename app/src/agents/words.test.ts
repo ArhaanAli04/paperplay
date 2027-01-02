@@ -4,7 +4,7 @@ import { formOf, laid, pile } from "./forms.ts";
 import type { Approach, Run } from "./server.ts";
 import { costSays, leftOut, rupees, stepsDone, tryOf, wordsFor } from "./words.ts";
 
-const run = (more: Partial<Run>): Run => ({ id: "1", concept: "Shortest route", stage: "finding", agent: "finder", reason: "", number: 2, unit: "papers", says: "Brings two.", approaches: [], visual: null, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
+const run = (more: Partial<Run>): Run => ({ id: "1", concept: "Shortest route", stage: "finding", agent: "finder", reason: "", number: 2, unit: "papers", says: "Brings two.", approaches: [], visual: null, redraw: false, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
 const approach = (more: Partial<Approach>): Approach => ({ name: "A*", code: "", attempt: 1, state: "waiting", tested: 0, dropped: "", ...more });
 const two = [approach({}), approach({ name: "Dijkstra" })];
 

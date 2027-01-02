@@ -4,6 +4,7 @@ name: deploy
 # - app: the app and the service beside it go to Cloudflare. develop goes to the preview address, main to the real one.
 #   Then the screens are tested there.
 # - agents: Render builds the agent server again, only from develop, and only if something changed that it's made of.
+#   The job waits until Render says that the new version is online, and tries once more if it isn't.
 #   The deploy address is a key by itself, so it never shows up in the log.
 # Without its secrets, a job says so and does nothing.
 
@@ -100,25 +101,26 @@ jobs:
       || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_branch == 'develop'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # Twice the longest time that the script waits, and a little more
+    timeout-minutes: 40
     permissions:
       contents: read
+      # Render writes there how each deploy went
+      deployments: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - name: Ask Render for a new build
+      - name: Ask Render for a new build, and wait until it's online
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
           BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          if [ -z "$HOOK" ]; then echo "::notice::RENDER_DEPLOY_HOOK_URL isn't there yet, so nothing was sent to Render"; exit 0; fi
           # Compared with develop before this merge
           if [ "$BY_HAND" != true ] && git diff --quiet HEAD^ HEAD -- agents player sandbox tests/known-concepts/route package-lock.json render.yaml .dockerignore; then
             echo "the server didn't change"; exit 0
           fi
-          status=$(curl -sS -m 60 -o /dev/null -w '%{http_code}' -X POST "$HOOK" 2> /dev/null) || true
-          echo "Render answered $status"
-          case "$status" in 2*) ;; *) exit 1 ;; esac
+          bash scripts/deploy-server.sh
