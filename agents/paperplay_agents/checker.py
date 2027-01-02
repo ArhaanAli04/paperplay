@@ -13,7 +13,7 @@ from typing import Any, NamedTuple, Protocol, TypeGuard
 
 from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.checks import ON_THE_SERVER, Amount, Complaint, Verdict, Watch, check, try_out
-from paperplay_agents.formats import Named, NotRight, read_sheet
+from paperplay_agents.formats import Json, Named, NotRight, read_sheet
 from paperplay_agents.models import Answered, Question, Stopped
 from paperplay_agents.mutants import Missed, Sharpness, sharpness
 from paperplay_agents.prompts import fill
@@ -33,6 +33,8 @@ FEWEST_MISTAKES = 5
 FEWEST_RULES = 3
 # As many as the form allows
 MOST_RULES = 12
+# Letters of a sentence that says what a test does
+MOST_SAID = 200
 # Words that a quote needs, so that it says something
 SHORTEST_QUOTE = 4
 NO_QUOTE = (
@@ -130,7 +132,15 @@ class Checker:
     async def prepare(self) -> Named:
         """Writes the tests, and mends them until they run. That's possible before there's any code."""
         while self.sheet is None:
-            sheet = await self._write()
+            try:
+                sheet = await self._write()
+            except Stopped as reason:
+                # Two answers without the right form count as one of the tries, or a right program would be lost for it.
+                # Sharper tests are only nice to have
+                if reason.why != "broken" or not self._left or any(one.test == TOO_WEAK for one in self.rewrites):
+                    raise
+                self.rewrites.append(Rewrite("the tests", reason.says))
+                continue
             trouble = await try_out(sheet)
             self._keep(sheet, trouble)
         return self.sheet
@@ -255,6 +265,8 @@ def writing(
         old = _as_list([one for one in before if one.test != TOO_WEAK])
         again = f"\n\nEarlier versions had these mistakes. Don't make them again:\n{old}" if old else ""
         prompt += "\n\n" + fill("checker-rewrite.md", tests=_as_blocks(last), reasons=_as_list(reasons) + again)
+    elif reasons:
+        prompt += f"\n\nYour last answer couldn't be used:\n{_as_list(reasons)}"
     return Question("test", fill("checker-write-system.md"), prompt, papers)
 
 
@@ -287,6 +299,10 @@ class ReadTests:
         sheet: Named = {"version": 1, "approach": self.task.approach}
         sheet |= {"limits": list(self.task.limits), "settings": list(self.task.ranges)}
         sheet |= {name: said[name] for name in ("worked", "rules", "slow") if said.get(name)}
+        for one in [*_entries(sheet.get("worked")), *_entries(sheet.get("rules")), sheet.get("slow")]:
+            if isinstance(one, dict) and isinstance(one.get("says"), str):
+                # It's only for people. In a live run, an answer was refused because such a sentence had 213 letters
+                one["says"] = _shortened(one["says"])
         for one in sheet.setdefault("worked", []):
             if isinstance(one, dict) and isinstance(one.get("settings", {}), dict):
                 # Most often left out because this method doesn't use it. But every method may read it
@@ -309,6 +325,14 @@ class ReadTests:
         if problems:
             raise NotRight(problems)
         return read
+
+
+def _entries(value: Json) -> list[Json]:
+    return value if isinstance(value, list) else []
+
+
+def _shortened(text: str) -> str:
+    return text if len(text) <= MOST_SAID else text[: MOST_SAID - 1].rsplit(" ", 1)[0] + "…"
 
 
 def reviewing(
