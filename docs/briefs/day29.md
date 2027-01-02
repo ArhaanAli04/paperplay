@@ -74,4 +74,5 @@ On January 2, OpenRouter had five of them, besides its own `openrouter/free`, wh
 
 - **Every way it can go works with made-up answers:** clear at once, unclear and then clear, unclear three times, tried again, no model that can look, and a server that goes away between the two requests. What somebody saw is kept then, and nobody is asked for it again.
 - **Twelve drawings for the test:** six good ones, three by hand and three by the real Artist, and six that are unclear on purpose. All twelve pass every plain check, so numbers alone can't tell them apart.
+- **One repair besides:** Render's deploy of Day 27 failed after 23 seconds, and nothing here noticed it. The same version went through at the second try, so the code wasn't the cause. `deploy.yml` now waits for the real result, and tries once more.
 - **Not checked yet:** which model sees best, and if it tells these twelve apart. That's the live test.
