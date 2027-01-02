@@ -45,7 +45,11 @@ nav.addEventListener("click", ({ target }) => {
   if (screen) {
     now.screen = screen;
     now.scene = 0;
-    history.replaceState(null, "", `#${screen}`);
+    try {
+      history.replaceState(null, "", `#${screen}`);
+    } catch {
+      // Some frames don't let a page change its address
+    }
   }
   let open = "";
   if (idea) {
