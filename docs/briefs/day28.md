@@ -69,5 +69,6 @@ None.
 - **About 15,000 random mistakes were planted too,** to look for holes. They showed eight, such as a dot that is half as large again, a name that jumps, and a crossed-out part without its cross. All are closed. What still passes can't be seen: a bird that is half a pixel late, and a box that is painted in another order without covering anything.
 - **Found in the player, and mended:** a name could stand on a line when a better place was a little further around. Now it stands on one only if there is no other place at all. All saved pictures are the same as before.
 - **Long visuals are laid out five times faster.** For a flock, every step looked through all the other steps again. With 300 steps and four approaches, comparing all 2,400 pictures went from 14 seconds to 3.
+- **With Render's limits,** comparing the 164 pictures of the birds takes about 5 seconds and no more memory than drawing does.
 - **A whole run uses it:** the complaint reaches the Artist word for word, three drawings with mistakes end the run with the tested code kept, and a server that goes away in between doesn't look at the same drawing twice.
 - **Not checked:** a drawing by a real model. That comes with Day 27's live test.

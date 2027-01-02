@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import pytest
 
+from paperplay_agents.answers import json_in
 from paperplay_agents.checker import CantCheck, Checked, Checker, ReadJudged, ReadTests, Rewrite
 from paperplay_agents.checks import Amount
 from paperplay_agents.formats import NotRight
@@ -111,6 +112,32 @@ def test_another_one_goes_on_with_what_the_first_has_written_down() -> None:
     assert said.questions == []
 
 
+def test_a_sentence_that_is_too_long_is_cut_and_no_reason_to_give_up() -> None:
+    """In the first live run on the free model, one rule had 213 letters, and the answer was refused for it."""
+    rules = [one | {"says": "word " * 60} for one in json.loads(json_in(form()))["rules"]]
+    read = ReadTests(TASK)(form(rules=rules))
+    assert len(read["rules"]) == len(rules)
+    assert all(one["says"].endswith("word…") and 190 < len(one["says"]) <= 200 for one in read["rules"])
+
+
+def test_a_wrong_name_beside_a_mistake_is_no_reason_to_refuse_good_tests() -> None:
+    assert ReadTests(TASK)(form(mistakes=[{"mistake": "It stops too early.", "caughtBy": "luck"}] * 5))["rules"]
+
+
+def test_an_answer_without_the_right_form_costs_one_of_three_tries() -> None:
+    one, said = checker("No.", "Still no.", form())
+    assert checked(one, RIGHT).verdict.state == "passed"
+    assert (one.written, len(said.questions)) == (2, 2)
+    assert (
+        "couldn't be used:\n- the tests: " in said.questions[1].prompt and "no JSON object" in said.questions[1].prompt
+    )
+    # Three times are enough
+    never, said = checker(*["No."] * 8)
+    with pytest.raises(Stopped):
+        checked(never, RIGHT)
+    assert len(said.questions) == 3
+
+
 def test_what_is_settled_stays_settled() -> None:
     sheet = ReadTests(TASK)(form(limits=[{"list": "numbers", "least": 0, "most": 900}], approach="other"))
     assert (sheet["approach"], sheet["limits"], sheet["settings"]) == ("add", list(TASK.limits), list(TASK.ranges))
@@ -138,7 +165,6 @@ def test_what_is_settled_stays_settled() -> None:
         (form(worked=["2 and 3"]), "worked"),
         (form(slow="try all"), "slow"),
         (form(mistakes=[]), "at least 5 entries"),
-        (form(mistakes=[{"mistake": "It stops too early.", "caughtBy": "luck"}] * 5), 'mistakes[0].caughtBy is "luck"'),
         (form(worked=[{"says": "5", "example": {"n": [5]}, "result": {"sum": 5}}]), "needs exactly the names numbers"),
     ],
 )

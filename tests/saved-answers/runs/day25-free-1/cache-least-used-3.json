@@ -1,0 +1,8 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "56590e3eb5b99549",
+  "quotes": [],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The code iterates through slots in input order to find a free slot, but the description requires using the free place with the smallest number. For slots [{slot:2}, {slot:1}], the smallest free slot is 1, not 2.\",\n      \"wrong\": \"code\",\n      \"quote\": \"It goes into the free place with the smallest number.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"Same root cause as complaint 1: the code uses slot 2 (first in input array) instead of slot 1 (smallest number) for the load operation, causing the entire step to be wrong.\",\n      \"wrong\": \"code\",\n      \"quote\": \"It goes into the free place with the smallest number.\"\n    },\n    {\n      \"complaint\": 3,\n      \"why\": \"The code builds the held list by iterating slots in input order, but the description requires held to be in the order of the places (i.e., sorted by slot number). For slots [{slot:2}, {slot:1}], held should be sorted by slot: slot 1 then slot 2.\",\n      \"wrong\": \"code\",\n      \"quote\": \"held is the list of pages that are in the cache after this request, one { page, slot } for each, in the order of the places.\"\n    }\n  ]\n}",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1
+}

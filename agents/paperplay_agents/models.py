@@ -26,7 +26,8 @@ Job = Literal["find", "decide", "read", "write", "test", "draw"]
 # Which model does which job. To change one, change its line. Reading, writing and drawing were compared in trial/, and
 # the owner chose the free model first. The other three start with it too, and are looked at when they're built.
 # Haiku on Day 25: writing was right at once for 5 of 5 methods, and testing agreed. Testing is what costs, about five
-# times as much as writing, because it thinks for 20,000 to 32,000 tokens
+# times as much as writing, because it thinks for 20,000 to 32,000 tokens. The free model's five programs were right at
+# once too. Its tests held for 4 of 5 methods, so testing is where Haiku helps most
 JOBS: dict[Job, Model] = {
     "find": FREE,
     "decide": FREE,

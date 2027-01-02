@@ -249,7 +249,7 @@ def test_a_run_without_free_requests_waits_and_then_goes_on_where_it_was(url: st
             real.used = 43
             engine.wake(run)
             # The tests' clock stands still at noon, and the database has the real time
-            assert await waits(engine, run) == next_free(NOON) == datetime(2027, 1, 2, tzinfo=UTC)
+            assert await waits(engine, run) == next_free(NOON) == datetime(2099, 1, 2, tzinfo=UTC)
             await asyncio.gather(*engine.working)
             await engine.database.fetch("update runs set waits_until = now() + interval '1 hour' where id = %s", run)
             assert len(real.asked) == 2
@@ -303,7 +303,7 @@ def test_a_waiting_run_can_be_cancelled(url: str) -> None:
 def test_the_settings_from_the_first_look_to_the_switch(neon: Neon) -> None:
     async def spent(address: str) -> None:
         database = Database(address)
-        for at, rupees in (("2027-01-01T05:00:00+00:00", 4.794), ("2026-12-31T23:59:00+00:00", 80.0)):
+        for at, rupees in (("2099-01-01T05:00:00+00:00", 4.794), ("2098-12-31T23:59:00+00:00", 80.0)):
             await DatabaseLog(database).add(Entry(at, "a", "read", HAIKU.id, "ok", 1, 10, 10, rupees))
         await database.close()
 
