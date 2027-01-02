@@ -75,3 +75,4 @@ Every run opens the same prepared visual. Home shows three visuals that are file
 - **Tests from the timeline:** no token, somebody else's token, a wrong save key, a visual over 1 MB, and opening one while the server is off. All of them pass.
 - **Numbers:** 574 tests of the server, 455 without a browser, 215 in real browsers on six machines, 0 AI requests, $0.
 - **Found while looking at the pictures:** the sheet lay see-through over the glass button of the start page, so it's solid now. On an empty start page, the email stood behind that button.
+- **Pictures:** `docs/pictures/day30/`, with `home-mine`, `home-many`, `home-none`, `home-delete` and `home-delete-sure` at both sizes.
