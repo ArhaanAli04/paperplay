@@ -43,7 +43,6 @@ export function Code({ rows, writes = false }: { rows: Row[]; writes?: boolean }
             // oxlint-disable-next-line react/no-array-index-key
             piece.is === "key" ? <b key={k}>{piece.text}</b> : piece.is === "note" ? <i key={k}>{piece.text}</i> : piece.text,
           )}
-          {"\n"}
         </span>
       ))}
     </pre>

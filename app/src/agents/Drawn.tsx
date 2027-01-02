@@ -62,16 +62,14 @@ export function Whole({ pictures }: { pictures: Pictures }) {
   );
 }
 
-/** The six pictures that the Reviewer gets: the start, the middle and the end, on a phone and on a laptop. */
+/** What the Reviewer gets: the start, the middle and the end, on a phone and on a laptop. Each picture has room for one approach, so they take turns. */
 export function SixPictures({ phone, laptop }: { phone: Pictures; laptop: Pictures }) {
-  const looks = [phone, laptop].flatMap((pictures, size) => [1, Math.floor((1 + pictures.steps) / 2), pictures.steps].map((step, i) => ({ pictures, step, name: `${size} ${i}` })));
+  const looks = [phone, laptop].flatMap((pictures, size) => [1, Math.floor((1 + pictures.steps) / 2), pictures.steps].map((step, i) => ({ pictures, step, which: (size + i) % pictures.shown.length, name: `${size} ${i}` })));
   return (
     <ol className="six-pictures" aria-label="The pictures">
-      {looks.map(({ pictures, step, name }, i) => (
+      {looks.map(({ pictures, step, which, name }, i) => (
         <li key={name} style={{ animationDelay: `${300 + i * 420}ms` }}>
-          {pictures.shown.map((one, which) => (
-            <Picture key={one.name} pictures={pictures} which={which} step={step} />
-          ))}
+          <Picture pictures={pictures} which={which} step={step} />
         </li>
       ))}
     </ol>

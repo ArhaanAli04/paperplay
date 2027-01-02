@@ -98,13 +98,13 @@ test("short words for exact values", () => {
 });
 
 test("a second version shows what it changed, and the whole code too", () => {
-  const near = changes(wrong ?? "", right ?? "", true);
+  const near = changes(wrong ?? "", right ?? "", 1);
   expect(near.map(({ how }) => how)).toEqual(["", "old", "fresh", "", "gap"]);
   expect(near[1]?.text).toContain("if (!(neighbor in fScore))");
-  const whole = changes(wrong ?? "", right ?? "", false);
+  const whole = changes(wrong ?? "", right ?? "");
   expect(whole.filter(({ how }) => how !== "old").map(({ text, n }) => [text, n])).toEqual(rowsOf(right ?? "").map(({ text, n }) => [text, n]));
-  expect(changes("a\nb", "a\nb", true)).toEqual([]);
-  expect(changes("", "x", false).map(({ text, how }) => [text, how])).toEqual([["", "old"], ["x", "fresh"]]);
+  expect(changes("a\nb", "a\nb", 1)).toEqual([]);
+  expect(changes("", "x").map(({ text, how }) => [text, how])).toEqual([["", "old"], ["x", "fresh"]]);
 });
 
 test("a row of code keeps every letter, and its words and notes are known", () => {
