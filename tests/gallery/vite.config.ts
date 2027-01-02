@@ -12,4 +12,4 @@ export const methods: Plugin = {
   transform: (code, id) => (id.endsWith(".js?method") ? `${code}\nexport { method };` : undefined),
 };
 
-export default defineConfig({ plugins: [react(), methods], worker, build: { rolldownOptions: { input: [page("index.html"), page("visual.html"), page("still.html"), page("night.html"), page("apple.html"), page("sandbox.html")] } } });
+export default defineConfig({ plugins: [react(), methods], worker, build: { rolldownOptions: { input: [page("index.html"), page("visual.html"), page("still.html"), page("night.html"), page("apple.html"), page("agents-look.html"), page("sandbox.html")] } } });
