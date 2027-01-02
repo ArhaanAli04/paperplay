@@ -383,11 +383,11 @@ export function linesAbout(plan: DrawingPlan, example: Facts = {}): { problem: s
   return { problem: known(plan.problem), shapes: known(plan.shapes) };
 }
 
-/** What happens in one step. A percentage gets its sign, so that nobody takes it for an amount. If the plan has one too, it's still only there once. */
+/** What happens in one step. A percentage gets its sign, so that nobody takes it for an amount. If the plan has one too, or the word, it's still only said once. */
 export function sentence(plan: DrawingPlan, record: StepRecord, n: number): string {
   const step = record.steps[n];
   if (!step) return "";
   const values: Record<string, Json> = { ...step.facts, n: step.n, count: step.count };
-  return (plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}( ?%)?/g, (_, name: string, sign = "") => `${written(values[name])}${record.units?.[name] === "percent" ? "%" : sign}`);
+  return (plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}( ?%| percent\b)?/g, (_, name: string, sign = "") => `${written(values[name])}${record.units?.[name] === "percent" ? "%" : sign}`);
 }
 

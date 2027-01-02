@@ -119,6 +119,11 @@ def looks(kind: str, *these: dict[str, object]) -> Callable[[dict[str, Any]], ob
     return lambda plan: plan["looks"].update({kind: list(these)})
 
 
+def dots(plan: dict[str, Any]) -> None:
+    plan["parts"][0]["type"] = "dot"
+    del plan["parts"][0]["heading"]
+
+
 def say(kind: str, sentence: str) -> Callable[[dict[str, Any]], object]:
     return lambda plan: plan["say"].update({kind: sentence})
 
@@ -142,6 +147,8 @@ def say(kind: str, sentence: str) -> Callable[[dict[str, Any]], object]:
         ("birds", lambda plan: plan["number"].update(percent="of 24 birds"), '"number.percent" has the number 24.'),
         # A name that nobody can find in the picture. A real model left the labels of a map out
         ("route", lambda plan: plan["parts"][1].pop("label"), 'Give the part "place-{name}" a "label"'),
+        # A bird that shows no direction. A real model drew dots
+        ("birds", dots, 'Make it an "arrow" with "heading": "movement".'),
         # An amount that isn't one
         ("birds", lambda plan: plan.update(number={"from": "count", "one": "bird", "many": "birds"}), "percentage"),
         # The player tries it on both sizes

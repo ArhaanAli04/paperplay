@@ -175,8 +175,8 @@ describe("things that move", () => {
     const picture = arranged.ok ? arranged.at(2) : undefined;
     expect(picture?.numbers[0]?.text).toBe("1% done");
     expect(picture?.sentences[0]?.text).toBe("It flies 1%.");
-    // A real model wrote the sign as well
-    for (const say of ["It flies {count}%.", "It flies {count} %."]) expect(sentence({ ...plan, say: { move: say } }, flight([[1, 1], [2, 2]]), 1)).toBe("It flies 1%.");
+    // A real model wrote the sign as well, and then the word
+    for (const say of ["It flies {count}%.", "It flies {count} %.", "It flies {count} percent."]) expect(sentence({ ...plan, say: { move: say } }, flight([[1, 1], [2, 2]]), 1)).toBe("It flies 1%.");
   });
 });
 

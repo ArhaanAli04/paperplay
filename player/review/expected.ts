@@ -68,7 +68,7 @@ export function momentsOf(plan: DrawingPlan, record: StepRecord): Moment[] {
       for (const id of ids) marks.set(id, { step: i, mark: { colour, grown: grow }, before: forGood(marks.get(id)) });
     }
     const percentages = Object.entries(record.units ?? {}).flatMap(([name, unit]) => (unit === "percent" ? [`{${name}}`] : []));
-    const withSigns = percentages.reduce((text, name) => text.replaceAll(`${name} %`, name).replaceAll(`${name}%`, name).replaceAll(name, `${name}%`), plan.say[step.kind] ?? "");
+    const withSigns = percentages.reduce((text, name) => [" %", "%", " percent"].reduce((known, sign) => known.replaceAll(`${name}${sign}`, name), text).replaceAll(name, `${name}%`), plan.say[step.kind] ?? "");
     const { one = "", many = "", percent: of = "" } = plan.number;
     return {
       n: step.n,

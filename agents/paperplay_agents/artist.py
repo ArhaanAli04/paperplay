@@ -10,6 +10,7 @@ import json
 import re
 from collections.abc import Sequence
 from functools import partial
+from itertools import pairwise
 from typing import NamedTuple
 
 from paperplay_agents import pictures
@@ -26,6 +27,8 @@ MOST_TRIES = 3
 # Entries of a list and steps at each end that the Artist gets to see. The names stand in a list of their own
 MOST_SHOWN = 5
 ENDS = 2
+# So many times does something have to stay or move before "always" means anything
+ALWAYS = 20
 
 
 class Approved(NamedTuple):
@@ -62,7 +65,7 @@ def read(answer: str) -> str:
 async def trouble(plan: Named, approved: Sequence[Approved]) -> list[str]:
     """Everything that's wrong with a plan whose form is right. Nothing is drawn if the names don't fit."""
     records = [record for _, record in approved]
-    found = [*own_numbers(plan), *(fits(plan, records) or nameless(plan, records))]
+    found = [*own_numbers(plan), *(fits(plan, records) or [*nameless(plan, records), *aimless(plan, records)])]
     return found or await pictures.problems(plan, [{"name": task.name, "record": record} for task, record in approved])
 
 
@@ -117,6 +120,36 @@ def nameless(plan: Named, records: Sequence[Named]) -> list[str]:
                 f'Give the part "{hidden[lost[0]]}" a "label" with its name.'
             )
     return found
+
+
+def aimless(plan: Named, records: Sequence[Named]) -> list[str]:
+    """Something that is always on the move, such as a bird, has to show which way. A dot can't."""
+    found = []
+    for part in plan["parts"]:
+        where, _, name = part["for"].partition(".")
+        if part["type"] not in ("dot", "box") or where != "step" or "x" not in part or "inside" in part:
+            continue
+        moved = [_moved(part, name, before, after) for r in records for before, after in pairwise(r["steps"])]
+        there = [one for step in moved for one in step]
+        if len(there) >= ALWAYS and sum(there) >= 0.9 * len(there):
+            found.append(
+                f'The part "{part["id"]}" moves in every step, and a {part["type"]} doesn\'t show which way. '
+                'Make it an "arrow" with "heading": "movement".'
+            )
+    return found
+
+
+def _moved(part: Named, name: str, before: Named, after: Named) -> list[bool]:
+    """For every entry that is there in both steps: is it somewhere else now?"""
+    ways = [str(part[way]) for way in ("x", "y")]
+    places = [
+        {
+            fill_in(part["id"], partial(field, entry)): [field(entry, names(way)[0]) for way in ways]
+            for entry in step["facts"].get(name, [])
+        }
+        for step in (before, after)
+    ]
+    return [place != places[1][one] for one, place in places[0].items() if one in places[1]]
 
 
 def _entries(wanted: str, record: Named) -> list[Json]:
