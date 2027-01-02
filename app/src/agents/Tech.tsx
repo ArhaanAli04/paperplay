@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "../look/Icon.tsx";
 import { useSheet } from "../look/useSheet.ts";
 import { Code } from "./Code.tsx";
@@ -48,7 +49,7 @@ function Files({ run, made }: { run: Run; made: Made }) {
   const files = run.approaches.flatMap(({ name }) => {
     const mine = made.tries.filter((one) => one.name === name);
     const [last, before] = [mine.at(-1), mine.at(-2)];
-    return last ? [{ name: `${last.slug}.js`, rows: before?.code && last.code ? changes(before.code, last.code, false) : rowsOf(last.code) }] : [];
+    return last ? [{ name: `${last.slug}.js`, rows: before?.code && last.code ? changes(before.code, last.code) : rowsOf(last.code) }] : [];
   });
   const file = files[chosen] ?? files[0];
   if (!file) return <p className="none">No code yet.</p>;
@@ -123,26 +124,30 @@ export function Tech({ run, made }: { run: Run; made: Made }) {
       >
         <Icon of="prompt" />
       </button>
-      <dialog ref={dialog} className="papers-dialog tech" aria-label="Log, code and facts">
-        <div ref={veil} className="veil" />
-        <div ref={sheet} className="sheet" tabIndex={-1}>
-          <header>
-            <div className="tabs">
-              {TABS.map((name) => (
-                <button key={name} type="button" aria-pressed={name === tab} onClick={() => choose(name)}>
-                  {name}
-                </button>
-              ))}
+      {/* Beside the page and not in it, because the page has its own way to show words */}
+      {createPortal(
+        <dialog ref={dialog} className="papers-dialog tech" aria-label="Log, code and facts">
+          <div ref={veil} className="veil" />
+          <div ref={sheet} className="sheet" tabIndex={-1}>
+            <header>
+              <div className="tabs">
+                {TABS.map((name) => (
+                  <button key={name} type="button" aria-pressed={name === tab} onClick={() => choose(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="sign shut" aria-label="Close" onClick={close}>
+                <Icon of="shut" />
+              </button>
+            </header>
+            <div ref={inside} className="inside">
+              {shows && <Inside tab={tab} run={run} made={made} />}
             </div>
-            <button type="button" className="sign shut" aria-label="Close" onClick={close}>
-              <Icon of="shut" />
-            </button>
-          </header>
-          <div ref={inside} className="inside">
-            {shows && <Inside tab={tab} run={run} made={made} />}
           </div>
-        </div>
-      </dialog>
+        </dialog>,
+        document.body,
+      )}
     </>
   );
 }

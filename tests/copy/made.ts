@@ -31,7 +31,7 @@ export const UNCLEAR_DRAWINGS: Drawing[] = [
 
 /** One version of an approach that the saved run doesn't have. */
 const other = ({ name, code, attempt, state, tested }: Approach): Try => ({
-  slug: name.toLowerCase().replaceAll(/[^a-z]+/g, "-").replaceAll(/^-|-$/g, ""),
+  slug: TRIES.find((one) => one.name === name)?.slug ?? name.toLowerCase().replaceAll(/[^a-z]+/g, "-").replaceAll(/^-|-$/g, ""),
   name,
   number: attempt,
   code,

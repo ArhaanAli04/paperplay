@@ -81,7 +81,7 @@ test("four approaches fit side by side, and nothing lies over anything", async (
     if (!line || !first) throw new Error("Something isn't there.");
     expect(line.x + line.width + 30 <= first.x || first.y + first.height <= line.y).toBe(true);
     // Each keeps enough room for its code, and for its tests
-    for (const place of await page.locator("[data-cell], .pane:not(.small) .code").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
+    for (const place of await page.locator("[data-cell], .pane:not(.brief) .code").all()) expect((await place.boundingBox())?.height).toBeGreaterThan(60);
   }
 });
 
@@ -178,9 +178,9 @@ test("the drawing of a run is there as soon as the Artist has drawn it", async (
   }
   await stands(page, "reviewing");
   await page.goto(`/run/${ID}`);
-  // The start, the middle and the end, on both sizes, each with both approaches
+  // The start, the middle and the end, on both sizes
   await expect(page.getByRole("list", { name: "The pictures" }).getByRole("listitem")).toHaveCount(6);
-  await expect(page.locator(".six-pictures [data-approach]")).toHaveCount(12);
+  await expect(page.locator(".six-pictures [data-approach]")).toHaveCount(6);
 });
 
 test("nothing reaches over the edge of the Stopped screen, also in a low window", async ({ page }) => {

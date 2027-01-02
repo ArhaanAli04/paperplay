@@ -46,6 +46,8 @@ export function Hands({ run, made }: { run: Run | undefined; made: Made | undefi
     seen: [...(run?.approaches.some(({ attempt, state }) => attempt > 1 || state === "failed") ? [0] : []), ...(made && sentBackNow(made).length > 0 ? [1] : [])],
   };
   const now = useRef(look);
+  const known = useRef(false);
+  const there = run !== undefined;
   const key = JSON.stringify(look);
   useGraph(place, LOOPS, false, (graph) => {
     hands.current = graph;
@@ -58,6 +60,12 @@ export function Hands({ run, made }: { run: Run | undefined; made: Made | undefi
     let wanted = true;
     const go = async () => {
       const graph = hands.current;
+      // Whoever opens the page sees at once how far it is. After that, the work goes from one to the next
+      if (!known.current) {
+        known.current = there;
+        graph?.show(to);
+        return;
+      }
       const [from, next] = [before.on ?? before.done, to.on ?? to.done];
       const back = LOOPS.findIndex((loop) => loop.from === from && loop.to === next);
       if (graph && back >= 0) {
@@ -76,7 +84,7 @@ export function Hands({ run, made }: { run: Run | undefined; made: Made | undefi
     return () => {
       wanted = false;
     };
-  }, [key, now]);
+  }, [key, now, there]);
   return <div ref={place} className="hands" />;
 }
 

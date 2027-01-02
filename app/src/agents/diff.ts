@@ -8,8 +8,8 @@ export interface Row {
 
 export const rowsOf = (code: string): Row[] => code.trimEnd().split("\n").map((text, i) => ({ text, n: i + 1, how: "" }));
 
-/** The rows of both versions in their order. With "near", only what has changed, and the row before and after it. */
-export function changes(old: string, fresh: string, near: boolean): Row[] {
+/** The rows of both versions in their order. With "near", only what has changed, and so many rows before and after it. */
+export function changes(old: string, fresh: string, near = Infinity): Row[] {
   const [a, b] = [old, fresh].map((code) => code.trimEnd().split("\n"));
   if (!a || !b) return [];
   // How many rows both still have in common from here on
@@ -35,8 +35,7 @@ export function changes(old: string, fresh: string, near: boolean): Row[] {
       all.push({ text: is ?? "", n: j, how: "fresh" });
     }
   }
-  if (!near) return all;
-  const shown = all.map((_, at) => all.slice(Math.max(0, at - 1), at + 2).some(({ how }) => how));
+  const shown = all.map((_, at) => all.slice(Math.max(0, at - near), at + near + 1).some(({ how }) => how));
   return all.flatMap((row, at): Row[] => {
     if (shown[at]) return [row];
     return shown[at - 1] ? [{ text: "…", how: "gap" }] : [];

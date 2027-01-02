@@ -4,6 +4,8 @@ import type { Made } from "./made.ts";
 import type { Approach, Run } from "./server.ts";
 import { tryOf } from "./words.ts";
 
+/** So many rows around a change say where it is. */
+const NEAR = 6;
 /** Nothing is there yet, and somebody is about to write it. */
 const EMPTY: Row[] = [{ text: "", n: 1, how: "" }];
 
@@ -16,9 +18,9 @@ function Pane({ approach, made, again }: { approach: Approach; made: Made | unde
   const before = version(attempt - 1);
   // Until the next version is there, the code is still the last one
   const wrong = fresh ? undefined : version(state === "failed" ? attempt : attempt - 1)?.fault;
-  const rows = !code ? EMPTY : fresh && before ? changes(before.code, code, true) : rowsOf(code);
+  const rows = !code ? EMPTY : fresh && before ? changes(before.code, code, NEAR) : rowsOf(code);
   return (
-    <li className={`pane ${state}${small ? " small" : ""}${code && !fresh ? " was" : ""}`}>
+    <li className={`pane ${state}${small ? " brief" : ""}${code && !fresh ? " was" : ""}`}>
       <p>
         <b>{name}</b>
         <span>{tryOf(approach)}</span>
