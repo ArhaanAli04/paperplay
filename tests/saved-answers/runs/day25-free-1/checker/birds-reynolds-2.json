@@ -1,0 +1,11 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "54c5cb62f2366cda",
+  "quotes": [
+    "The settings are { near, tooClose, speed, topSpeed, noise, moves }.",
+    "The way between two birds is always the shortest one, also across an edge."
+  ],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test tries to read `example.settings.speed` but the example object only contains `size` and `birds`; the settings are provided separately. The test code is erroneous, not the program.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The settings are { near, tooClose, speed, topSpeed, noise, moves }.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The test's wrap‑around distance calculation uses `(dx + size/2) % size - size/2` which fails for negative differences, so it does not always give the shortest distance. The program correctly implements the shortest wrapped distance. The test therefore incorrectly believes a bird has no neighbour within `near` when it actually does, and flags a valid non‑zero match vector as an error.\",\n      \"wrong\": \"test\",\n      \"quote\": \"The way between two birds is always the shortest one, also across an edge.\"\n    }\n  ]\n}",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1
+}

@@ -1,0 +1,11 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "836700f2ef8e0d98",
+  "quotes": [
+    "If several pages are never asked for again, the one with the smallest number goes.",
+    "It knows all requests that are still to come. If several pages are never asked for again, the one with the smallest number goes."
+  ],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The test's eviction logic incorrectly prefers a page with a finite next use over a never-used page when the never-used page has a larger page number. The correct OPT algorithm always evicts a never-used page before any page that will be used again, regardless of page numbers. The program correctly implements this, so the test is wrong.\",\n      \"wrong\": \"test\",\n      \"quote\": \"If several pages are never asked for again, the one with the smallest number goes.\"\n    },\n    {\n      \"complaint\": 2,\n      \"why\": \"The slow test uses a reference simulation (simulateOPT) that contains the same bug: it does not properly prioritize never-used pages over pages with a finite next use. As a result, it expects 8 misses while the correct OPT algorithm yields 7 misses for the given example. The program's result of 7 is correct, so the test is wrong.\",\n      \"wrong\": \"test\",\n      \"quote\": \"It knows all requests that are still to come. If several pages are never asked for again, the one with the smallest number goes.\"\n    }\n  ]\n}",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1
+}
