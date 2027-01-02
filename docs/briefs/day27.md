@@ -63,7 +63,13 @@ Nothing new to see. The Artist's screen of Day 23 shows how many steps there are
 
 ## Live requests
 
-None on the first evening, because the day's free ones were used up. The live test is ready: `"what": "artist"` in `.github/ask/live.json` asks for the three trial concepts, with about 10 requests. It comes after the rest of Day 25.
+None on the first evening, because the day's free ones were used up. On January 2, 10 requests to the free model in three rounds, $0. `"what": "artist"` in `.github/ask/live.json` starts it again.
+
+| Concept | Plans until one passed | What the code sent back |
+| --- | --- | --- |
+| Shortest route | 1, then 1 again with names on the map | Round one passed, although it had no names. That was a hole in our check |
+| Next word | 1, then 2 | 9 bars didn't fit on a phone one above the other |
+| Bird flocks | 2, then 2 | Nothing changed in the last step. In the next round, dots that don't show where a bird flies |
 
 ## Outcome
 
@@ -73,4 +79,14 @@ None on the first evening, because the day's free ones were used up. The live te
 - **With Render's limits,** trying a plan takes about 6 seconds and no more memory than drawing does.
 - **Changed on the way:** a wrong name was reported once for each place on the map, 14 times for one mistake, and the list of complaints ends at 20. Now it's named once, in both checkers. 20,000 broken files still get the same answer from both.
 - **A test that failed by chance** is mended: the speed test slows the drawing down on purpose, to prove that it notices, and on one of ten machines on GitHub that wasn't slow enough.
-- **Not checked yet:** a plan by a real model. The live test is ready and rehearsed without a request.
+
+On January 2, with the free model:
+
+- **Every concept got a plan that passes,** never with more than two tries. Every complaint was understood at once. All 232 pictures match their records.
+- **Looking at the pictures found what no check had asked for.** Each of these is now a check or is mended by code:
+  - The problem said “from K to L”, and no place on the map had a name. What a text names has to be in the picture now.
+  - Birds as dots show no direction, and direction is what the concept is about. Whatever moves in every step has to be an arrow now.
+  - “alignment 67%%”, because the plan and the code both wrote the sign. It's written once now, also where the plan says “percent”.
+  - “bed is kept.” A sentence that begins with a word from the record gets its capital letter now.
+- **A false alarm is gone:** when all birds grew at the end, the checks of Day 28 called their longer tails another size.
+- **The live plans are saved** in `tests/saved-answers/artist/`. Tests judge them again after every change, and draw the last plan of each concept at every step on both sizes.

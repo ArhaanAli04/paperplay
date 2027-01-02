@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test.",
+  "asked": "98234e5e59040776",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "plan": "{\n  \"version\": 1,\n  \"problem\": \"Pick a next word by keeping the most likely ones.\",\n  \"shapes\": \"Each bar is a word, its length is its chance.\",\n  \"parts\": [\n    {\n      \"for\": \"example.words\",\n      \"id\": \"word-{word}\",\n      \"type\": \"bar\",\n      \"label\": \"{word}\",\n      \"size\": \"{chance}\"\n    }\n  ],\n  \"layout\": { \"type\": \"row\", \"shared\": true },\n  \"looks\": {\n    \"look\": [{ \"part\": \"word-{word}\", \"colour\": \"active\" }],\n    \"finish\": [{ \"part\": \"word-{picked}\", \"colour\": \"result\", \"grow\": true }]\n  },\n  \"say\": {\n    \"look\": \"{word} is kept.\",\n    \"finish\": \"Picked {picked} from {count} words kept.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"word kept\", \"many\": \"words kept\" }\n}",
+  "complaint": "On a phone: 9 bars need 566 pixels, and there are 358.",
+  "answers": [
+    "{\n  \"version\": 1,\n  \"problem\": \"Pick a next word by keeping the most likely ones.\",\n  \"shapes\": \"Each bar is a word, its length is its chance.\",\n  \"parts\": [\n    {\n      \"for\": \"example.words\",\n      \"id\": \"word-{word}\",\n      \"type\": \"bar\",\n      \"label\": \"{word}\",\n      \"size\": \"{chance}\"\n    }\n  ],\n  \"layout\": { \"type\": \"row\", \"shared\": true },\n  \"looks\": {\n    \"look\": [{ \"part\": \"word-{word}\", \"colour\": \"active\" }],\n    \"finish\": [{ \"part\": \"word-{picked}\", \"colour\": \"result\", \"grow\": true }]\n  },\n  \"say\": {\n    \"look\": \"{word} is kept.\",\n    \"finish\": \"Picked {picked} from {count} words kept.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"word kept\", \"many\": \"words kept\" }\n}"
+  ]
+}

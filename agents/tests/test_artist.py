@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from paperplay_agents import pictures
 from paperplay_agents.artist import Approved, Plan, draw, own_numbers, planning, trouble
 from paperplay_agents.formats import DEFINITIONS, MOST_WORDS
 from paperplay_agents.models import Answered, Question, Stopped
@@ -119,6 +120,11 @@ def looks(kind: str, *these: dict[str, object]) -> Callable[[dict[str, Any]], ob
     return lambda plan: plan["looks"].update({kind: list(these)})
 
 
+def dots(plan: dict[str, Any]) -> None:
+    plan["parts"][0]["type"] = "dot"
+    del plan["parts"][0]["heading"]
+
+
 def say(kind: str, sentence: str) -> Callable[[dict[str, Any]], object]:
     return lambda plan: plan["say"].update({kind: sentence})
 
@@ -140,6 +146,10 @@ def say(kind: str, sentence: str) -> Callable[[dict[str, Any]], object]:
         ("next-word", lambda plan: plan.update(problem="Pick 1 of 9 words."), '"problem" has the number 9.'),
         ("next-word", lambda plan: plan["parts"][0].update(label="{word}, 42%"), 'label" has the number 42.'),
         ("birds", lambda plan: plan["number"].update(percent="of 24 birds"), '"number.percent" has the number 24.'),
+        # A name that nobody can find in the picture. A real model left the labels of a map out
+        ("route", lambda plan: plan["parts"][1].pop("label"), 'Give the part "place-{name}" a "label"'),
+        # A bird that shows no direction. A real model drew dots
+        ("birds", dots, 'Make it an "arrow" with "heading": "movement".'),
         # An amount that isn't one
         ("birds", lambda plan: plan.update(number={"from": "count", "one": "bird", "many": "birds"}), "percentage"),
         # The player tries it on both sizes
@@ -245,3 +255,13 @@ def test_a_saved_plan_of_a_real_model_is_still_judged_the_same(file: Path) -> No
     if saved["plan"]:
         found = asyncio.run(trouble(json.loads(saved["plan"]), approved_of(file.stem.rsplit("-", 1)[0])))
         assert "\n".join(found) == saved["complaint"]
+
+
+@pytest.mark.parametrize("concept", ["route", "next-word", "birds"])
+def test_a_real_models_last_plan_is_drawn_right(concept: str) -> None:
+    """Every picture of it on both sizes, as the Reviewer compares them. The birds grow at the end, all of them."""
+    file = sorted(ARTIST.glob(f"{concept}-*.json"))[-1]
+    plan = json.loads(json.loads(file.read_text("utf-8"))["plan"])
+    shown = [{"name": task.name, "record": record} for task, record in approved_of(concept)]
+    compared = asyncio.run(pictures.compared(plan, shown))
+    assert compared.mistakes == [] and compared.pictures >= 2 * 2 * 5
