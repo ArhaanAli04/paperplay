@@ -198,11 +198,11 @@ def test_a_drawing_isnt_looked_at_twice_after_the_server_was_gone(url: str, monk
         found = asyncio.Event()
 
         class Cut(Four):
-            async def review(self, desk: Desk, approaches: list[str]) -> str | None:
+            async def review(self, desk: Desk, approaches: list[str]) -> bool:
                 await super().review(desk, approaches)
                 found.set()
                 await asyncio.sleep(60)
-                return None
+                return False
 
         following = Four({"a-star": (), "dijkstra": ()}, plans=(RIGHT,))
         async with server(url, Cut(ROUTE, plans=(RIGHT,))) as old, server(url, following) as now:

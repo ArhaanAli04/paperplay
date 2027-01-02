@@ -22,6 +22,7 @@ Find = Callable[[str], Json]
 DEFINITIONS: dict[str, Named] = json.loads((Path(__file__).parent / "definitions.json").read_text("utf-8"))["$defs"]
 
 MOST_BYTES = 1_000_000
+OVER_1_MB = "The file is larger than 1 MB."
 MOST_LEVELS = 50
 MOST_PROBLEMS = 20
 MOST_KINDS = 6
@@ -56,7 +57,7 @@ def read_sheet(text: str) -> Named:
 
 def _read(text: str, definition: str, rules: Callable[[Named, str], list[str]]) -> Named:
     if len(text.encode("utf-8", "surrogatepass")) > MOST_BYTES:
-        raise NotRight(["The file is larger than 1 MB."])
+        raise NotRight([OVER_1_MB])
     try:
         # JavaScript has only one kind of number, so for the check every number is one kind here too
         value = json.loads(text, parse_int=float, parse_constant=_no_constant)

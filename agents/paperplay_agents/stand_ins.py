@@ -24,11 +24,10 @@ from paperplay_agents.nodes import ROOT
 from paperplay_agents.runs import Approach, Desk, Fault, Paper
 from paperplay_agents.sandbox import SandboxBroken
 from paperplay_agents.task import Task
+from paperplay_agents.visuals import put_together
 
 KNOWN = ROOT / "tests" / "known-concepts" / "route"
 CONCEPT = "Shortest route"
-# The one that is saved and can be opened
-VISUAL = "route"
 LINES = {"dijkstra": "Always checks the nearest place next.", "a-star": "Checks places toward the goal first."}
 # Seconds that each one takes, so that there's time to see it
 PACE = 4.0
@@ -106,8 +105,8 @@ class StandIns:
         parts = len(town["places"]) + len(town["roads"])
         await self._says(desk, parts, "places and roads", "Brings a drawing that was ready.")
 
-    async def review(self, desk: Desk, approaches: list[str]) -> str | None:
-        """First the plain checks, which are real, then a look by an AI. Until Day 30, every run opens one visual."""
+    async def review(self, desk: Desk, approaches: list[str]) -> bool:
+        """First the plain checks, which are real, then a look by an AI."""
         *_, last = await desk.drawings()
         if last["passed"] is None:
             found = await pictures.compared(json.loads(last["content"]), await self.recorded(desk, approaches))
@@ -117,11 +116,15 @@ class StandIns:
                 await desk.judge_drawing(last["number"], "\n".join(found.mistakes), fault)
             await self._says(desk, found.pictures, "pictures compared", _reviewed(len(found.mistakes)))
             if found.mistakes:
-                return None
+                return False
             unclear = await self.look(desk, approaches, last)
             await desk.judge_drawing(last["number"], unclear.complaint, unclear.fault)
-            return None if unclear.fault else VISUAL
-        return VISUAL if last["passed"] else None
+            return not unclear.fault
+        return bool(last["passed"])
+
+    async def put_together(self, desk: Desk) -> str:
+        """Nobody's work, so it's the same for all: what the run has handed on, and nothing else."""
+        return await put_together(desk.database, desk.run)
 
     async def look(self, desk: Desk, approaches: list[str], drawing: Row) -> Looked:
         """Says what nobody could understand. A stand-in asks no model, so it finds nothing and claims nothing."""

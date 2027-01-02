@@ -14,6 +14,15 @@
     "binding": "ASSETS",
     "run_worker_first": ["/visuals*"]
   },
-  "env": { "preview": { "assets": { "directory": "../app/dist", "binding": "ASSETS", "run_worker_first": ["/visuals*"] } } }
-  // NEON_AUTH_URL and ALLOWED_EMAIL are secrets at Cloudflare, in both places. Without them, nobody gets in
+  // The saved visuals. Both addresses have the same store, because there's one agent server.
+  // scripts/send-app.sh makes it at Cloudflare and puts its id here on the way. On your own computer, it's a folder
+  "kv_namespaces": [{ "binding": "VISUALS" }],
+  "env": {
+    "preview": {
+      "assets": { "directory": "../app/dist", "binding": "ASSETS", "run_worker_first": ["/visuals*"] },
+      "kv_namespaces": [{ "binding": "VISUALS" }]
+    }
+  }
+  // NEON_AUTH_URL, ALLOWED_EMAIL and VISUALS_SAVE_KEY are secrets at Cloudflare, in both places. Without the first two,
+  // nobody gets in, and without the last one, nothing is saved
 }

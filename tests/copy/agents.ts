@@ -23,7 +23,7 @@ export const NO_PICTURE = "The code is tested and right, but nobody found a pict
 const said: Answer[] = JSON.parse(read("stages.json"));
 for (const one of said.flatMap(({ approaches }) => approaches)) one.code &&= codeOf(one.code);
 export const STAGES = said;
-export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST" };
+export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, DELETE" };
 
 if (import.meta.main) {
   const [port = 4176, pace = 1.1] = process.argv.slice(2).map(Number);
@@ -40,6 +40,8 @@ if (import.meta.main) {
       for await (const part of asked) parts.push(part);
       return JSON.parse(Buffer.concat(parts).toString());
     };
+    // Its one visual is in the app's store already, so there's nothing new
+    if (where === "visuals") return id ? say(404, { problem: "There's no such visual." }) : say(200, []);
     if (where === "costs") {
       const [status, body] = asked.method === "POST" ? costs.change(await sent()) : ([200, costs.now()] as const);
       return say(status, body);

@@ -27,6 +27,7 @@ from paperplay_agents.providers import Keys
 from paperplay_agents.run_calls import add_calls
 from paperplay_agents.stand_ins import StandIns
 from paperplay_agents.tracking import Tracker
+from paperplay_agents.visuals import Store, add_visual_calls
 
 log = logging.getLogger("uvicorn.error")
 OPEN = {"/health"}
@@ -46,7 +47,12 @@ def make(
         url = settings.get("DATABASE_URL", "")
         app.state.database = database = Database(url) if url else None
         app.state.engine = engine = (
-            Engine(database, agents or StandIns(), tracker=tracker or Tracker.from_settings(settings))
+            Engine(
+                database,
+                agents or StandIns(),
+                tracker=tracker or Tracker.from_settings(settings),
+                store=Store.of(settings),
+            )
             if database
             else None
         )
@@ -80,7 +86,7 @@ def make(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.get("APP_ADDRESSES", "").replace(",", " ").split(),
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         max_age=3600,
     )
@@ -88,6 +94,7 @@ def make(
     app.get("/me")(me)
     add_calls(app)
     add_cost_calls(app)
+    add_visual_calls(app)
     app.add_exception_handler(Problem, _say)
     app.add_exception_handler(RequestValidationError, _say)
     app.add_exception_handler(OperationalError, _say)

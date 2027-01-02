@@ -156,6 +156,89 @@
   opacity: 1;
 }
 
+/* Delete, for a keyboard. A finger holds the card, and a mouse clicks it with its right button */
+.cards li {
+  position: relative;
+}
+
+.reach {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  min-height: 44px;
+  max-width: calc(100% - 28px);
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.reach:not(:focus-visible) {
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the small sheet of a card */
+
+.delete .sheet {
+  display: grid;
+  justify-items: center;
+  max-width: 420px;
+  padding: 30px 20px 10px;
+  text-align: center;
+}
+
+.delete .sheet > b {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* On glass, the quiet words are a little brighter */
+.delete .sheet > span {
+  margin-top: 4px;
+  color: #b4babf;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.delete .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 22px;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: rgb(118 124 134 / 0.2);
+  font-weight: 600;
+}
+
+.delete .solid {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 22px;
+}
+
+.delete .solid:disabled {
+  opacity: 0.6;
+}
+
+.delete .keep {
+  min-width: 120px;
+  min-height: 52px;
+  color: #b4babf;
+  font-weight: 600;
+}
+
 /* Who is signed in, quietly at the end */
 .home > footer {
   display: flex;

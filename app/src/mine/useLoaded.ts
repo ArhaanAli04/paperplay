@@ -10,19 +10,25 @@ function newer<T>(old: Loaded<T> | undefined, found: Loaded<T>): Loaded<T> {
 /**
  * Loads something, and again when asked. "loaded" is undefined while it loads. "start" has to stay the same function.
  * "known" is what the app has loaded a moment ago. The page shows that at once, and the new one when it's there and differs.
+ * "later" has more to say than the first answer, and takes longer. "show" is for what the page has changed by itself.
  */
-export function useLoaded<T>(start: () => Promise<Loaded<T>>, known?: T): { loaded: Loaded<T> | undefined; again: () => void } {
+export function useLoaded<T>(start: () => Promise<Loaded<T>>, known?: T, later?: () => Promise<Loaded<T>>): { loaded: Loaded<T> | undefined; again: () => void; show: (value: T) => void } {
   const [loaded, setLoaded] = useState<Loaded<T> | undefined>(() => (known === undefined ? undefined : { ok: true, value: known }));
   useEffect(() => {
     let wanted = true;
-    void start().then((found) => wanted && setLoaded((old) => newer(old, found)));
+    const take = (found: Loaded<T>) => wanted && setLoaded((old) => newer(old, found));
+    void start()
+      .then(take)
+      .then(() => later?.())
+      .then((found) => found?.ok && take(found));
     return () => {
       wanted = false;
     };
-  }, [start]);
+  }, [start, later]);
   const again = useCallback(() => {
     setLoaded(undefined);
     void start().then(setLoaded);
   }, [start]);
-  return { loaded, again };
+  const show = useCallback((value: T) => setLoaded({ ok: true, value }), []);
+  return { loaded, again, show };
 }

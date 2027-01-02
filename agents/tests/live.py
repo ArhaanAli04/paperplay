@@ -106,8 +106,11 @@ class Live(Crew):
     async def draw(self, desk: Desk, approaches: list[str]) -> None:
         """The Artist comes on Day 27."""
 
-    async def review(self, desk: Desk, approaches: list[str]) -> str:
-        return f"live-{self.concept}"
+    async def review(self, desk: Desk, approaches: list[str]) -> bool:
+        return True
+
+    async def put_together(self, desk: Desk) -> str:
+        return f"live-{self.concept}-{desk.run.hex[:8]}"
 
     async def build(self, desk: Desk, approach: str, number: int) -> None:
         self.at_work += 1

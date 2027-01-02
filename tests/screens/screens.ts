@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { costs } from "./costs.ts";
 import { ID, MOMENTS, stands, waiting } from "./run.ts";
+import { has, MINE } from "./saved.ts";
 
 /** Without the service worker, so that the answers can be made-up ones. */
 const alone = (page: Page) => page.addInitScript(() => Object.defineProperty(Navigator.prototype, "serviceWorker", { value: { register: () => Promise.resolve() } }));
@@ -161,6 +162,30 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       await page.evaluate(() => document.fonts.ready);
     },
   },
+  // With the owner's own visuals: a few, many, none, and the sheet with Delete
+  ...([["mine", 1, 0], ["many", 6, 0], ["none", 0, 0], ["delete", 1, 1], ["delete-sure", 1, 2]] as const).map(([name, count, presses]) => ({
+    name: `home-${name}`,
+    whole: name === "many",
+    open: async (page: Page) => {
+      await alone(page);
+      await has(page, MINE.slice(0, count), name !== "none");
+      await page.goto("/");
+      if (name === "none") await page.getByText("Your visuals will be here.").waitFor();
+      else await page.locator(".card.on .art > *").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (name === "many") {
+        // Cards load once they're near
+        for (const card of await page.locator(".card").all()) {
+          await card.scrollIntoViewIfNeeded();
+          await card.locator(".art > *").waitFor();
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+      if (presses > 0) await page.locator(".card").first().click({ button: "right" });
+      if (presses > 1) await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+      await page.waitForTimeout(500);
+    },
+  })),
   // The login, what it says to somebody else, and the first start
   ...([["login", 0], ["login-writes", 1], ["login-stranger", 0], ["login-closed", 0], ["first", 0]] as const).map(([name, writes]) => ({
     name,
