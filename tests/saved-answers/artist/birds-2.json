@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test.",
+  "asked": "d1016f825ea5132c",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "plan": "{\n  \"version\": 1,\n  \"problem\": \"Many birds fly as one flock although no bird leads. Find the rule each bird follows.\",\n  \"shapes\": \"Each arrow is a bird. The square wraps at the edges.\",\n  \"parts\": [\n    {\n      \"for\": \"step.birds\",\n      \"id\": \"bird-{id}\",\n      \"type\": \"arrow\",\n      \"heading\": \"movement\",\n      \"x\": \"{x}\",\n      \"y\": \"{y}\"\n    }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"move\": [{ \"part\": \"bird-*\", \"colour\": \"active\" }],\n    \"finish\": [{ \"part\": \"bird-*\", \"colour\": \"result\" }]\n  },\n  \"say\": {\n    \"move\": \"Step {n}, alignment {count}%\",\n    \"finish\": \"Final alignment {aligned}%\"\n  },\n  \"number\": { \"from\": \"count\", \"percent\": \"aligned\" }\n}",
+  "complaint": "",
+  "answers": [
+    "{\n  \"version\": 1,\n  \"problem\": \"Many birds fly as one flock although no bird leads. Find the rule each bird follows.\",\n  \"shapes\": \"Each arrow is a bird. The square wraps at the edges.\",\n  \"parts\": [\n    {\n      \"for\": \"step.birds\",\n      \"id\": \"bird-{id}\",\n      \"type\": \"arrow\",\n      \"heading\": \"movement\",\n      \"x\": \"{x}\",\n      \"y\": \"{y}\"\n    }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"move\": [{ \"part\": \"bird-*\", \"colour\": \"active\" }],\n    \"finish\": [{ \"part\": \"bird-*\", \"colour\": \"result\" }]\n  },\n  \"say\": {\n    \"move\": \"Step {n}, alignment {count}%\",\n    \"finish\": \"Final alignment {aligned}%\"\n  },\n  \"number\": { \"from\": \"count\", \"percent\": \"aligned\" }\n}"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test.",
+  "asked": "973563d7605f821f",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "plan": "{\n  \"version\": 1,\n  \"problem\": \"Find the shortest route from {from} to {to} on a map of roads.\",\n  \"shapes\": \"Each dot is a place. Each line is a road.\",\n  \"parts\": [\n    { \"id\": \"place-{name}\", \"for\": \"example.places\", \"type\": \"dot\", \"x\": \"{x}\", \"y\": \"{y}\" },\n    { \"id\": \"road-{0}-{1}\", \"for\": \"example.roads\", \"type\": \"line\", \"from\": \"place-{0}\", \"to\": \"place-{1}\" }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"check\": [{ \"part\": \"place-{place}\", \"colour\": \"active\" }],\n    \"finish\": [{ \"path\": \"{route}\", \"colour\": \"result\" }]\n  },\n  \"say\": {\n    \"check\": \"Check {place} at distance {distance}.\",\n    \"finish\": \"Found route of length {length}.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"place settled\", \"many\": \"places settled\" }\n}",
+  "complaint": "",
+  "answers": [
+    "{\n  \"version\": 1,\n  \"problem\": \"Find the shortest route from {from} to {to} on a map of roads.\",\n  \"shapes\": \"Each dot is a place. Each line is a road.\",\n  \"parts\": [\n    { \"id\": \"place-{name}\", \"for\": \"example.places\", \"type\": \"dot\", \"x\": \"{x}\", \"y\": \"{y}\" },\n    { \"id\": \"road-{0}-{1}\", \"for\": \"example.roads\", \"type\": \"line\", \"from\": \"place-{0}\", \"to\": \"place-{1}\" }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"check\": [{ \"part\": \"place-{place}\", \"colour\": \"active\" }],\n    \"finish\": [{ \"path\": \"{route}\", \"colour\": \"result\" }]\n  },\n  \"say\": {\n    \"check\": \"Check {place} at distance {distance}.\",\n    \"finish\": \"Found route of length {length}.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"place settled\", \"many\": \"places settled\" }\n}"
+  ]
+}

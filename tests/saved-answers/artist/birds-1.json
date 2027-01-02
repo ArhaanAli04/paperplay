@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test.",
+  "asked": "807ed632aecfd268",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "plan": "{\n  \"version\": 1,\n  \"problem\": \"Many birds fly as one flock although no bird leads. Find the rule each bird follows.\",\n  \"shapes\": \"Each dot is a bird. The square wraps at the edges.\",\n  \"parts\": [\n    {\n      \"for\": \"step.birds\",\n      \"id\": \"bird-{id}\",\n      \"type\": \"dot\",\n      \"x\": \"{x}\",\n      \"y\": \"{y}\"\n    }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"move\": [{ \"part\": \"bird-*\", \"colour\": \"active\" }],\n    \"finish\": []\n  },\n  \"say\": {\n    \"move\": \"Step {n}, alignment {count}%\",\n    \"finish\": \"Final alignment {aligned}%\"\n  },\n  \"number\": { \"from\": \"count\", \"percent\": \"aligned\" }\n}",
+  "complaint": "Nothing in the picture changes in a \"finish\" step, so nobody can see that it happened.",
+  "answers": [
+    "{\n  \"version\": 1,\n  \"problem\": \"Many birds fly as one flock although no bird leads. Find the rule each bird follows.\",\n  \"shapes\": \"Each dot is a bird. The square wraps at the edges.\",\n  \"parts\": [\n    {\n      \"for\": \"step.birds\",\n      \"id\": \"bird-{id}\",\n      \"type\": \"dot\",\n      \"x\": \"{x}\",\n      \"y\": \"{y}\"\n    }\n  ],\n  \"layout\": { \"type\": \"free\", \"shared\": true },\n  \"looks\": {\n    \"move\": [{ \"part\": \"bird-*\", \"colour\": \"active\" }],\n    \"finish\": []\n  },\n  \"say\": {\n    \"move\": \"Step {n}, alignment {count}%\",\n    \"finish\": \"Final alignment {aligned}%\"\n  },\n  \"number\": { \"from\": \"count\", \"percent\": \"aligned\" }\n}"
+  ]
+}

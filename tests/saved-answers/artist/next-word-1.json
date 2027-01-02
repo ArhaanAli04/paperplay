@@ -1,0 +1,10 @@
+{
+  "what": "Written by an AI model in a live test.",
+  "asked": "5b05b7a404a48946",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "plan": "{\n  \"version\": 1,\n  \"problem\": \"Pick a word by keeping the most likely ones, then choose.\",\n  \"shapes\": \"Each bar is a word and its chance.\",\n  \"parts\": [\n    {\n      \"for\": \"example.words\",\n      \"id\": \"word-{word}\",\n      \"type\": \"bar\",\n      \"label\": \"{word}\",\n      \"size\": \"{chance}\"\n    }\n  ],\n  \"layout\": { \"type\": \"column\", \"shared\": true },\n  \"looks\": {\n    \"look\": [\n      { \"part\": \"word-{word}\", \"colour\": \"active\" }\n    ],\n    \"finish\": [\n      { \"part\": \"word-*\", \"colour\": \"rejected\" },\n      { \"path\": \"{kept}\", \"colour\": \"seen\" },\n      { \"part\": \"word-{picked}\", \"colour\": \"result\", \"grow\": true }\n    ]\n  },\n  \"say\": {\n    \"look\": \"Keep {word}.\",\n    \"finish\": \"Pick {picked} from kept.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"word kept\", \"many\": \"words kept\" }\n}",
+  "complaint": "",
+  "answers": [
+    "{\n  \"version\": 1,\n  \"problem\": \"Pick a word by keeping the most likely ones, then choose.\",\n  \"shapes\": \"Each bar is a word and its chance.\",\n  \"parts\": [\n    {\n      \"for\": \"example.words\",\n      \"id\": \"word-{word}\",\n      \"type\": \"bar\",\n      \"label\": \"{word}\",\n      \"size\": \"{chance}\"\n    }\n  ],\n  \"layout\": { \"type\": \"column\", \"shared\": true },\n  \"looks\": {\n    \"look\": [\n      { \"part\": \"word-{word}\", \"colour\": \"active\" }\n    ],\n    \"finish\": [\n      { \"part\": \"word-*\", \"colour\": \"rejected\" },\n      { \"path\": \"{kept}\", \"colour\": \"seen\" },\n      { \"part\": \"word-{picked}\", \"colour\": \"result\", \"grow\": true }\n    ]\n  },\n  \"say\": {\n    \"look\": \"Keep {word}.\",\n    \"finish\": \"Pick {picked} from kept.\"\n  },\n  \"number\": { \"from\": \"count\", \"one\": \"word kept\", \"many\": \"words kept\" }\n}"
+  ]
+}
