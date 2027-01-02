@@ -140,6 +140,8 @@ def say(kind: str, sentence: str) -> Callable[[dict[str, Any]], object]:
         ("next-word", lambda plan: plan.update(problem="Pick 1 of 9 words."), '"problem" has the number 9.'),
         ("next-word", lambda plan: plan["parts"][0].update(label="{word}, 42%"), 'label" has the number 42.'),
         ("birds", lambda plan: plan["number"].update(percent="of 24 birds"), '"number.percent" has the number 24.'),
+        # A name that nobody can find in the picture. A real model left the labels of a map out
+        ("route", lambda plan: plan["parts"][1].pop("label"), 'Give the part "place-{name}" a "label"'),
         # An amount that isn't one
         ("birds", lambda plan: plan.update(number={"from": "count", "one": "bird", "many": "birds"}), "percentage"),
         # The player tries it on both sizes

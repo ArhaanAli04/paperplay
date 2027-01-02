@@ -9,12 +9,14 @@ word for word.
 import json
 import re
 from collections.abc import Sequence
+from functools import partial
 from typing import NamedTuple
 
 from paperplay_agents import pictures
 from paperplay_agents.answers import json_in
 from paperplay_agents.checker import Asks
-from paperplay_agents.formats import Json, Named, field, fits, read_plan, show
+from paperplay_agents.formats import Json, Named, field, fits, names, read_plan, show
+from paperplay_agents.formats import fill as fill_in
 from paperplay_agents.models import Question, Stopped
 from paperplay_agents.prompts import fill
 from paperplay_agents.task import Task
@@ -59,7 +61,8 @@ def read(answer: str) -> str:
 
 async def trouble(plan: Named, approved: Sequence[Approved]) -> list[str]:
     """Everything that's wrong with a plan whose form is right. Nothing is drawn if the names don't fit."""
-    found = [*own_numbers(plan), *fits(plan, [record for _, record in approved])]
+    records = [record for _, record in approved]
+    found = [*own_numbers(plan), *(fits(plan, records) or nameless(plan, records))]
     return found or await pictures.problems(plan, [{"name": task.name, "record": record} for task, record in approved])
 
 
@@ -81,6 +84,48 @@ def own_numbers(plan: Named) -> list[str]:
         for digits in dict.fromkeys(re.findall(r"\d+", written)):
             found.append(f'"{where}" has the number {digits}. Name a fact in braces in its place, or leave it out.')
     return found
+
+
+def nameless(plan: Named, records: Sequence[Named]) -> list[str]:
+    """What a text calls by its name has to have that name in the picture, or nobody can find it.
+
+    Only words count as names. A number in a text can be an amount that is the same as some other number by chance.
+    """
+    spoken: dict[tuple[str, str], set[str]] = {}
+    for record in records:
+        for where in ("problem", "shapes"):
+            for name in names(plan[where]):
+                spoken.setdefault((where, name), set()).add(str(field(record["example"], name)))
+        for step in record["steps"]:
+            for name in names(plan["say"][step["kind"]]):
+                if isinstance(word := step["facts"].get(name), str):
+                    spoken.setdefault((f"say.{step['kind']}", name), set()).add(word)
+    shown, hidden = set(), {}
+    for part in plan["parts"]:
+        entries = [entry for record in records for entry in _entries(part["for"], record)]
+        for entry in entries:
+            if "label" in part:
+                shown.add(fill_in(part["label"], partial(field, entry)))
+            elif part["type"] != "line" and "from" not in part and len(names(part["id"])) == 1:
+                hidden[field(entry, names(part["id"])[0])] = part["id"]
+    found = []
+    for (where, name), words in spoken.items():
+        lost = sorted(word for word in words if word in hidden and not any(word in str(text) for text in shown))
+        if lost:
+            found.append(
+                f'"{where}" speaks of {{{name}}}, such as {lost[0]}, and nobody can find it in the picture. '
+                f'Give the part "{hidden[lost[0]]}" a "label" with its name.'
+            )
+    return found
+
+
+def _entries(wanted: str, record: Named) -> list[Json]:
+    """Every entry that a part is ever made from."""
+    where, _, name = wanted.partition(".")
+    lists = (
+        [record["example"][name]] if where == "example" else [step["facts"].get(name, []) for step in record["steps"]]
+    )
+    return [entry for one in lists for entry in one]
 
 
 # ---------------------------------------------------------------- the question

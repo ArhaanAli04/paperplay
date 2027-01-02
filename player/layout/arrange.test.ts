@@ -4,7 +4,7 @@ import { dice, exampleOf, knownConcept, LAYOUT_NAMES } from "../../tests/layouts
 import { DOWN, UP, widthOf } from "../font/measure.ts";
 import { fits, readPlan, readRecord } from "../formats/check.ts";
 import type { DrawingPlan, StepRecord } from "../formats/types.ts";
-import { arrange, type Shown } from "./arrange.ts";
+import { arrange, sentence, type Shown } from "./arrange.ts";
 import { type Box, crosses, inside, meet, type Picture, type Shape, type Word } from "./shapes.ts";
 import { type SizeName, SIZES } from "./sizes.ts";
 
@@ -175,6 +175,8 @@ describe("things that move", () => {
     const picture = arranged.ok ? arranged.at(2) : undefined;
     expect(picture?.numbers[0]?.text).toBe("1% done");
     expect(picture?.sentences[0]?.text).toBe("It flies 1%.");
+    // A real model wrote the sign as well
+    for (const say of ["It flies {count}%.", "It flies {count} %."]) expect(sentence({ ...plan, say: { move: say } }, flight([[1, 1], [2, 2]]), 1)).toBe("It flies 1%.");
   });
 });
 

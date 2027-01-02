@@ -67,14 +67,15 @@ export function momentsOf(plan: DrawingPlan, record: StepRecord): Moment[] {
       const ids = Array.isArray(list) ? along(there, list) : alike(there, fill(part ?? "", (name) => step.facts[name]) ?? "");
       for (const id of ids) marks.set(id, { step: i, mark: { colour, grown: grow }, before: forGood(marks.get(id)) });
     }
-    const percent = (name: string) => (record.units?.[name] === "percent" ? "%" : "");
+    const percentages = Object.entries(record.units ?? {}).flatMap(([name, unit]) => (unit === "percent" ? [`{${name}}`] : []));
+    const withSigns = percentages.reduce((text, name) => text.replaceAll(`${name} %`, name).replaceAll(`${name}%`, name).replaceAll(name, `${name}%`), plan.say[step.kind] ?? "");
     const { one = "", many = "", percent: of = "" } = plan.number;
     return {
       n: step.n,
       count: step.count,
       parts: new Map([...there].map(([id, known]) => [id, { ...known, ...markAt(marks.get(id), i) }])),
       number: record.units?.count === "percent" ? `${said(step.count)}% ${of}` : `${said(step.count)} ${step.count === 1 ? one : many}`,
-      sentence: (plan.say[step.kind] ?? "").replaceAll(/\{([^{}]+)\}/g, (_, name: string) => `${said(name === "n" ? step.n : name === "count" ? step.count : step.facts[name])}${percent(name)}`),
+      sentence: filled(withSigns, (name) => (name === "n" ? step.n : name === "count" ? step.count : step.facts[name])),
     };
   });
 }
