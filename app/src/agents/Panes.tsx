@@ -27,7 +27,7 @@ function Pane({ approach, made, again }: { approach: Approach; made: Made | unde
       </p>
       {!small && (
         <>
-          {wrong?.says && <q>{wrong.says}</q>}
+          {wrong?.says && <q>{wrong.wrong.length > 0 ? `Broke a rule: “${wrong.says}”` : wrong.says}</q>}
           <Code rows={rows} writes={fresh && !before} />
         </>
       )}
