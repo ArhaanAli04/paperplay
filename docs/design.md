@@ -43,6 +43,7 @@ The look is Night, in the way of Apple's own apps. The owner chose Night on Dec 
 - Things move to say where they come from: a card grows into its visual, and shrinks back into its place.
 - It slows down as a spring does. `CALM` is for large things, `SOFT` for small ones. Nothing swings more than once.
 - A finger leads: what is pulled follows it, goes back if it wasn't far enough, and can be caught on its way.
+- What is deleted shrinks away where it stands, and the others glide into its place. A new card comes the same way.
 - Nothing moves for its own sake. While a visual plays, only its parts, its numbers and the line of time change, and no word pushes anything away.
 - Each frame changes only transforms, opacity, a clip or a canvas.
 - Glass costs work only while something moves behind it. So a visual pauses while a sheet is open, and glass never lies over a picture that plays. The bar on the start page is the one exception, and stays small.
@@ -74,7 +75,8 @@ The browsers on GitHub don't show everything: Safari's own blur is missing there
 | Start with its cards, and messages | `app/src/mine/ListPage.tsx`, `app/src/home/play.ts`, `app/src/pages.css` |
 | The login and a first start | `app/src/login/Opening.tsx`, with the dust behind the name |
 | The visual, with its controls | `app/src/visual/` |
-| A sheet | `app/src/look/useSheet.ts`. The papers are in `app/src/visual/Papers.tsx` |
+| A sheet | `app/src/look/useSheet.ts`. The papers are in `app/src/visual/Papers.tsx`, and the small one of a card in `app/src/mine/Delete.tsx` |
+| A long press, which a right click and the keyboard can do too | `app/src/look/hold.ts` |
 | The six agents as points, and the light between them | `app/src/agents/graph.ts`, `Hands.tsx` |
 | The code as it's written, and what a new version changed | `app/src/agents/Panes.tsx`, `Code.tsx`, `diff.ts` |
 | The drawing that comes out of the dust, the Reviewer's pictures, and the drawings that came back | `app/src/agents/Drawn.tsx`, `Tries.tsx` |
@@ -94,7 +96,7 @@ Their numbers are larger than the app's now: also for the Finder, the Decider, t
 | --- | --- | --- | --- |
 | 23 (in the app) | Working: one agent at a time fills the screen | `working` in `night/work.ts`, forms in `night/formations.ts`; `finder` to `reviewer` | `next-finder`, `next-checker`, `next-agents`: a cross on glass closes it. The six agents are one capsule of glass at the bottom that opens into a list, with a tick for each one that is done. Since the third design day, the handoffs are on that capsule while it's closed |
 | 24 (in the app) | The Builders and the Checker, one column of code for each approach | `writing` and `testing` in `night/formations.ts`; `builders`, `checker` | As on Day 23. Since the third design day, the code itself is there to be read, and each dot of the Checker is one example, with a ring for a wrong one |
-| 30 | Home with your own saved visuals | | In the app already: cards. A long press or a right click opens a small sheet with Delete, which asks once |
+| 30 (in the app) | Home with your own saved visuals | | Cards, the newest one first. A long press or a right click opens a small sheet with Delete, which asks once. The card shrinks away, and the others move into its place |
 | 34 | The bar “Type a concept”, and typing | `home`, `typing` in `night/start.ts` | `next-home`: a capsule of glass at the bottom, over the cards. It grows into the field, and the letters are made of dust |
 | 34 | The Finder with real papers, and the log while it searches | `finder` | In the app already, for the papers that it brings. Each place where it looked becomes a line of the log, with how many papers came from there |
 | 35 | Can't draw this | `cannot` in `night/start.ts` | A message as in the app: one large sentence in the middle, and one capsule with a concept to try instead. The button for the log, the code and the facts stays at the top, so it also says what the Finder found and what the Decider said |

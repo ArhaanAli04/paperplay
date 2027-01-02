@@ -5,10 +5,12 @@
  */
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { firstVisuals } from "../../app/first-visuals.ts";
 import type { Run } from "../../app/src/agents/server.ts";
 import { money } from "./costs.ts";
 import { codeOf, madeOf, RECORDS, UNCLEAR_DRAWINGS } from "./made.ts";
 
+const VISUAL = firstVisuals().find(({ id }) => id === "route");
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 type Answer = Omit<Run, "id">;
 
@@ -40,8 +42,8 @@ if (import.meta.main) {
       for await (const part of asked) parts.push(part);
       return JSON.parse(Buffer.concat(parts).toString());
     };
-    // Its one visual is in the app's store already, so there's nothing new
-    if (where === "visuals") return id ? say(404, { problem: "There's no such visual." }) : say(200, []);
+    // Every run here makes the same visual, which is in the app's store already. So nothing is new
+    if (where === "visuals") return VISUAL && id === VISUAL.id ? say(200, VISUAL) : id ? say(404, { problem: "There's no such visual." }) : say(200, []);
     if (where === "costs") {
       const [status, body] = asked.method === "POST" ? costs.change(await sent()) : ([200, costs.now()] as const);
       return say(status, body);
