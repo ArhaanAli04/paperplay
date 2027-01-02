@@ -11,7 +11,7 @@ from paperplay_agents.crew import ARTIST, REVIEWER, Crew
 from paperplay_agents.engine import Decision
 from paperplay_agents.quoted import Source
 from paperplay_agents.runs import Approach, Desk, Mode
-from paperplay_agents.stand_ins import VISUAL, StandIns
+from paperplay_agents.stand_ins import StandIns
 from tests.looked import Judges
 from tests.saved import AS_MANY, Both, Gives, paper_of, program, task_of
 
@@ -47,7 +47,8 @@ class Four(Crew):
         tasks = {approach: task_of(CONCEPTS[approach], approach) for approach in self.told}
         mode: Mode = "compare" if len(tasks) > 1 else "explain"
         await desk.approaches(
-            mode, [Approach(approach, task.name, "", 0, vars(task)) for approach, task in tasks.items()]
+            mode,
+            [Approach(approach, task.name, "In one plain line.", 0, vars(task)) for approach, task in tasks.items()],
         )
         await desk.says(len(tasks), "approaches", "These.")
         return Decision(mode, list(tasks))
@@ -59,8 +60,11 @@ class Four(Crew):
         else:
             await StandIns.draw(self, desk, approaches)
 
-    async def review(self, desk: Desk, approaches: list[str]) -> str | None:
-        return await super().review(desk, approaches) if self.artist else VISUAL
+    async def review(self, desk: Desk, approaches: list[str]) -> bool:
+        return await super().review(desk, approaches) if self.artist else True
+
+    async def put_together(self, desk: Desk) -> str:
+        return await super().put_together(desk) if self.artist else f"four-{desk.run.hex[:8]}"
 
     def jobs(self, approach: str) -> list[str]:
         return [question.job for question in self.told[approach].questions]

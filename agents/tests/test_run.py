@@ -23,6 +23,7 @@ from paperplay_agents.models import Stopped
 from paperplay_agents.nodes import ROOT
 from paperplay_agents.runs import CANCELLED, Busy, Desk, Lost
 from paperplay_agents.stand_ins import CONCEPT, KNOWN, StandIns, wrong_at_first
+from paperplay_agents.visuals import name_of
 from tests.one_run import FEW, Watched
 from tests.postgres import an_empty_database, needs_postgres
 from tests.test_login import NEON, OWNER, SETTINGS, Neon, neon
@@ -114,7 +115,9 @@ def _without_what_changes(answer: dict[str, Any]) -> dict[str, Any]:
     """An answer of the server, without its time and its id, and with the file's name in place of the code."""
     files = {wrong_at_first(): WRONG, **{path.read_text("utf-8"): path.name for path in KNOWN.glob("*.js")}}
     shown = [{**one, "code": files.get(one["code"], "")} for one in answer["approaches"]]
-    return {**{name: value for name, value in answer.items() if name not in ("id", "started_at")}, "approaches": shown}
+    kept = {name: value for name, value in answer.items() if name not in ("id", "started_at")}
+    # Its name belongs to this one run. The app's tests open one that is always there
+    return {**kept, "approaches": shown, "visual": answer["visual"] and "route"}
 
 
 def _with_names(made: dict[str, Any]) -> dict[str, Any]:
@@ -172,7 +175,12 @@ def test_it_goes_through_all_stages_in_their_order(url: str) -> None:
             run = await new(engine)
             engine.wake(run)
             row = await until(engine, run, "ready", "stopped")
-            assert (row["stage"], row["reason"], row["mode"], row["visual"]) == ("ready", "", "compare", "route")
+            assert (row["stage"], row["reason"], row["mode"], row["visual"]) == (
+                "ready",
+                "",
+                "compare",
+                name_of(CONCEPT, run),
+            )
             assert (row["held_by"], row["free"], row["progress"]) == (None, False, {})
             await engine.close()
             # If the server had to stop right at the end, the next one puts that away
@@ -561,7 +569,8 @@ def test_the_calls_from_the_first_to_the_last(neon: Neon) -> None:
         building = [one for one in seen if one["stage"] == "checking"][-1]
         assert [one["name"] for one in building["approaches"]] == ["A*", "Dijkstra"]
         assert all("function" in one["code"] for one in building["approaches"])
-        assert (seen[-1]["visual"], seen[0]["visual"]) == ("route", None)
+        visual = seen[-1]["visual"]
+        assert (visual, seen[0]["visual"]) == (name_of(CONCEPT, UUID(run)), None)
         assert client.get("/runs").json() == []
 
         made = client.get(f"/runs/{run}/made").json()
@@ -632,7 +641,7 @@ def test_the_app_can_ask_for_another_drawing(neon: Neon, monkeypatch: pytest.Mon
             assert again["approaches"] == last["approaches"]
         seen = go_on(client)
         assert {one["stage"] for one in seen} <= {"drawing", "reviewing", "ready"}
-        assert (seen[-1]["stage"], seen[-1]["visual"]) == ("ready", "route")
+        assert (seen[-1]["stage"], seen[-1]["visual"]) == ("ready", name_of(CONCEPT, UUID(run)))
         drawings = client.get(f"/runs/{run}/made").json()["drawings"]
         assert [(one["number"], one["passed"], one["old"]) for one in drawings] == [(1, False, True), (2, True, False)]
         refused = client.post(f"/runs/{run}/redraw")

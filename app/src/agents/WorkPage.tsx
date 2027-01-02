@@ -189,7 +189,7 @@ export function WorkPage({ id }: { id: string }) {
   useEffect(() => {
     if (!ready) return undefined;
     let wanted = true;
-    void loadVisual(ready).then((loaded) => wanted && loaded.ok && setVisual(loaded.value));
+    void loadVisual(ready, true).then((loaded) => wanted && loaded.ok && setVisual(loaded.value));
     return () => {
       wanted = false;
     };

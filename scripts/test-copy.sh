@@ -38,10 +38,10 @@ docker run -d --name "$name-postgres" --network host -e POSTGRES_HOST_AUTH_METHO
   "$postgres" -c listen_addresses=127.0.0.1 -p 5439 > /dev/null
 docker run -d --name "$name" --network host --memory 512m --memory-swap 512m --cpus 0.1 --read-only --tmpfs /tmp:size=64m \
   -e "DATABASE_URL=host=127.0.0.1 port=5439 user=postgres" -e "NEON_AUTH_URL=$neon/auth" -e ALLOWED_EMAIL=owner@example.com \
-  -e "APP_ADDRESSES=$app" paperplay-agents > /dev/null
+  -e "APP_ADDRESSES=$app" -e VISUALS_SAVE_KEY=only-a-test-1 paperplay-agents > /dev/null
 until_there "$neon/auth/.well-known/jwks.json" keys
 until_there "$app/api/health" ok
 until_there "$agents/health" '"database":"ready"'
 node tests/copy/ask.ts "$app" "$agents" "$neon"
-# A whole run, and the server is killed in the middle of it
-node tests/copy/run.ts "$agents" "$neon" "$name"
+# A whole run, and the server is killed in the middle of it. Its visual then opens while the server is off
+node tests/copy/run.ts "$agents" "$neon" "$name" "$app"

@@ -454,8 +454,7 @@ class Desk:
 
         async def work(connection: Connection) -> None:
             await connection.execute(
-                "insert into visuals (id, run_id) values (%s, %s) "
-                "on conflict (id) do update set run_id = excluded.run_id, saved_at = now()",
+                "insert into visuals (id, run_id) values (%s, %s) on conflict (id) do nothing",
                 [visual, self.run],
             )
             await connection.execute(

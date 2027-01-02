@@ -24,9 +24,11 @@ from psycopg import OperationalError
 
 from paperplay_agents.builder import MOST_TRIES
 from paperplay_agents.database import Database
+from paperplay_agents.formats import OVER_1_MB, NotRight
 from paperplay_agents.models import Stopped
 from paperplay_agents.runs import CANCELLED, OVER, Desk, Lost, Mode, Runs
 from paperplay_agents.tracking import Step, Trace, Tracker, step, whole
+from paperplay_agents.visuals import Saver, Store, too_large
 
 # Seconds after which a server that says nothing counts as gone. It says something three times as often
 LEASE = 30.0
@@ -36,6 +38,7 @@ MOST_LOST = 3
 WAITS = (5.0, 20.0, 60.0)
 THREE_TIMES = "It was wrong three times in a row."
 BROKEN = "Something broke on the server. That's our mistake, and not your concept's."
+TOO_LARGE = "What they did is more than 1 MB, and a visual can't be larger. A smaller example would fit."
 TOO_MUCH = "The server went down three times at the same place, so it stopped trying."
 log = logging.getLogger("uvicorn.error")
 
@@ -76,8 +79,11 @@ class Agents(Protocol):
     async def check(self, desk: Desk, approach: str, number: int) -> bool: ...
     async def draw(self, desk: Desk, approaches: list[str]) -> None: ...
 
-    # Says which visual is ready, or nothing if the Artist has to go on with the drawing
-    async def review(self, desk: Desk, approaches: list[str]) -> str | None: ...
+    # Says if the drawing is right. If not, the Artist has to go on with it
+    async def review(self, desk: Desk, approaches: list[str]) -> bool: ...
+
+    # Makes the finished visual, and says its name
+    async def put_together(self, desk: Desk) -> str: ...
 
 
 def _both(old: list[str], new: list[str]) -> list[str]:
@@ -159,7 +165,7 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
             return await _out(runtime.context, state["approach"], why.says)
         return {"passed": [state["approach"]]} if right else {}
 
-    async def checked(state: State, runtime: Runtime[Desk]) -> State:
+    async def all_checked(state: State, runtime: Runtime[Desk]) -> State:
         """Waits for the last Checker, and decides who gets another try."""
         left = open_ones(state)
         if left and state["number"] < MOST_TRIES:
@@ -177,6 +183,9 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
 
     async def artist(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("drawing")
+        # Before any request goes out for it
+        if await too_large(runtime.context.database, runtime.context.run):
+            raise Stop(TOO_LARGE)
         async with tracked(runtime.context, "Artist") as said:
             await agents.draw(runtime.context, state["passed"])
             if tracker:
@@ -187,12 +196,18 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
     async def reviewer(state: State, runtime: Runtime[Desk]) -> State:
         await runtime.context.enter("reviewing")
         async with tracked(runtime.context, "Reviewer") as said:
-            said.output = visual = await agents.review(runtime.context, state["passed"])
-            if visual is None:
+            said.output = right = await agents.review(runtime.context, state["passed"])
+            if not right:
                 said.output = (await runtime.context.drawings())[-1]["complaint"]
                 said.level, said.trouble = "WARNING", "This drawing is wrong."
-        if visual is None:
+        if not right:
             return {"again": True}
+        try:
+            visual = await agents.put_together(runtime.context)
+        except NotRight as wrong:
+            if wrong.problems == [OVER_1_MB]:
+                raise Stop(TOO_LARGE) from wrong
+            raise
         await runtime.context.finish(visual)
         return {"again": False}
 
@@ -203,7 +218,7 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
     graph.add_node("builder", builder)
     graph.add_node("built", built)
     graph.add_node("checker", checker)
-    graph.add_node("checked", checked)
+    graph.add_node("checked", all_checked)
     graph.add_node("artist", artist)
     graph.add_node("reviewer", reviewer)
     # If only the drawing is tried again, everything before it is there already
@@ -252,6 +267,7 @@ class Engine:
         lease: float = LEASE,
         waits: tuple[float, ...] = WAITS,
         tracker: Tracker | None = None,
+        store: Store | None = None,
     ) -> None:
         self.database = database
         self.agents = agents
@@ -259,6 +275,7 @@ class Engine:
         self.waits = waits
         self.tracker = tracker
         self.runs = Runs(database)
+        self.saver = Saver(database, store)
         # A new one for each start, so a server never takes its own old self for somebody who is still there
         self.me = uuid4()
         self._tasks: dict[UUID, asyncio.Task[None]] = {}
@@ -279,6 +296,7 @@ class Engine:
 
     async def pick_up(self) -> None:
         """After a start: goes on with what an earlier server left. One that died holds its runs for a moment longer."""
+        self.saver.wake()
         for row in await self.database.fetch(
             "select id from runs where stage in ('ready', 'stopped') "
             "and id::text in (select thread_id from checkpoints union select thread_id from checkpoint_writes)"
@@ -316,6 +334,7 @@ class Engine:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await self.saver.close()
         if self.tracker:
             await self.tracker.flush()
 
@@ -331,6 +350,7 @@ class Engine:
             else:
                 try:
                     await self._through(Desk(self.database, run, row["concept"], self.me))
+                    self.saver.wake()
                 finally:
                     alive.cancel()
         except Lost:

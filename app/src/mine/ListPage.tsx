@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Visual } from "../../../player/formats/types.ts";
 import { agents } from "../agents/server.ts";
 import { Work } from "../agents/Work.tsx";
@@ -6,11 +6,14 @@ import { type CardPicture, cardPicture } from "../home/play.ts";
 import { Link } from "../Link.tsx";
 import { signOut } from "../login/session.ts";
 import { land, leave } from "../look/fly.ts";
+import { hold } from "../look/hold.ts";
 import { Icon } from "../look/Icon.tsx";
+import { CALM, lessMotion, SOFT } from "../look/spring.ts";
 import { useMedia } from "../visual/useMedia.ts";
 import { WIDE } from "../visual/VisualScreen.tsx";
+import { Delete } from "./Delete.tsx";
 import { Loading, Problem } from "./Message.tsx";
-import { known, type Listed, loadList, loadVisual } from "./saved.ts";
+import { known, type Listed, loadList, loadNew, loadVisual } from "./saved.ts";
 import { useLoaded } from "./useLoaded.ts";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
@@ -21,10 +24,12 @@ interface Shown {
   visual: Listed;
   chosen: boolean;
   still: boolean;
+  held: (visual: Listed) => void;
 }
 
 /** One visual: its picture, its name, and its approaches. */
-function Card({ visual: { id, concept, approaches }, chosen, still }: Shown) {
+function Card({ visual: listed, chosen, still, held }: Shown) {
+  const { id, concept, approaches } = listed;
   const room = useRef<HTMLSpanElement>(null);
   const [visual, setVisual] = useState<Visual | "none" | undefined>(() => known.visuals.get(id));
   const [picture, setPicture] = useState<CardPicture>();
@@ -60,6 +65,11 @@ function Card({ visual: { id, concept, approaches }, chosen, still }: Shown) {
     return picture.pause;
   }, [chosen, picture]);
 
+  useEffect(() => {
+    const card = room.current?.closest<HTMLElement>(".card");
+    return card ? hold(card, () => held(listed)) : undefined;
+  }, [held, listed]);
+
   const leaves = (card: HTMLElement) => {
     Object.assign(last, { id, scrolled: window.scrollY });
     const page = card.closest("main");
@@ -76,11 +86,40 @@ function Card({ visual: { id, concept, approaches }, chosen, still }: Shown) {
   );
 }
 
+/** When one is gone or a new one is there, the others go to their new places. */
+function useMoves(cards: RefObject<HTMLUListElement | null>, visuals: Listed[]): void {
+  const places = useRef(new Map<string, { x: number; y: number }>());
+  useLayoutEffect(() => {
+    const before = places.current;
+    places.current = new Map();
+    for (const [i, row] of [...(cards.current?.children ?? [])].entries()) {
+      const id = visuals[i]?.id ?? "";
+      const { x, y } = row.getBoundingClientRect();
+      const now = { x, y: y + window.scrollY };
+      places.current.set(id, now);
+      const old = before.get(id);
+      if (before.size === 0 || lessMotion()) continue;
+      if (!old) row.animate([{ transform: "scale(0.92)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: SOFT });
+      else if (old.x !== now.x || old.y !== now.y) row.animate([{ transform: `translate(${old.x - now.x}px, ${old.y - now.y}px)` }, { transform: "none" }], { duration: 520, easing: SOFT });
+    }
+  }, [cards, visuals]);
+}
+
 /** Large cards. One plays: on a phone the one in the middle, and on a laptop the one you point at. */
-function Cards({ visuals }: { visuals: Listed[] }) {
+function Cards({ visuals, show }: { visuals: Listed[]; show: (visuals: Listed[]) => void }) {
   const [wide, still] = [useMedia(WIDE), useMedia("(prefers-reduced-motion: reduce)")];
   const [chosen, setChosen] = useState(() => Math.max(0, visuals.findIndex(({ id }) => id === last.id)));
   const cards = useRef<HTMLUListElement>(null);
+  const held = useRef<(visual: Listed) => void>(null);
+  const holds = useCallback((visual: Listed) => held.current?.(visual), []);
+  useMoves(cards, visuals);
+
+  const gone = (id: string) => {
+    const left = () => show(visuals.filter((one) => one.id !== id));
+    const row = cards.current?.children[visuals.findIndex((one) => one.id === id)];
+    if (!row || lessMotion()) left();
+    else row.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.86)", opacity: 0 }], { duration: 360, easing: CALM, fill: "forwards" }).addEventListener("finish", left);
+  };
 
   useLayoutEffect(() => {
     window.scrollTo(0, last.scrolled);
@@ -116,19 +155,26 @@ function Cards({ visuals }: { visuals: Listed[] }) {
   }, [wide]);
 
   return (
-    <ul ref={cards} className="cards">
-      {visuals.map((visual, i) => (
-        <li key={visual.id}>
-          <Card visual={visual} chosen={i === chosen} still={still} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul ref={cards} className="cards">
+        {visuals.map((visual, i) => (
+          <li key={visual.id}>
+            <Card visual={visual} chosen={i === Math.min(chosen, visuals.length - 1)} still={still} held={holds} />
+            {/* For a keyboard, and for whoever has the page read out */}
+            <button type="button" className="glass reach" onClick={() => holds(visual)}>
+              Delete {visual.concept}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Delete ref={held} gone={gone} />
+    </>
   );
 }
 
-/** The start. Until Day 30, it holds the three visuals of the trial. */
+/** The start: the owner's saved visuals, the newest first. The three of the trial are at the end, until they're deleted. */
 export function ListPage({ email }: { email: string }) {
-  const { loaded, again } = useLoaded(loadList, known.list);
+  const { loaded, again, show } = useLoaded(loadList, known.list, loadNew);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The large name goes up with the cards, and a small one takes its place
@@ -152,7 +198,12 @@ export function ListPage({ email }: { email: string }) {
       </header>
       {!loaded && <Loading />}
       {loaded?.ok === false && <Problem why={loaded.why} again={again} />}
-      {loaded?.ok && <Cards visuals={loaded.value} />}
+      {loaded?.ok && loaded.value.length > 0 && <Cards visuals={loaded.value} show={show} />}
+      {loaded?.ok && loaded.value.length === 0 && (
+        <div className="message">
+          <p>Your visuals will be here.</p>
+        </div>
+      )}
       <Work />
       <footer>
         <span>{email}</span>

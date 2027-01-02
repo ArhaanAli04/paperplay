@@ -50,6 +50,9 @@ export async function stands(page: Page, stage: Stage | "away", changes: Omit<Pa
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: OPEN });
     if (stage === "away") return route.abort();
     const address = route.request().url();
+    // The visuals of these tests are all in the store
+    if (address.endsWith("/visuals")) return route.fulfill({ headers: OPEN, json: [] });
+    if (address.includes("/visuals/")) return route.fulfill({ status: 404, headers: OPEN, json: { problem: "There's no such visual." } });
     // Everything else that the page asks for belongs to the same run
     const behind = { ...madeOf(run), ...more, ...(run.redraw && { drawings: UNCLEAR_DRAWINGS }) };
     const json = address.endsWith("/made") ? behind : address.endsWith("/records") ? RECORDS.filter(({ name }) => run.approaches.some((one) => one.name === name && !one.dropped)) : address.endsWith("/runs") && route.request().method() === "GET" ? [run] : run;
