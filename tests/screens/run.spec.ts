@@ -1,5 +1,6 @@
 /** A run as its owner sees it: start it, follow it, leave it and come back, cancel it. */
 import { expect, test } from "@playwright/test";
+import { NO_PICTURE, UNCLEAR } from "../copy/agents.ts";
 import { ID, MOMENTS, stands } from "./run.ts";
 
 // Otherwise a made-up answer could come from the service worker instead
@@ -113,6 +114,22 @@ test("the six agents open into a list, and Cancel asks once more", async ({ page
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page).not.toHaveURL(old);
   await expect(page.getByRole("heading", heading)).toHaveText("Finder");
+});
+
+test("if nobody found a clear picture, only the drawing is tried again", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(([id, concept]) => localStorage.setItem("run", JSON.stringify({ id, concept, there: false })), [crypto.randomUUID(), UNCLEAR]);
+  await page.reload();
+  await page.locator(".dock button").click();
+  await expect(page.getByRole("heading", heading)).toHaveText("Stopped", { timeout: 25_000 });
+  await expect(page.locator("em")).toHaveText(NO_PICTURE);
+  await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+  const address = page.url();
+  await page.getByRole("button", { name: "Try the drawing again" }).click();
+  // It begins with the Artist, and not with the Finder
+  await expect(page.getByRole("heading", heading)).toHaveText(/Artist|Reviewer/);
+  await expect(page.getByRole("heading", heading)).toHaveText("Done", { timeout: 15_000 });
+  expect(page.url()).toBe(address);
 });
 
 test("while the server wakes up, the screen says so, and then it goes on by itself", async ({ page }) => {

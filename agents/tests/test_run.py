@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from paperplay_agents import engine as module
-from paperplay_agents import nodes
+from paperplay_agents import nodes, pictures
 from paperplay_agents.checks import Verdict
 from paperplay_agents.database import Database, Row
 from paperplay_agents.engine import BROKEN, TOO_MUCH, Agents, Engine, Stop
@@ -558,12 +558,59 @@ def test_the_calls_from_the_first_to_the_last(neon: Neon) -> None:
         assert client.get("/health").json() == {"status": "ok", "database": "ready"}
 
 
+def test_the_app_can_ask_for_another_drawing(neon: Neon, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also by pressing twice. The code stays, and only the last two agents work again."""
+    wrong = ["On a phone, step 4 is wrong in this test."]
+    compared = pictures.compared
+
+    async def finds(plan: dict[str, Any], approaches: list[dict[str, Any]]) -> pictures.Compared:
+        return pictures.Compared([wrong.pop()], 40) if wrong else await compared(plan, approaches)
+
+    async def draws(_: StandIns, desk: Desk, __: list[str]) -> None:
+        made = await desk.drawings()
+        if made and len(made) == await desk.drawn() + 1:
+            raise Stop("Nobody found a picture.")
+        await desk.attempt(None, len(made) + 1, (KNOWN / "plan.json").read_text("utf-8"))
+
+    monkeypatch.setattr(pictures, "compared", finds)
+    monkeypatch.setattr(StandIns, "draw", draws)
+    headers = {"Authorization": f"Bearer {neon.token()}"}
+    run = str(uuid4())
+
+    def go_on(client: TestClient) -> list[dict[str, Any]]:
+        seen = [client.get(f"/runs/{run}").json()]
+        while seen[-1]["stage"] not in ("ready", "stopped"):
+            seen.append(client.get(f"/runs/{run}").json())
+        return seen
+
+    with (
+        an_empty_database() as url,
+        TestClient(make({**SETTINGS, "DATABASE_URL": url}, StandIns(0.2, FEW)), headers=headers) as client,
+    ):
+        client.post("/runs", json={"id": run, "concept": CONCEPT})
+        last = go_on(client)[-1]
+        assert (last["stage"], last["redraw"]) == ("stopped", True)
+        for _ in range(2):
+            again = client.post(f"/runs/{run}/redraw").json()
+            assert (again["stage"] in {"drawing", "reviewing"}, again["reason"], again["redraw"]) == (True, "", False)
+            assert again["approaches"] == last["approaches"]
+        seen = go_on(client)
+        assert {one["stage"] for one in seen} <= {"drawing", "reviewing", "ready"}
+        assert (seen[-1]["stage"], seen[-1]["visual"]) == ("ready", "route")
+        refused = client.post(f"/runs/{run}/redraw")
+        assert (refused.status_code, refused.json()) == (
+            409,
+            {"problem": "There's no drawing here that could be tried again."},
+        )
+
+
 def test_an_answer_that_isnt_the_wanted_one_has_one_sentence(neon: Neon) -> None:
     headers = {"Authorization": f"Bearer {neon.token()}"}
     good = {"id": str(uuid4()), "concept": CONCEPT}
     with an_empty_database() as url, TestClient(make({**SETTINGS, "DATABASE_URL": url}), headers=headers) as client:
         assert client.get(f"/runs/{uuid4()}").status_code == 404
         assert client.post(f"/runs/{uuid4()}/cancel").status_code == 404
+        assert client.post(f"/runs/{uuid4()}/redraw").status_code == 404
         bad: list[dict[str, object]] = [
             {**good, "concept": "  "},
             {**good, "concept": "a" * 301},
@@ -579,6 +626,7 @@ def test_an_answer_that_isnt_the_wanted_one_has_one_sentence(neon: Neon) -> None
         assert client.get("/runs").json() == {"problem": "The database isn't set up yet."}
     # And without the owner's token, none of them answers at all
     with TestClient(make(SETTINGS)) as client:
-        for answer in (client.get("/runs"), client.post("/runs", json=good), client.post(f"/runs/{good['id']}/cancel")):
+        after = [client.post(f"/runs/{good['id']}/{what}") for what in ("cancel", "redraw")]
+        for answer in (client.get("/runs"), client.post("/runs", json=good), *after):
             assert answer.status_code == 401
     assert NEON and OWNER

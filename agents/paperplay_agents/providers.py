@@ -6,7 +6,8 @@ Each sends one request and nothing twice. What to do about trouble is decided in
 import asyncio
 import json
 import os
-from collections.abc import AsyncIterator, Mapping
+from base64 import b64encode
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, NamedTuple
 
@@ -27,6 +28,13 @@ MOST_OUT = 32_000
 LONGEST = 300
 
 
+class Picture(NamedTuple):
+    """A PNG file, and what the model is told about it."""
+
+    says: str
+    png: bytes
+
+
 class Model(NamedTuple):
     """Free models are at OpenRouter. The prices are dollars for a million tokens in and out."""
 
@@ -35,6 +43,8 @@ class Model(NamedTuple):
     # Haiku costs more when the question is longer than this
     long_price: tuple[float, float] = (0, 0)
     long_from: int = 0
+    # How many pictures it takes in one question. Not every model can see
+    pictures: int = 0
 
     @property
     def paid(self) -> bool:
@@ -87,12 +97,13 @@ async def send(
     keys: Keys,
     transport: httpx2.AsyncBaseTransport | None = None,
     effort: Effort = "high",
+    pictures: Sequence[Picture] = (),
 ) -> Back:
     """One request. Trouble on the way is an answer too, and never an error that somebody has to catch."""
     ask = _haiku if model.paid else _openrouter
     try:
         async with asyncio.timeout(LONGEST):
-            back = await ask(model, system, prompt, keys, transport, effort)
+            back = await ask(model, system, prompt, keys, transport, effort, pictures)
     except TimeoutError:
         back = Back("error", trouble=f"There was no answer after {LONGEST} seconds.", dollars=None)
     except (httpx2.HTTPError, httpx2.StreamError, ValueError) as error:
@@ -124,11 +135,20 @@ def _failed(status: int, trouble: str, wait: str | None) -> Back:
 
 
 async def _openrouter(
-    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None, effort: Effort
+    model: Model,
+    system: str,
+    prompt: str,
+    keys: Keys,
+    transport: httpx2.AsyncBaseTransport | None,
+    effort: Effort,
+    pictures: Sequence[Picture],
 ) -> Back:
     question = {
         "model": model.id,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": _with(pictures, prompt, _as_link)},
+        ],
         "max_tokens": MOST_OUT,
         "reasoning": {"effort": effort},
         "stream": True,
@@ -163,6 +183,28 @@ async def _openrouter(
     )
 
 
+def _with(
+    pictures: Sequence[Picture], prompt: str, form: Callable[[str], dict[str, Any]]
+) -> str | list[dict[str, Any]]:
+    """The question, behind its pictures. Each of them stands behind a few words that say which one it is."""
+    if not pictures:
+        return prompt
+    shown = [part for says, png in pictures for part in (_words(says), form(b64encode(png).decode()))]
+    return [*shown, _words(prompt)]
+
+
+def _words(text: str) -> dict[str, Any]:
+    return {"type": "text", "text": text}
+
+
+def _as_link(png: str) -> dict[str, Any]:
+    return {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{png}"}}
+
+
+def _as_source(png: str) -> dict[str, Any]:
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": png}}
+
+
 def _empty(result: Result, text: str) -> Result:
     return "empty" if result == "ok" and not text.strip() else result
 
@@ -185,7 +227,13 @@ async def _events(answer: httpx2.Response) -> AsyncIterator[dict[str, Any]]:
 
 
 async def _haiku(
-    model: Model, system: str, prompt: str, keys: Keys, transport: httpx2.AsyncBaseTransport | None, effort: Effort
+    model: Model,
+    system: str,
+    prompt: str,
+    keys: Keys,
+    transport: httpx2.AsyncBaseTransport | None,
+    effort: Effort,
+    pictures: Sequence[Picture],
 ) -> Back:
     # Anthropic's package needs 55 MB of the server's 512, so it's only loaded when Haiku is really asked
     import anthropic
@@ -195,13 +243,14 @@ async def _haiku(
         api_key=keys.anthropic, max_retries=0, timeout=LONGEST, http_client=http
     ) as client:
         begun = False
+        content: Any = _with(pictures, prompt, _as_source)
         try:
             async with client.messages.stream(
                 model=model.id,
                 max_tokens=MOST_OUT,
                 output_config={"effort": effort},
                 system=system,
-                messages=[{"role": "user", "content": prompt}],
+                messages=[{"role": "user", "content": content}],
             ) as stream:
                 begun = True
                 message = await stream.get_final_message()

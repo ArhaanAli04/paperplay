@@ -13,9 +13,9 @@ import pytest
 from paperplay_agents import models, providers
 from paperplay_agents.answers import code_in, json_in
 from paperplay_agents.formats import NotRight
-from paperplay_agents.models import BACKUP, FREE, HAIKU, JOBS, Ceilings, Models, Outside, Question, Stopped
+from paperplay_agents.models import BACKUP, EYES, FREE, HAIKU, JOBS, Ceilings, Models, Outside, Question, Stopped
 from paperplay_agents.nodes import ROOT
-from paperplay_agents.providers import Keys
+from paperplay_agents.providers import Keys, Picture
 from paperplay_agents.quoted import MOST_TOKENS, Source
 from paperplay_agents.request_log import FileLog
 
@@ -452,6 +452,42 @@ def test_free_requests_keep_their_distance(tmp_path: Path) -> None:
     for _ in range(3):
         world.ask(str)
     assert world.waits == [3.5, 3.5]
+
+
+# ------------------------------------------------ pictures
+
+LOOKS = Question("look", "Be short.", "What do you see?", pictures=(Picture("One:", b"first"), Picture("Two:", b"2nd")))
+
+
+def test_pictures_go_before_the_question_each_behind_its_words(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    world = World([free()], tmp_path)
+    world.ask(str, LOOKS)
+    monkeypatch.setitem(JOBS, "look", HAIKU)
+    paid = World([haiku()], tmp_path / "paid", PAID)
+    paid.ask(str, LOOKS)
+    (ours,), (theirs,) = world.bodies(), paid.bodies()
+    assert ours["model"] == EYES.id and theirs["model"] == HAIKU.id
+    shown, same = ours["messages"][1]["content"], theirs["messages"][0]["content"]
+    texts = ["One:", "Two:", "What do you see?"]
+    for parts in (shown, same):
+        assert [one["text"] for one in parts if one["type"] == "text"] == texts
+        assert [one["type"] == "text" for one in parts] == [True, False, True, False, True]
+    assert shown[1] == {"type": "image_url", "image_url": {"url": "data:image/png;base64,Zmlyc3Q="}}
+    assert same[3]["source"] == {"type": "base64", "media_type": "image/png", "data": "Mm5k"}
+
+
+def test_a_model_that_cant_see_never_gets_a_picture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """If looking is Haiku's job and paid use is off, the free one with eyes does it, and not the other one."""
+    monkeypatch.setitem(JOBS, "look", HAIKU)
+    world = World([free()], tmp_path)
+    world.ask(str, LOOKS)
+    assert world.bodies()[0]["model"] == EYES.id and EYES.pictures > 0 and not EYES.paid
+
+
+def test_a_picture_counts_toward_what_a_question_may_cost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(JOBS, "look", HAIKU)
+    many = replace(LOOKS, pictures=LOOKS.pictures * 11)
+    assert World([], tmp_path, PAID).stops(many).why == "too long"
 
 
 # ------------------------------------------------ keys

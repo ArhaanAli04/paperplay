@@ -14,7 +14,7 @@ const { begin, follow, remembered, remember } = await import("./follow.ts");
 const { cancel, unfinished } = await import("./server.ts");
 
 const ID = "0c5b6f0e-0d7c-4a8e-9f0a-111111111111";
-const run = (stage: string, more = {}) => ({ id: ID, concept: "Shortest route", stage, agent: null, reason: "", number: 2, unit: "papers", says: "", approaches: [], visual: null, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
+const run = (stage: string, more = {}) => ({ id: ID, concept: "Shortest route", stage, agent: null, reason: "", number: 2, unit: "papers", says: "", approaches: [], visual: null, redraw: false, waits_until: null, cost: { requests: 0, paid: 0, rupees: 0 }, ...more });
 let asked: string[] = [];
 let answer: (method: string, path: string, body: string) => Response | Promise<Response>;
 const kept = new Map<string, string>();
@@ -135,6 +135,42 @@ test("what the server explains is shown, and only asked again if that can help",
     expect(remembered()).toBeUndefined();
   }
   expect(asked).toHaveLength(3);
+});
+
+test("the drawing can be tried again, and then it's followed once more", async () => {
+  const stages = ["reviewing", "ready"];
+  answer = (_, path) => Response.json(path.endsWith("/redraw") ? run("drawing") : stages.length === 2 && asked.length === 1 ? run("stopped", { redraw: true }) : run(stages.shift() ?? "ready"));
+  const { told, redraw } = watch();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect([told, asked]).toEqual([["stopped"], [`GET /runs/${ID}`]]);
+  // Pressed twice, and asked once
+  await Promise.all([redraw(), redraw()]);
+  expect(remembered()).toEqual({ id: ID, concept: "Shortest route", there: true });
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(told).toEqual(["stopped", "drawing", "reviewing", "ready"]);
+  expect(asked.slice(1)).toEqual([`POST /runs/${ID}/redraw`, `GET /runs/${ID}`, `GET /runs/${ID}`]);
+});
+
+test("if something else is being made, the drawing has to wait, and nobody is asked again", async () => {
+  answer = (method) => (method === "POST" ? Response.json({ problem: "“Sorting” is still being made." }, { status: 409 }) : Response.json(run("stopped", { redraw: true })));
+  const { told, redraw } = watch();
+  await vi.advanceTimersByTimeAsync(100);
+  await redraw();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect([told, asked.length]).toEqual([["stopped", "“Sorting” is still being made."], 2]);
+});
+
+test("a server that went to sleep wakes up first, and whoever left isn't told anything", async () => {
+  answer = (method) => (method === "POST" ? new Promise((done) => setTimeout(() => done(Response.json(run("drawing"))), 30_000)) : Response.json(run("stopped", { redraw: true })));
+  const first = watch();
+  await vi.advanceTimersByTimeAsync(100);
+  const pressed = first.redraw();
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(first.told).toEqual(["stopped", "stopped away"]);
+  first.end();
+  await vi.advanceTimersByTimeAsync(60_000);
+  await pressed;
+  expect([first.told.length, asked.length]).toEqual([2, 2]);
 });
 
 test("cancel ends it", async () => {

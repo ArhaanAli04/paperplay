@@ -11,6 +11,10 @@ import { money } from "./costs.ts";
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 type Answer = Omit<Run, "id">;
 
+/** With this concept, the first drawing plans are all unclear, and "Try the drawing again" finds a good one. */
+export const UNCLEAR = "An unclear drawing";
+export const NO_PICTURE = "The code is tested and right, but nobody found a picture that shows it clearly.";
+
 /**
  * What the server says at each stage, with the code of the approaches in it. The Builders and the Checker come twice,
  * because the first code of A* is wrong. That code is never run here, so the right one stands for it.
@@ -23,7 +27,7 @@ export const OPEN = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-
 if (import.meta.main) {
   const [port = 4176, pace = 1.1] = process.argv.slice(2).map(Number);
   const costs = money();
-  const begun = new Map<string, { at: number; cancelled?: true }>();
+  const begun = new Map<string, { at: number; cancelled?: true; concept?: string; unclear?: boolean }>();
   async function play(asked: IncomingMessage, answer: ServerResponse): Promise<unknown> {
     const say = (status: number, body: object) => answer.writeHead(status, { ...OPEN, "Content-Type": "application/json" }).end(JSON.stringify(body));
     const [, where = "", id = "", what] = (asked.url ?? "").split("/");
@@ -40,8 +44,8 @@ if (import.meta.main) {
       return say(status, body);
     }
     if (asked.method === "POST" && !id) {
-      const wanted: { id: string } = await sent();
-      if (!begun.has(wanted.id)) begun.set(wanted.id, { at: Date.now() });
+      const wanted: { id: string; concept: string } = await sent();
+      if (!begun.has(wanted.id)) begun.set(wanted.id, { at: Date.now(), concept: wanted.concept, unclear: wanted.concept === UNCLEAR });
       return say(200, { id: wanted.id, ...STAGES[0] });
     }
     // The tests run side by side, so one of them doesn't hear of another one's run
@@ -49,7 +53,11 @@ if (import.meta.main) {
     const run = begun.get(id);
     if (!run) return say(404, { problem: "There's no such run." });
     if (what === "cancel") run.cancelled = true;
-    const now = STAGES[Math.min(STAGES.length - 1, Math.floor((Date.now() - run.at) / 1000 / pace))];
+    const drawing = STAGES.findIndex(({ stage }) => stage === "drawing");
+    if (what === "redraw") Object.assign(run, { unclear: false, at: Date.now() - drawing * pace * 1000 });
+    const which = Math.min(STAGES.length - 1, Math.floor((Date.now() - run.at) / 1000 / pace));
+    const now = { ...STAGES[which], concept: run.concept };
+    if (run.unclear && which > drawing) return say(200, { id, ...now, stage: "stopped", agent: null, reason: NO_PICTURE, visual: null, redraw: true });
     return say(200, { id, ...now, ...(run.cancelled && { stage: "stopped", agent: null, reason: "You cancelled it.", visual: null }) });
   }
   createServer((asked, answer) => void play(asked, answer).catch(() => answer.writeHead(500).end())).listen(port, "127.0.0.1");

@@ -206,7 +206,8 @@ def graph_of(agents: Agents, saver: AsyncPostgresSaver, tracker: Tracker | None 
     graph.add_node("checked", checked)
     graph.add_node("artist", artist)
     graph.add_node("reviewer", reviewer)
-    graph.add_edge(START, "finder")
+    # If only the drawing is tried again, everything before it is there already
+    graph.add_conditional_edges(START, lambda state: "artist" if state["passed"] else "finder", ["finder", "artist"])
     graph.add_edge("finder", "decider")
     graph.add_edge("decider", "your_check")
     graph.add_conditional_edges("your_check", lambda state: each(state, "builder"), ["builder"])
@@ -295,6 +296,15 @@ class Engine:
             await asyncio.gather(task, return_exceptions=True)
         await self._tidy(run)
 
+    async def redraw(self, run: UUID) -> None:
+        """Three more tries for the drawing of a run that stopped."""
+        row, task = await self.runs.one(run), self._tasks.get(run)
+        if row and row["stage"] in OVER and task:
+            # It's still clearing up behind the last time
+            await asyncio.wait({task})
+        await self.runs.redraw(run)
+        self.wake(run)
+
     async def wait_no_longer(self) -> None:
         """Haiku may help now, so nobody has to wait for free requests."""
         for row in await self.runs.wait_no_longer():
@@ -353,7 +363,7 @@ class Engine:
                 saver, graph = await self._graph()
                 config: RunnableConfig = {"configurable": {"thread_id": str(desk.run)}}
                 # Nothing as its input means: go on where it was
-                begin: State | None = None if await saver.aget_tuple(config) else State(passed=[], out=[])
+                begin = None if await saver.aget_tuple(config) else await self._from(desk.run)
                 # Each step is written down before the next one begins
                 await graph.ainvoke(begin, config, context=desk, durability="sync")
                 return
@@ -361,6 +371,13 @@ class Engine:
                 if wait is None:
                     raise
             await asyncio.sleep(wait)
+
+    async def _from(self, run: UUID) -> State:
+        """Where a run begins. One that gets a new drawing already has approaches that are right."""
+        row = await self.runs.one(run)
+        if not row or not row["redrawn_at"]:
+            return State(passed=[], out=[])
+        return State(passed=[one["slug"] for one in await self.runs.approaches(run) if not one["dropped"]], out=[])
 
     async def _say_so(self, run: UUID, task: asyncio.Task[Any] | None) -> None:
         while True:

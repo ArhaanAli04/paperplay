@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { Approach, Run, Stage } from "../../app/src/agents/server.ts";
-import { OPEN, STAGES } from "../copy/agents.ts";
+import { NO_PICTURE, OPEN, STAGES } from "../copy/agents.ts";
 
 export const ID = "0c5b6f0e-0d7c-4a8e-9f0a-111111111111";
 const AGENTS = "http://127.0.0.1:4176";
@@ -24,6 +24,7 @@ export const MOMENTS = {
     },
   ],
   left: ["drawing", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
+  unclear: ["stopped", { reason: NO_PICTURE, redraw: true, approaches: [made("A*", aStar), made("Dijkstra", dijkstra)] }],
   costly: ["ready", { cost: { requests: 11, paid: 2, rupees: 4.79 } }],
   explained: ["ready", { approaches: [made("A*", aStar, OUT), made("Dijkstra", dijkstra)] }],
 } as const satisfies Record<string, [Stage, Partial<Run>]>;

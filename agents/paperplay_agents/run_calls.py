@@ -1,4 +1,4 @@
-"""The calls about runs: start one, see how far it is, stop it, and list the ones that aren't finished."""
+"""The calls about runs: start one, see how far it is, stop it, try its drawing again, and list the unfinished ones."""
 
 from datetime import datetime
 from typing import Annotated, Literal
@@ -11,7 +11,7 @@ from paperplay_agents.costs import Cost, cost_of
 from paperplay_agents.database import Row
 from paperplay_agents.engine import Engine
 from paperplay_agents.problem import Problem
-from paperplay_agents.runs import Busy, Mode, Stage
+from paperplay_agents.runs import Busy, Mode, NoDrawing, Stage
 
 type Agent = Literal["finder", "decider", "builders", "checker", "artist", "reviewer"]
 AGENT_OF: dict[Stage, Agent] = {
@@ -75,6 +75,8 @@ class Seen(Short):
     approaches: list[Shown]
     # Only once it's ready
     visual: str | None
+    # It stopped at the drawing, or later. Its code is tested and right, so only the drawing has to be made again
+    redraw: bool
     cost: Cost
 
 
@@ -83,6 +85,7 @@ def add_calls(app: FastAPI) -> None:
     app.post("/runs")(start)
     app.get("/runs/{run}")(look)
     app.post("/runs/{run}/cancel")(cancel)
+    app.post("/runs/{run}/redraw")(redraw)
 
 
 async def unfinished(request: Request) -> list[Short]:
@@ -98,7 +101,7 @@ async def start(wanted: Wanted, request: Request) -> Seen:
     try:
         await engine.runs.start(wanted.id, wanted.concept)
     except Busy as busy:
-        raise Problem(409, f"“{busy.concept}” is still being made. One at a time.") from busy
+        raise _one_at_a_time(busy) from busy
     return await _seen(engine, wanted.id)
 
 
@@ -111,6 +114,24 @@ async def cancel(run: UUID, request: Request) -> Seen:
     engine = _engine(request)
     await engine.cancel(run)
     return await _seen(engine, run)
+
+
+async def redraw(run: UUID, request: Request) -> Seen:
+    """Keeps the tested code, and lets the Artist and the Reviewer begin anew. They get three more tries."""
+    engine = _engine(request)
+    if not await engine.runs.one(run):
+        raise Problem(404, "There's no such run.")
+    try:
+        await engine.redraw(run)
+    except Busy as busy:
+        raise _one_at_a_time(busy) from busy
+    except NoDrawing as none:
+        raise Problem(409, "There's no drawing here that could be tried again.") from none
+    return await _seen(engine, run)
+
+
+def _one_at_a_time(busy: Busy) -> Problem:
+    return Problem(409, f"“{busy.concept}” is still being made. One at a time.")
 
 
 async def _seen(engine: Engine, run: UUID) -> Seen:
@@ -130,6 +151,7 @@ async def _seen(engine: Engine, run: UUID) -> Seen:
         says=progress.get("says", ""),
         approaches=[_shown(one, row["stage"]) for one in shown],
         visual=row["visual"] if row["stage"] == "ready" else None,
+        redraw=row["redraw"],
         cost=await cost_of(engine.database, run),
     )
 

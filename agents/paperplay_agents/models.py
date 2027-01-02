@@ -15,14 +15,16 @@ import httpx2
 
 from paperplay_agents import tracking
 from paperplay_agents.formats import NotRight
-from paperplay_agents.providers import MOST_OUT, Back, Effort, Keys, Model, free_requests_today, send
+from paperplay_agents.providers import MOST_OUT, Back, Effort, Keys, Model, Picture, free_requests_today, send
 from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
 from paperplay_agents.request_log import Entry, Log, written
 
 FREE = Model("nvidia/nemotron-3-ultra-550b-a55b:free")
-HAIKU = Model("claude-haiku-5-5", price=(0.1, 0.5), long_price=(0.5, 2.5), long_from=MOST_TOKENS)
+# Takes pictures too. Chosen on Day 29, see docs/briefs/day29.md
+EYES = Model("nvidia/nemotron-3.5-super-vl:free", pictures=6)
+HAIKU = Model("claude-haiku-5-5", price=(0.1, 0.5), long_price=(0.5, 2.5), long_from=MOST_TOKENS, pictures=20)
 
-Job = Literal["find", "decide", "read", "write", "test", "draw"]
+Job = Literal["find", "decide", "read", "write", "test", "draw", "look", "compare"]
 # Which model does which job. To change one, change its line. Reading, writing and drawing were compared in trial/, and
 # the owner chose the free model first. The other three start with it too, and are looked at when they're built.
 # Haiku on Day 25: writing was right at once for 5 of 5 methods, and testing agreed. Testing is what costs, about five
@@ -35,6 +37,9 @@ JOBS: dict[Job, Model] = {
     "write": FREE,
     "test": FREE,
     "draw": FREE,
+    # Looks at the pictures of a drawing, and then somebody else compares what it saw with the papers
+    "look": EYES,
+    "compare": FREE,
 }
 # Takes over when a free model can't do it, and only if paid use is allowed
 BACKUP = HAIKU
@@ -45,6 +50,8 @@ PAUSE = 3.5
 # Seconds for a busy model to calm down, or as long as it asks for, up to five minutes
 BUSY = 60
 LONGEST_WAIT = 300
+# Tokens that one picture counts as. More than any of them needs
+FOR_A_PICTURE = 5_000
 # Characters of a broken answer that are shown to the model again
 MOST_SHOWN = 20_000
 
@@ -78,6 +85,7 @@ class Question:
     system: str
     prompt: str
     sources: tuple[Source, ...] = ()
+    pictures: tuple[Picture, ...] = ()
 
 
 class Answered[T](NamedTuple):
@@ -145,7 +153,7 @@ class Models:
         """
         first = self.only or JOBS[question.job]
         if first.paid and not self.only and not await self._may_pay():
-            first = FREE
+            first = EYES if question.pictures else FREE
         bill = _Bill()
         reasons: list[Stopped] = []
         for model in [first] if first in (BACKUP, self.only) else [first, BACKUP]:
@@ -201,14 +209,14 @@ class Models:
         """One question, read at once. If the model is only busy, it's sent once more."""
         system, prompt = _put_together(question, again)
         for last in (False, True):
-            held = await self._allowed(model, system, prompt)
+            held = await self._allowed(model, system, prompt, len(question.pictures))
             bill.requests += 1
             started = self.outside.now()
             value: tuple[T] | None = None
             # This stands if somebody stops the run while the request is on its way
             back = Back("error", trouble="It was stopped on the way.", dollars=None)
             try:
-                back = await send(model, system, prompt, self.keys, self.outside.transport, effort)
+                back = await send(model, system, prompt, self.keys, self.outside.transport, effort, question.pictures)
                 if back.result == "ok":
                     value = (read(back.text),)
             except NotRight as wrong:
@@ -221,7 +229,13 @@ class Models:
                 entry = await self._write(model, question, back, cost, self.outside.now() - started)
                 # With the papers' names only. Their texts never go anywhere but to the model
                 papers = [f"{one.id}, {len(one.text):,} characters" for one in question.sources]
-                asked = {"system": question.system, "papers": papers, "prompt": question.prompt + again}
+                shown = [one.says for one in question.pictures]
+                asked = {
+                    "system": question.system,
+                    "papers": papers,
+                    "pictures": shown,
+                    "prompt": question.prompt + again,
+                }
                 tracking.request(entry, asked, back.text, started, cost / RUPEES_FOR_A_DOLLAR)
                 self.shared.held -= held
             if cost and not model.paid:
@@ -232,7 +246,7 @@ class Models:
             await self.outside.wait(min(back.wait or BUSY, LONGEST_WAIT))
         return back, value
 
-    async def _allowed(self, model: Model, system: str, prompt: str) -> float:
+    async def _allowed(self, model: Model, system: str, prompt: str, pictures: int) -> float:
         """Raises Stopped, or counts the request and gives back the rupees that it may cost at most."""
         async with self.shared.one:
             if self.requests >= self.ceilings.concept:
@@ -240,11 +254,12 @@ class Models:
                 raise Stopped("concept", says)
             if not (self.keys.anthropic if model.paid else self.keys.openrouter):
                 raise Stopped("no key", f"{_name(model)} has no key.")
-            if tokens(system + prompt) > MOST_TOKENS:
+            size = tokens(system + prompt) + pictures * FOR_A_PICTURE
+            if size > MOST_TOKENS:
                 raise Stopped(
                     "too long", f"The question is longer than {MOST_TOKENS:,} tokens, even without its papers."
                 )
-            held = await (self._pay(model, system + prompt) if model.paid else self._free())
+            held = await (self._pay(model, size) if model.paid else self._free())
             self.requests += 1
             self.shared.held += held
             return held
@@ -274,12 +289,12 @@ class Models:
     async def _may_pay(self) -> bool:
         return await self._most() > 0
 
-    async def _pay(self, model: Model, text: str) -> float:
+    async def _pay(self, model: Model, size: int) -> float:
         """Checked before sending, with the most that it could cost, because afterwards it's too late."""
         limit = await self._most()
         if limit <= 0:
             raise Stopped("paid is off", f"{_name(model)} costs money, and paid use is switched off.")
-        most = model.dollars(tokens(text), MOST_OUT) * RUPEES_FOR_A_DOLLAR
+        most = model.dollars(size, MOST_OUT) * RUPEES_FOR_A_DOLLAR
         spent = await self.log.rupees_in(written(self.outside.now())[:7]) + self.shared.held
         if spent + most > limit:
             says = (

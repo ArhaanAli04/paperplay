@@ -41,6 +41,10 @@ class Busy(Exception):
         self.concept = concept
 
 
+class NoDrawing(Exception):
+    """This run has no drawing to try again: it's still going, it's ready, or its code isn't tested and right."""
+
+
 class Paper(NamedTuple):
     title: str
     authors: list[str]
@@ -69,13 +73,8 @@ class Runs:
         """The app makes up the id. So if it asks twice because an answer got lost, there's still one run."""
 
         async def work(connection: Connection) -> None:
-            await connection.execute("select pg_advisory_xact_lock(%s)", [STARTING])
-            busy = await _rows(
-                connection,
-                "select id, concept from runs where stage not in ('ready', 'stopped', 'waiting_for_you') or id = %s",
-                run,
-            )
-            if any(row["id"] == run for row in busy):
+            busy = await _others(connection, run)
+            if await _rows(connection, "select 1 from runs where id = %s", run):
                 return
             if busy:
                 raise Busy(busy[0]["concept"])
@@ -83,11 +82,36 @@ class Runs:
 
         await self.database.run(work)
 
+    async def redraw(self, run: UUID) -> None:
+        """Goes on with the drawing of a run that stopped. Its code stays as it is, and asking twice changes nothing."""
+
+        async def work(connection: Connection) -> None:
+            busy = await _others(connection, run)
+            if await _rows(
+                connection,
+                "select 1 from runs where id = %s and redrawn_at is not null and stage in ('drawing', 'reviewing')",
+                run,
+            ):
+                return
+            if not await _rows(connection, "select 1 from runs where id = %s and can_redraw(runs)", run):
+                raise NoDrawing
+            if busy:
+                raise Busy(busy[0]["concept"])
+            await connection.execute(
+                "update runs set stage = 'drawing', reason = '', progress = '{}', lost = 0, waits_until = null, "
+                "held_by = null, held_until = null, redrawn_at = now(), changed_at = now(), "
+                "drawn = (select count(*) from attempts where run_id = runs.id and kind = 'drawing') where id = %s",
+                [run],
+            )
+
+        await self.database.run(work)
+
     async def one(self, run: UUID) -> Row | None:
-        """Also says if nobody works on it. "free" is never true for one that is finished."""
+        """Also says if nobody works on it, and if its drawing can be tried again. "free" is never true at the end."""
         rows = await self.database.fetch(
             "select *, stage not in ('ready', 'stopped') and (held_by is null or held_until < now()) "
             "and (waits_until is null or waits_until <= now()) as free, "
+            "can_redraw(runs) as redraw, "
             "(select id from visuals where run_id = runs.id) as visual from runs where id = %s",
             run,
         )
@@ -327,6 +351,18 @@ class Desk:
         """The Checker's word on a version, after so many examples. Without a complaint, it's right."""
         await self._tested(slug, number, count, sentence, complaint)
 
+    async def saw(self, number: int, seen: Named) -> None:
+        """What somebody saw in the pictures of a drawing who wasn't told what it's about."""
+        await self.write(
+            lambda connection: connection.execute(
+                "update attempts set seen = %s where id = %s", [Jsonb(seen), self._id("drawing", "", number)]
+            )
+        )
+
+    async def drawn(self) -> int:
+        """How many drawing plans belong to an earlier time, before the owner said “Try the drawing again”."""
+        return int((await self.database.fetch("select drawn from runs where id = %s", self.run))[0]["drawn"])
+
     async def judge_drawing(self, number: int, complaint: str) -> None:
         """The Reviewer's word on a drawing plan. Without a complaint, it's right. With one, the Artist has to go on."""
         await self.write(
@@ -408,6 +444,16 @@ class Desk:
 
     def _id(self, *place: object) -> UUID:
         return uuid5(self.run, "/".join(map(str, place)))
+
+
+async def _others(connection: Connection, run: UUID) -> list[Row]:
+    """What else is being made. Whoever asks this first is the only one who begins something until the end of `work`."""
+    await connection.execute("select pg_advisory_xact_lock(%s)", [STARTING])
+    return await _rows(
+        connection,
+        "select concept from runs where stage not in ('ready', 'stopped', 'waiting_for_you') and id <> %s",
+        run,
+    )
 
 
 async def _rows(connection: Connection, question: str, *values: object) -> list[Row]:

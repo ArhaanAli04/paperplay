@@ -18,7 +18,19 @@ from paperplay_agents.crew import OneForEachRun
 from paperplay_agents.database import Database, DatabaseLog
 from paperplay_agents.engine import Engine
 from paperplay_agents.main import make
-from paperplay_agents.models import FREE, HAIKU, JOBS, Ceilings, Job, Models, Outside, Question, Stopped, next_free
+from paperplay_agents.models import (
+    EYES,
+    FREE,
+    HAIKU,
+    JOBS,
+    Ceilings,
+    Job,
+    Models,
+    Outside,
+    Question,
+    Stopped,
+    next_free,
+)
 from paperplay_agents.request_log import Entry
 from paperplay_agents.runs import Desk
 from paperplay_agents.stand_ins import StandIns
@@ -268,11 +280,11 @@ def test_a_run_without_free_requests_waits_and_then_goes_on_where_it_was(url: st
                 engine.wake(run)
             row = await until(engine, run, "ready", "stopped")
             assert (row["stage"], row["waits_until"]) == ("ready", None)
-            # Nothing was asked twice: two programs, two sets of tests and a drawing
-            assert len(real.asked) == 5 and not any(real.answers.values())
-            assert real.asked[2:] == [HAIKU.id if way == "Haiku" else FREE.id] * 3
+            # Nothing was asked twice: two programs, two sets of tests, a drawing, a look at it, and the comparison
+            assert len(real.asked) == 7 and not any(real.answers.values())
+            assert real.asked[2:] == ([HAIKU.id] * 5 if way == "Haiku" else [FREE.id] * 3 + [EYES.id, FREE.id])
             cost = await cost_of(engine.database, run)
-            assert (cost.requests, cost.paid, cost.rupees > 0) == (5, 3 * (way == "Haiku"), way == "Haiku")
+            assert (cost.requests, cost.paid, cost.rupees > 0) == (7, 5 * (way == "Haiku"), way == "Haiku")
             await Spending(engine.database).change(False, 100)
 
     go(work)

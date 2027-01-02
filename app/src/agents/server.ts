@@ -1,4 +1,4 @@
-/** What the app asks the agent server: start a run, look how far it is, stop it, and list the ones that aren't finished. */
+/** What the app asks the agent server: start a run, look how far it is, stop it, try its drawing again, and list the unfinished ones. */
 import { ask } from "../login/ask.ts";
 
 /** The six agents in the order in which they work. */
@@ -42,6 +42,8 @@ export interface Run {
   approaches: Approach[];
   /** The finished visual, once it's ready. */
   visual: string | null;
+  /** It stopped, but its code is tested and right. So only the drawing has to be made again. */
+  redraw: boolean;
   /** Until when it waits, because the free requests of the day are used up and paid use is off. */
   waits_until: string | null;
   cost: Cost;
@@ -84,4 +86,6 @@ const run = (said: unknown) => (isRun(said) ? said : undefined);
 export const start = (id: string, concept: string) => call("/runs", run, { id, concept });
 export const look = (id: string) => call(`/runs/${id}`, run);
 export const cancel = (id: string) => call(`/runs/${id}/cancel`, run, {});
+/** Keeps the tested code, and gives the drawing three more tries. */
+export const redraw = (id: string) => call(`/runs/${id}/redraw`, run, {});
 export const unfinished = () => call("/runs", (said) => (Array.isArray(said) && said.every(isShort) ? said : undefined));
