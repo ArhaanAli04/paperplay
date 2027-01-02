@@ -21,8 +21,8 @@ from paperplay_agents.request_log import FileLog
 
 KEYS = Keys(openrouter="sk-or-v1-made-up-for-a-test", anthropic="sk-ant-made-up-for-a-test")
 QUESTION = Question("read", "Be short.", "What is this about?")
-# 2027-01-01, noon in UTC
-NOON = 1_798_804_800.0
+# 2099-01-01, noon in UTC. It has to be in the future, because the database has a clock of its own
+NOON = 4_070_952_000.0
 SAVED = ROOT / "trial" / "runs"
 
 type Answer = Callable[[httpx2.Request], httpx2.Response]
@@ -146,7 +146,7 @@ def test_a_free_answer_is_put_together_counted_and_written_down(tmp_path: Path) 
     assert lines[0].pop("id")
     assert lines == [
         {
-            "at": "2027-01-01T12:00:00+00:00",
+            "at": "2099-01-01T12:00:00+00:00",
             "run": "a-run",
             "job": "read",
             "model": FREE.id,
@@ -192,8 +192,8 @@ def test_haikus_price_is_worked_out_in_rupees(tmp_path: Path, monkeypatch: pytes
     assert world.ask(str).rupees == pytest.approx(0.0025 * 93)
     # Above 100,000 tokens it costs five times as much
     assert world.ask(str).rupees == pytest.approx(0.1025 * 93)
-    assert asyncio.run(world.log.rupees_in("2027-01")) == pytest.approx(0.105 * 93, abs=0.001)
-    assert asyncio.run(world.log.rupees_in("2027-02")) == 0
+    assert asyncio.run(world.log.rupees_in("2099-01")) == pytest.approx(0.105 * 93, abs=0.001)
+    assert asyncio.run(world.log.rupees_in("2099-02")) == 0
 
 
 # ------------------------------------------------ an answer that doesn't
@@ -430,7 +430,7 @@ def test_a_run_that_is_stopped_on_the_way_still_writes_down_its_request(
         going.cancel()
         with pytest.raises(asyncio.CancelledError):
             await going
-        assert await log.rupees_in("2027-01") > 1
+        assert await log.rupees_in("2099-01") > 1
 
     asyncio.run(stop())
 
@@ -438,7 +438,7 @@ def test_a_run_that_is_stopped_on_the_way_still_writes_down_its_request(
 def test_everything_stops_if_a_free_model_costs_something(tmp_path: Path) -> None:
     world = World([free(cost=0.01)], tmp_path, PAID)
     assert "it cost money" in world.stops().says
-    assert asyncio.run(world.log.rupees_in("2027-01")) == pytest.approx(0.93)
+    assert asyncio.run(world.log.rupees_in("2099-01")) == pytest.approx(0.93)
     assert len(world.sent) == 1
 
 
