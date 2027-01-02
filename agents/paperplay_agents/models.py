@@ -20,7 +20,7 @@ from paperplay_agents.quoted import MOST_TOKENS, RULE, Source, quote, tokens
 from paperplay_agents.request_log import Entry, Log, written
 
 FREE = Model("nvidia/nemotron-3-ultra-550b-a55b:free")
-# Takes pictures too. Chosen on Day 29, see docs/briefs/day29.md
+# Can see. Only a guess until the live test of Day 29, see docs/briefs/day29.md
 EYES = Model("nvidia/nemotron-3.5-super-vl:free", pictures=6)
 HAIKU = Model("claude-haiku-5-5", price=(0.1, 0.5), long_price=(0.5, 2.5), long_from=MOST_TOKENS, pictures=20)
 

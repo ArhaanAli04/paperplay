@@ -64,6 +64,12 @@ Every number and every move in a drawing is compared with the record. Nobody ask
 
 About 30 to the free models, on January 3, when there are new ones. First, each candidate looks at the same few drawings, good and unclear. Then the best one looks at all 12, and the second request judges each. `"what": "reviewer"` in `.github/ask/live.json` starts it, and with 0 requests it only lists the free models that can see.
 
+On January 2, OpenRouter had five of them, besides its own `openrouter/free`, which picks any: `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` and `particle-ai/particle-1:free`.
+
+1. Four of them (not the smaller Gemma) look at three drawings each: `birds-by-a-model`, `the-opposite` and `asleep`. That's 12 requests.
+2. The best one looks at the other nine, and all 12 are judged. That's 21.
+3. If one unclear drawing gets through, or a good one doesn't, mend the instructions once and ask again only for these.
+
 ## Outcome
 
 - **Every way it can go works with made-up answers:** clear at once, unclear and then clear, unclear three times, tried again, no model that can look, and a server that goes away between the two requests. What somebody saw is kept then, and nobody is asked for it again.
