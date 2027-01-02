@@ -1,4 +1,4 @@
-2027-01-02 the demo of the agents' look
+2027-01-02 second time, the demo of the agents' look
 stopped stopped 0 1111 - 7500
 stopped-1 stopped 0 1000 - 7500
 stopped-2 stopped 0 0100 - 3000
@@ -17,3 +17,8 @@ work-8 work 8 1111 - 6000
 work-3-log work 3 1111 Log 3500
 work-4-code work 4 1111 Code 2500
 work-2-today work 2 0000 - 3000
+stopped-3 stopped 0 0010 - 3000
+live-stopped stopped 0 1111 - 1900
+live-work work 3 1111 - 5300
+real-stopped stopped 0 1111 - 7500
+real-work-2 work 2 1111 - 3500

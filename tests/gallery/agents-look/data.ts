@@ -19,9 +19,9 @@ const without = ({ label: _, ...part }: { label?: string }) => part;
 const A = [{ name: "A*", record: aStarSteps }];
 /** Three drawings that the plain checks let through, drawn by the app's own player. What is said about them is made up. */
 export const TRIES = [
-  { plan: { ...plan, problem: "Find the shortest route.", parts: plan.parts.map(without) }, shown: A, at: 1, says: "I can’t tell where it starts, or where it wants to go." },
-  { plan: { ...plan, looks: { ...plan.looks, finish: [{ part: "place-*", colour: "rejected" }] } }, shown: A, at: 1, says: "I see it look at places. I never see a route." },
-  { plan: { ...plan, number: { from: "count", one: "place left", many: "places left" } }, shown: A, at: 0.72, says: "It counts “places left”, but the number goes up." },
+  { plan: { ...plan, problem: "Find the shortest route.", parts: plan.parts.map(without) }, shown: A, at: 1, says: "I can’t tell where it starts or ends." },
+  { plan: { ...plan, looks: { ...plan.looks, finish: [{ part: "place-*", colour: "rejected" }] } }, shown: A, at: 1, says: "It looks at places, but finds no route." },
+  { plan: { ...plan, number: { from: "count", one: "place left", many: "places left" } }, shown: A, at: 0.72, says: "It says ‘places left’, and counts up." },
 ] as const;
 export const CACHE = { plan: cachePlan, shown: [{ name: "Oldest goes", record: oldestSteps }, { name: "Longest unused goes", record: unusedSteps }] };
 

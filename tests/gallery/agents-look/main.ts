@@ -25,7 +25,7 @@ const PROMPT = sign("m5 7.5 4.6 4.5L5 16.5M12.4 17h6.8");
 
 /* ---------------------------------------------------------------- the demo's own controls, which aren't part of the app */
 
-const IDEAS = ["Handoffs", "Their work", "Code, log", "Facts"];
+const IDEAS = ["Handoffs", "Work", "Code", "Facts"];
 const now = { screen: location.hash === "#work" ? "work" : "stopped", on: [true, true, true, true], scene: 0, tab: "Log" };
 const nav = $("#demo");
 nav.innerHTML = `<div class="which"><button data-screen="stopped">Stopped</button><button data-screen="work">Agents at work</button></div><div class="ideas">${IDEAS.map((name, i) => `<button data-idea="${i}"><b>${i + 1}</b>${name}</button>`).join("")}</div><p></p>`;
@@ -197,7 +197,7 @@ async function stopped() {
   const { dust, place, start, time } = shell(
     "Shortest route",
     "low",
-    `<div class="stage">${hands ? `<div class="hands"></div>` : ""}${work ? `<ol class="tries" tabindex="0" aria-label="The three drawings">${tries.map(({ count, says }, i) => `<li><header><span>Drawing ${i + 1}</span><span>${count}</span></header><div class="pic"></div><p>${sign("M2.8 12S6.2 6 12 6s9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6zM12 9.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z")}<q>${says}</q></p></li>`).join("")}</ol>` : ""}</div><section><h1>Stopped</h1>${words}${facts ? `<p class="tiny">16 requests<i></i>3 drawings<i></i>₹0</p>` : ""}</section>`,
+    `<div class="stage">${hands ? `<div class="hands"></div>` : ""}${work ? `<ol class="tries" tabindex="0" aria-label="The three drawings">${tries.map(({ count, says }, i) => `<li><div class="top"><span>Drawing ${i + 1}</span><span>${count}</span></div><div class="pic"></div><p>${sign("M2.8 12S6.2 6 12 6s9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6zM12 9.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z")}<q>${says}</q></p></li>`).join("")}</ol>` : ""}</div><section><h1>Stopped</h1>${words}${facts ? `<p class="tiny">18 requests<i></i>3 drawings<i></i>₹0</p>` : ""}</section>`,
     `<div class="waits"><button type="button" class="solid">Try the drawing again</button><button type="button">Start over</button></div>`,
   );
   const mine = turn;
@@ -253,7 +253,7 @@ const [OLD, LONG] = ["Oldest goes", "Longest unused goes"];
 const one = (name: string, code: string, state: string, attempt = 1, tested = 0) => ({ name, code, state, attempt, tested, dropped: "" });
 type Scene = { agent: number; stage: string; number: number; unit: string; says: string; fact: string; approaches: Any[]; log: Line[]; label?: string[]; back?: boolean };
 const SCENES: Scene[] = [
-  { agent: 0, stage: "finding", number: 2, unit: "papers", says: "Two ways to clear a full cache.", fact: "1966 to 1970", approaches: [], log: [{ who: "finder", what: "belady-1969", end: "paper 1" }, { who: "finder", what: "mattson-1970", end: "paper 2" }] },
+  { agent: 0, stage: "finding", number: 2, unit: "papers", says: "Two ways to clear a full cache.", fact: "1969 and 1970", approaches: [], log: [{ who: "finder", what: "belady-1969", end: "paper 1" }, { who: "finder", what: "mattson-1970", end: "paper 2" }] },
   { agent: 1, stage: "deciding", number: 2, unit: "approaches", says: "Both can answer the same requests.", fact: "2 of at most 4", approaches: [one(OLD, "", "waiting"), one(LONG, "", "waiting")], log: [{ who: "decider", what: "compare, same requests", end: "2 of 2" }] },
   { agent: 2, stage: "building", number: lines(CODE.oldest) + lines(CODE.unused1), unit: "lines of code", says: "Each paper becomes a program.", fact: "nemotron-3-ultra", approaches: [one(OLD, CODE.oldest, "written"), one(LONG, CODE.unused1, "written")], log: [{ who: "builders", what: "first-in.js", end: `${lines(CODE.oldest)} lines` }, { who: "builders", what: "least-used.js", end: `${lines(CODE.unused1)} lines` }] },
   { agent: 3, stage: "checking", number: 404, unit: "examples tested", says: "Longest unused goes puts a page in the wrong place.", fact: "expected 1, got 2", label: ["202 of 202", "93 of 202 wrong"], approaches: [one(OLD, CODE.oldest, "passed", 1, 202), one(LONG, CODE.unused1, "failed", 1, 202)], log: [{ who: "checker", what: "first-in.js", end: "202 of 202", how: "ok" }, { who: "checker", what: "least-used.js", end: "93 wrong", how: "no" }, { who: "checker", what: "slot: expected 1, got 2", end: "sent back", how: "back" }] },
@@ -306,17 +306,19 @@ async function work(fromGraph = false) {
       : theirs && scene.stage === "reviewing"
         ? `<ol class="six-pictures">${Array.from({ length: 6 }, () => "<li></li>").join("")}</ol>`
         : theirs && (scene.stage === "drawing" || found)
-          ? `<div class="whole">${CACHE.shown.map(({ name }) => `<figure><div></div><figcaption>${name}</figcaption></figure>`).join("")}</div>`
+          ? `<div class="whole">${CACHE.shown.map(({ name }) => `<figure><div class="later"></div><figcaption>${name}</figcaption></figure>`).join("")}</div>`
           : "";
   const title = found ? "Done" : AGENTS[scene.agent];
   const foot = found
     ? `<button type="button" class="solid again-button">Play it again</button>`
     : hands
-      ? `<div class="island glass hand-island"><div class="hands"></div></div>`
+      ? `<div class="island glass hand-island"><span>Step ${scene.agent + 1} of 6</span><div class="hands"></div></div>`
       : `<div class="island glass"><button type="button" class="open"><span>Step ${scene.agent + 1} of 6</span>${sign("m6.2 14.6 5.8-5.8 5.8 5.8")}</button><ol>${AGENTS.map((_, i) => `<li class="${i < scene.agent ? "past" : i === scene.agent ? "on" : ""}"><i><u></u></i></li>`).join("")}</ol></div>`;
   const { dust, place, start, time } = shell("Cache clearing", found ? "found" : "search", `<div class="stage">${cells}</div><section><h1>${title}</h1><p class="count"><strong>${scene.number}</strong><span>${scene.unit}</span></p><em>${scene.says}</em>${facts ? `<p class="tiny">${scene.fact}</p>` : ""}</section>`, foot);
   const mine = turn;
   const stage = $(".stage", app);
+  // The pictures are there from the start, so that the dust knows their place
+  app.querySelectorAll<HTMLElement>(".whole figure > div").forEach((spot, i) => spot.append(cache.at(cache.steps, i)));
   const box = place(stage);
   const spots = [...app.querySelectorAll("[data-cell]")].map(place);
   const run = { stage: scene.stage, agent: null, number: scene.number, approaches: scene.approaches } as Any;
