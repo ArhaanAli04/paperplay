@@ -143,3 +143,6 @@ Choices that `PLAN.md` doesn't cover, made while building. The owner can change 
 | 2027-01-02 | 28 | May anything lie on anything else? | Only parts that the record itself moves through a free room. Names never | `player/review/room.ts` |
 | 2027-01-02 | 28 | What happens with a drawing that has a mistake? | The complaint is written to that plan, and the Artist goes on. The three tries count together, whoever found it | `reviewer` in `agents/paperplay_agents/engine.py` |
 | 2027-01-02 | 28 | When may a name stand on a line? | If it has no other place at all, also not further around or further away | `player/layout/labels.ts` |
+| 2027-01-02 | 25 | What if the Checker gets no answer that it can use? | That costs one of its three tries, as with the Artist. Before, the method was left out at once, although its program was right | `prepare` in `agents/paperplay_agents/checker.py` |
+| 2027-01-02 | 25 | Which model writes the tests? | The free one first, and Haiku if that fails and paid use is on. The free one got 4 of 5 methods through, and Haiku 5 of 5 | `JOBS` in `agents/paperplay_agents/models.py` |
+| 2027-01-02 | 25 | Which date do the tests live in? | The year 2099. They had one of January 1, 2027, and failed from the next day on, because the database has the real time | `NOON` in `agents/tests/test_models.py` |
