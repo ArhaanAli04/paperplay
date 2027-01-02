@@ -59,3 +59,19 @@ Every run opens the same prepared visual. Home shows three visuals that are file
 
 - Nobody has seen it with the real accounts yet. Until `VISUALS_SAVE_KEY` is set at Render and at Cloudflare, a new visual is only on the agent server.
 - Papers without a year or a link can't be in a visual yet. arXiv and OpenAlex always have both. An uploaded PDF may not, so Day 39 has to change the form.
+
+## Outcome
+
+| Change | Screen | What a person sees |
+| --- | --- | --- |
+| Each run makes its own visual | Working, then the visual | “Watch it” opens what the six agents have just made |
+| `GET /api/visuals` and `/api/visuals/<name>` | Home and the visual | Their own visuals, the newest first, also while the agent server is off |
+| `DELETE /api/visuals/<name>` | Home, the small sheet | Delete, asked once, and the card shrinks away |
+| `PUT /api/visuals/<name>` | None, it's for the agent server alone | |
+| `GET /visuals` and `/visuals/<name>` on the agent server | Home and the visual | A new visual is there at once, and not after a minute |
+| A visual over 1 MB | Working, “Stopped” | One sentence that says so, before the drawing begins |
+
+- **Verify:** on the test copy, a whole run was killed in its middle and went on, its visual was in the store, opened while the agent server's container was off, and was deleted there. With the owner's real accounts and phone, this joins the owner's next look.
+- **Tests from the timeline:** no token, somebody else's token, a wrong save key, a visual over 1 MB, and opening one while the server is off. All of them pass.
+- **Numbers:** 574 tests of the server, 455 without a browser, 215 in real browsers on six machines, 0 AI requests, $0.
+- **Found while looking at the pictures:** the sheet lay see-through over the glass button of the start page, so it's solid now. On an empty start page, the email stood behind that button.

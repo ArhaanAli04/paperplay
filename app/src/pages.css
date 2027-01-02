@@ -190,13 +190,14 @@
   max-width: 420px;
   padding: 30px 20px 10px;
   /* The button of the start page lies right behind its words, and not every device can blur that */
-  background: rgb(33 37 40 / 0.95);
+  background: #212528;
   text-align: center;
 }
 
 /* It gets the focus so that the next key reaches it, and not because somebody chose it */
 .delete .sheet:focus-visible {
   outline: none;
+  border-radius: 38px;
 }
 
 .delete .sheet > b {
