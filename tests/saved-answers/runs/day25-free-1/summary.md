@@ -19,6 +19,20 @@
   - The held list is always sorted by slot number. Expected: held sorted by slot. Got: [{"page": 2, "slot": 2}, {"page": 10, "slot": 1}]. This was with the example {"requests": [2, 10], "slots": [{"slot": 2}, {"slot": 1}]}, and random numbers from the seed 174. It went wrong in 88 of 202 examples.
 - Longest unused goes, try 2: right, with 202 examples
   - Left open by the paper: The paper doesn't specify tie-breaking for equal recency. I evict the page in the smallest slot number when ages tie.
-- Knows the future is out. No model gave an answer that can be used.
+- Knows the future is out. Nobody found tests for it that hold, so nobody can say if it's right.
 
-20 requests so far for $0.0000, and 0 open questions.
+## The Checker with the right programs
+
+- route-dijkstra: the right code passed, tests written 1 times
+- route-a-star: the right code passed, tests written 1 times
+- next-word-top-k: the right code passed, tests written 3 times
+  - the tests
+  - all tests together
+- next-word-nucleus: the right code passed, tests written 1 times
+- birds-reynolds: the right code failed, tests written 2 times
+  - initialVelocity
+  - simultaneousUpdate
+  - The result has to be the same as from a slow and simple way. A straightforward simulation of the three rules for small examples. Expected: {"aligned": 60}. Got: {"aligned": 99}. This was with the example {"size": 21.642527647782117, "birds": [{"id": 0, "x": 6.640392473128681, "y": 5.174936929253621, "angle": 4.459508569140524}, {"id": 1, "x": 6.790632506670912, "y": 8.668904550557295, "angle": 5.460188377551178}]} and the settings {"near": 4, "tooClose": 1.2, "speed": 0.4, "topSpeed": 0.6, "moves": 4, "noise": 0.1661}, and random numbers from the seed 76. It went wrong in 9 of 202 examples.
+- birds-vicsek: the right code passed, tests written 1 times
+
+30 requests so far for $0.0000, and 0 open questions.

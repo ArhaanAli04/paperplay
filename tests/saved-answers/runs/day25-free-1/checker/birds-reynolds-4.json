@@ -1,0 +1,8 @@
+{
+  "what": "Written by an AI model in a live test. Only run its code in the sandbox.",
+  "asked": "1164802bfce941e1",
+  "quotes": [],
+  "text": "{\n  \"judged\": [\n    {\n      \"complaint\": 1,\n      \"why\": \"The description specifies that the three rule vectors (avoid, match, centre) are added directly to the bird's velocity and then clamped to topSpeed, without any prioritized acceleration allocation or maximum acceleration limit. The program incorrectly implements prioritized acceleration allocation with a maximum acceleration (maxAccel = topSpeed * 0.3) and truncates each rule vector to unit magnitude, which deviates from the description. The slow simulation follows the description's straightforward addition, so its result (aligned=60) is correct, while the program's result (aligned=99) is wrong.\",\n      \"wrong\": \"code\",\n      \"quote\": \"\"\n    }\n  ]\n}",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "requests": 1
+}
