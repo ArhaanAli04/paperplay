@@ -6,7 +6,8 @@ import { Dust, type Formation } from "../look/dust.ts";
 import { placeOf } from "../look/fly.ts";
 import { parts } from "../look/formations.ts";
 import { lessMotion } from "../look/spring.ts";
-import { formOf } from "./forms.ts";
+import { faint, formOf } from "./forms.ts";
+import type { Made, Pictures } from "./made.ts";
 import type { Run } from "./server.ts";
 
 /** Seconds into a form at which everything in it has happened. It stands like that for whoever wants less motion. */
@@ -21,19 +22,30 @@ function endOf({ plan, approaches }: Visual): ((room: () => DOMRect) => Formatio
   return (room) => parts(shapes, cutOf(arranged), room);
 }
 
+/** What is known besides the run itself. */
+interface Behind {
+  made: Made | undefined;
+  /** What the Artist has drawn. */
+  phone: Pictures | undefined;
+  /** The finished visual, for a run without a drawing of its own. */
+  visual: Visual | undefined;
+  /** Something has to be read on top of it, all over the screen. */
+  quiet: boolean;
+}
+
 /** The dust of the Working screen. It takes a new form whenever somebody else works, or something new was counted. */
-export function useDust(run: Run | undefined, visual: Visual | undefined): { canvas: RefObject<HTMLCanvasElement | null>; stage: RefObject<HTMLDivElement | null> } {
+export function useDust(run: Run | undefined, { made, phone, visual, quiet }: Behind): { canvas: RefObject<HTMLCanvasElement | null>; stage: RefObject<HTMLDivElement | null> } {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const takes = useRef<(first: boolean) => void>(undefined);
-  const shown = useRef<{ run: Run | undefined; before: Run | undefined; visual: Visual | undefined; key: string }>({ run: undefined, before: undefined, visual: undefined, key: "" });
-  const key = JSON.stringify([run?.stage, run?.number, run?.approaches.map(({ code, state, tested }) => [code.length, state, tested]), visual?.id]);
+  const shown = useRef<Behind & { run: Run | undefined; before: Run | undefined; key: string }>({ run: undefined, before: undefined, made: undefined, phone: undefined, visual: undefined, quiet: false, key: "" });
+  const key = JSON.stringify([run?.stage, run?.number, run?.approaches.map(({ code, state, tested }) => [code.length, state, tested]), !phone && visual?.id, quiet, run?.stage === "finding" && made?.papers.length, run?.stage === "checking" && made?.tries.map(({ fault }) => fault?.wrong.length), phone && made?.drawings.length]);
 
   useEffect(() => {
     const old = shown.current;
-    shown.current = { run, before: old.run, visual, key };
+    shown.current = { run, before: old.run, made, phone, visual, quiet, key };
     if (old.key !== key) takes.current?.(false);
-  }, [run, visual, key]);
+  }, [run, made, phone, visual, quiet, key]);
 
   useEffect(() => {
     if (!canvas.current || !stage.current) return undefined;
@@ -49,10 +61,11 @@ export function useDust(run: Run | undefined, visual: Visual | undefined): { can
     const room = () => inside(place);
     let frame = 0;
     takes.current = (first) => {
-      const { run: of, before, visual: made } = shown.current;
-      const box = room();
-      const end = made && endOf(made);
-      const { form, over } = end ? { form: end(() => box) } : formOf(of, box, Array.from(place.querySelectorAll<HTMLElement>("[data-cell]"), inside), before);
+      const { run: of, before, made: behind, phone: pictures, visual: finished, quiet: low } = shown.current;
+      const box = low ? inside(paper) : room();
+      const end = pictures ? undefined : finished && endOf(finished);
+      const cells = Array.from(place.querySelectorAll<HTMLElement>("[data-cell], [data-part]"), inside);
+      const { form, over } = low ? { form: faint(box, 0.55) } : end ? { form: end(() => box) } : formOf(of, box, { cells, before, made: behind, pictures });
       dust.to(form, still ? 0 : time(), first || still ? { during: 0 } : { during: 1, spread: 0.5, swing: 0.4 });
       dust.over = over;
       if (still) {

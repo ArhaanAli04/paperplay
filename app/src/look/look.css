@@ -16,12 +16,22 @@
   src: url("../../../player/font/Inter-SemiBold.woff2") format("woff2");
 }
 
+/* Code and exact values, where a device has no letters of its own for them that look as good */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./jetbrains-mono.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   /* San Francisco on Apple's devices, and Inter on all others. Never the letters that Windows or Android have */
   --letters: -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   /* The huge numbers. Only Safari has the round ones */
   --digits-font: ui-rounded, var(--letters);
+  /* Code, and every exact value that a machine has written down */
+  --code: ui-monospace, "JetBrains Mono", monospace;
   /* Every large number outside of a visual: of an agent, and on the settings */
   --number: 52px;
   --night: #0b0d0e;

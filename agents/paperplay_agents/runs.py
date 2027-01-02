@@ -63,6 +63,18 @@ class Approach(NamedTuple):
     task: Named | None = None
 
 
+class Fault(NamedTuple):
+    """What was wrong with a version, for the app. An agent gets the whole complaint instead."""
+
+    says: str
+    # Who sent a drawing back: the Artist's own try, the plain checks, or somebody who looked at it
+    by: Literal["", "artist", "checks", "look"] = ""
+    # Of code
+    expected: str = ""
+    got: str = ""
+    wrong: tuple[int, ...] = ()
+
+
 class Runs:
     """Everything that is asked about runs from the outside."""
 
@@ -323,6 +335,7 @@ class Desk:
         With a complaint, it's wrong already, and the Checker doesn't have to look at it.
         """
         kind = "code" if slug else "drawing"
+        fault = Fault(complaint.split("\n")[0], "" if slug else "artist") if complaint else None
         values = [
             self._id(kind, slug or "", number),
             self.run,
@@ -334,11 +347,13 @@ class Desk:
             Jsonb(list(unclear)),
             complaint,
             False if complaint else None,
+            _written(fault),
         ]
         await self.write(
             lambda connection: connection.execute(
                 "insert into attempts (id, run_id, approach_id, kind, number, content, record, unclear, "
-                "complaint, passed) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
+                "complaint, passed, fault) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "on conflict (id) do nothing",
                 values,
             )
         )
@@ -347,9 +362,11 @@ class Desk:
         """How many examples a version was tested with so far."""
         await self._tested(slug, number, count, sentence)
 
-    async def judge(self, slug: str, number: int, count: int, complaint: str, sentence: str) -> None:
+    async def judge(
+        self, slug: str, number: int, count: int, complaint: str, sentence: str, fault: Fault | None = None
+    ) -> None:
         """The Checker's word on a version, after so many examples. Without a complaint, it's right."""
-        await self._tested(slug, number, count, sentence, complaint)
+        await self._tested(slug, number, count, sentence, complaint, fault)
 
     async def saw(self, number: int, seen: Named) -> None:
         """What somebody saw in the pictures of a drawing who wasn't told what it's about."""
@@ -363,22 +380,36 @@ class Desk:
         """How many drawing plans belong to an earlier time, before the owner said “Try the drawing again”."""
         return int((await self.database.fetch("select drawn from runs where id = %s", self.run))[0]["drawn"])
 
-    async def judge_drawing(self, number: int, complaint: str) -> None:
+    async def judge_drawing(self, number: int, complaint: str, fault: Fault | None = None) -> None:
         """The Reviewer's word on a drawing plan. Without a complaint, it's right. With one, the Artist has to go on."""
         await self.write(
             lambda connection: connection.execute(
-                "update attempts set passed = %s, complaint = %s where id = %s",
-                [not complaint, complaint, self._id("drawing", "", number)],
+                "update attempts set passed = %s, complaint = %s, fault = %s where id = %s",
+                [not complaint, complaint, _written(fault), self._id("drawing", "", number)],
             )
         )
 
-    async def _tested(self, slug: str, number: int, count: int, sentence: str, complaint: str | None = None) -> None:
+    async def _tested(
+        self,
+        slug: str,
+        number: int,
+        count: int,
+        sentence: str,
+        complaint: str | None = None,
+        fault: Fault | None = None,
+    ) -> None:
         """The app shows the examples of all newest versions together, and the sentence of the first that was wrong."""
 
         async def work(connection: Connection) -> None:
             await connection.execute(
-                "update attempts set tested = %s, passed = %s, complaint = %s where id = %s",
-                [count, None if complaint is None else not complaint, complaint or "", self._id("code", slug, number)],
+                "update attempts set tested = %s, passed = %s, complaint = %s, fault = %s where id = %s",
+                [
+                    count,
+                    None if complaint is None else not complaint,
+                    complaint or "",
+                    _written(fault),
+                    self._id("code", slug, number),
+                ],
             )
             rows = await _rows(
                 connection,
@@ -444,6 +475,10 @@ class Desk:
 
     def _id(self, *place: object) -> UUID:
         return uuid5(self.run, "/".join(map(str, place)))
+
+
+def _written(fault: Fault | None) -> Jsonb:
+    return Jsonb(fault._asdict() if fault else {})
 
 
 async def _others(connection: Connection, run: UUID) -> list[Row]:

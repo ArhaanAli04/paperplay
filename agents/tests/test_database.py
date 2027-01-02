@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, get_args
 from uuid import uuid4
 
 import psycopg
@@ -14,7 +14,9 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from paperplay_agents import database as module
 from paperplay_agents.database import Connection, Database, DatabaseLog, WrongTables, direct, steps
+from paperplay_agents.made import WHOSE, Made, made
 from paperplay_agents.main import make
+from paperplay_agents.models import Job
 from paperplay_agents.request_log import Entry
 from tests.postgres import an_empty_database, needs_postgres
 
@@ -192,6 +194,44 @@ def test_the_log_counts_the_money_of_one_month(url: str) -> None:
     before, january, february, rows = using(url, work)
     assert [before, january, february] == pytest.approx([0, 1.0123, 5])
     assert (rows[0]["job"], rows[0]["tokens_out"], rows[0]["trouble"]) == ("test", 20, "busy")
+
+
+def test_each_request_counts_for_the_agent_that_asked(url: str) -> None:
+    run = uuid4()
+
+    async def work(database: Database) -> Made:
+        log = DatabaseLog(database)
+        for line in (
+            entry(
+                run=str(run), job="write", model="first", seconds=130, tokens_out=900, at="2027-01-02T10:00:00+00:00"
+            ),
+            entry(
+                run=str(run), job="write", model="second", seconds=9.9, tokens_out=45, at="2027-01-02T10:05:00+00:00"
+            ),
+            entry(run=str(run), job="compare", at="2027-01-02T10:06:00+00:00"),
+            # Of somebody else's run, and of no agent
+            entry(job="write"),
+            entry(run=str(run), job="a-job-that-is-gone"),
+        ):
+            await log.add(line)
+        return await made(database, run)
+
+    builders, reviewer = sorted(using(url, work).asked, key=lambda one: one.agent)
+    assert builders.model_dump() == {
+        "agent": "builders",
+        "requests": 2,
+        "models": ["first", "second"],
+        "tokens": 965,
+        "shortest": 9.9,
+        "longest": 130,
+        "seconds": 9.9,
+        "wrote": 45,
+    }
+    assert (reviewer.agent, reviewer.requests) == ("reviewer", 1)
+
+
+def test_every_job_belongs_to_an_agent() -> None:
+    assert set(WHOSE) == set(get_args(Job))
 
 
 # ------------------------------------------------ a database that sleeps
