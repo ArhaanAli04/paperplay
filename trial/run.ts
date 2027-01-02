@@ -188,6 +188,24 @@ export class Run {
     return lines;
   }
 
+  /** What each concept needed, split by job, because a model may be good at one and bad at another. */
+  private numbers(): string[] {
+    const folder = join(this.folder, "requests");
+    if (!existsSync(folder)) return [];
+    const saved = readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")) as Saved);
+    const sum = (of: Saved[], what: "requests" | "tokensIn" | "tokensOut" | "seconds" | "usd") => of.reduce((all, one) => all + one[what], 0);
+    const lines = ["", "| Concept | Job | Requests | Tokens in | Tokens out | Seconds | Cost |", "| --- | --- | --- | --- | --- | --- | --- |"];
+    for (const id of this.order.concepts) {
+      for (const job of ["read", "write", "draw"]) {
+        const of = saved.filter((one) => one.id.startsWith(`${id}/`) && one.id.split("/").at(-1)?.startsWith(job));
+        if (of.length === 0) continue;
+        const numbers = [sum(of, "requests"), sum(of, "tokensIn"), sum(of, "tokensOut"), Math.round(sum(of, "seconds"))];
+        lines.push(`| ${conceptBy(id).title} | ${job} | ${numbers.join(" | ")} | $${sum(of, "usd").toFixed(4)} |`);
+      }
+    }
+    return lines;
+  }
+
   summary(): string {
     const lines = [
       `# ${this.state.run}`,
@@ -204,6 +222,7 @@ export class Run {
       const cell = wrong.filter(Boolean).join("<br>").replaceAll("|", "\\|").slice(0, 900);
       lines.push(`| ${concept.title} | ${approach.name} | ${found} | ${right === undefined ? "not tested" : right ? "yes" : "no"} | ${state.tries.length} | ${cell} |`);
     }
+    lines.push(...this.numbers());
     lines.push(...this.numbers());
     for (const [id, { gaveUp }] of Object.entries(this.state.plans)) {
       lines.push("", `Drawing plan for ${conceptBy(id).title}: ${gaveUp ? `not usable. ${gaveUp}` : "usable"}`);

@@ -316,7 +316,7 @@ class ReadTests:
             sheet["slow"] = {**sheet["slow"], "upTo": known or every}
         sheet["code"] = fill("checker-help.txt", fixed=json.dumps(self.task.fixed)) + "\n" + _unhidden(code)
         read = read_sheet(json.dumps(sheet))
-        _looked_for(said.get("mistakes"), read)
+        _looked_for(said.get("mistakes"))
         problems = [
             f"worked[{i}].example needs exactly the names {', '.join(self.task.example)}, as the description says."
             for i, one in enumerate(read["worked"])
@@ -406,22 +406,15 @@ def _joined(old: Named | None, new: Named | None) -> Named | None:
     }
 
 
-def _looked_for(mistakes: object, sheet: Named) -> None:
-    """Whoever writes tests has to think of mistakes first. Each one needs a test that is there."""
-    there = {"worked", "slow", *(rule["test"] for rule in sheet["rules"])}
-    named = mistakes if _are_named(mistakes) else []
-    # Names such as "worked 1", or the function of the slow way, mean the same
-    slow = sheet.get("slow", {}).get("test")
-    caught = ["slow" if one.get("caughtBy") == slow else str(one.get("caughtBy", "")).split(" ")[0] for one in named]
-    problems = [
-        f'mistakes[{i}].caughtBy is "{one}", and there is no such test.'
-        for i, one in enumerate(caught)
-        if one not in there
-    ]
-    if len(named) < FEWEST_MISTAKES:
-        problems.append(f'"mistakes" needs at least {FEWEST_MISTAKES} entries, each with "mistake" and "caughtBy".')
-    if problems:
-        raise NotRight(problems)
+def _looked_for(mistakes: object) -> None:
+    """Whoever writes tests has to think of mistakes first.
+
+    Which test catches which isn't checked by its name. A model that wrote good tests often calls them something else
+    here, and planting mistakes shows much better what the tests notice.
+    """
+    if len(mistakes if _are_named(mistakes) else []) < FEWEST_MISTAKES:
+        says = f'"mistakes" needs at least {FEWEST_MISTAKES} entries, each with "mistake" and "caughtBy".'
+        raise NotRight([says])
 
 
 def _are_named(value: object) -> TypeGuard[list[Named]]:
