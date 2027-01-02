@@ -1,6 +1,6 @@
 {
   "run": "day25-free-1",
-  "concepts": ["route", "cache"],
-  "requests": 32,
+  "concepts": ["route", "cache", "checker"],
+  "requests": 34,
   "model": "free"
 }
