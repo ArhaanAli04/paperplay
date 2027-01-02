@@ -67,7 +67,7 @@ class Complaint(NamedTuple):
         where = f"the example {example}" if len(example) <= MOST_EXAMPLE else size
         settings = f" and the settings {json.dumps(self.settings, ensure_ascii=False)}" if self.settings else ""
         return (
-            f"{self.says} Expected: {_shown(self.expected)}. Got: {_shown(self.got)}. "
+            f"{self.says} Expected: {shown(self.expected)}. Got: {shown(self.got)}. "
             f"This was with {where}{settings}, and random numbers from the seed {self.seed}. "
             f"It went wrong in {self.times} of {tried} examples."
         )
@@ -84,6 +84,8 @@ class Verdict(NamedTuple):
     tried: int = 0
     random: int = 0
     compared: int = 0
+    # Which examples went wrong, counted from 0
+    wrong: tuple[int, ...] = ()
 
     def texts(self) -> list[str]:
         """What the Builder gets to read."""
@@ -140,7 +142,9 @@ async def check(
     except _TestIsWrong as wrong:
         return Verdict("broken", (), (str(wrong),), found.tried, found.random, found.compared)
     counts = (found.tried, found.random, found.compared)
-    return Verdict("failed" if found.complaints else "passed", found.worst(), found.trouble(), *counts)
+    return Verdict(
+        "failed" if found.complaints else "passed", found.worst(), found.trouble(), *counts, tuple(found.wrong)
+    )
 
 
 async def try_out(sheet: Named) -> str:
@@ -197,6 +201,7 @@ class _Found:
         self.complaints: dict[str, Complaint] = {}
         self.stopped: dict[str, tuple[int, str]] = {}
         self.different: set[str] = set()
+        self.wrong: list[int] = []
         self.tried = self.random = self.compared = 0
         # Seconds that the method itself needed
         self.busy = 0.0
@@ -225,7 +230,7 @@ class _Found:
             if known and _apart(known["result"], tested["slow"], both=True):
                 raise _TestIsWrong(
                     f"The slow version and a worked example don't agree. {known['says']} "
-                    f"Worked: {_shown(known['result'])}. Slow: {_shown(tested['slow'])}."
+                    f"Worked: {shown(known['result'])}. Slow: {shown(tested['slow'])}."
                 )
         method = tested["method"]
         if "why" in method:
@@ -307,9 +312,9 @@ class _Found:
         if value is None:
             return
         if not isinstance(value, dict) or value.keys() != {"expected", "got"}:
-            raise _TestIsWrong(f"{name}: it has to give back nothing, or {{ expected, got }}. It gave {_shown(value)}.")
+            raise _TestIsWrong(f"{name}: it has to give back nothing, or {{ expected, got }}. It gave {shown(value)}.")
         if _near(value["expected"], value["got"]):
-            raise _TestIsWrong(f"{name}: it complains, but what it expected is what it got: {_shown(value['got'])}.")
+            raise _TestIsWrong(f"{name}: it complains, but what it expected is what it got: {shown(value['got'])}.")
         self._complain(name, rule["says"], value["expected"], value["got"], tested, seed)
 
     def _compare(self, name: str, says: str, wanted: Named, tested: Named, seed: int) -> None:
@@ -324,6 +329,8 @@ class _Found:
         old = self.complaints.get(name)
         best = min(old, new, key=_weight) if old else new
         self.complaints[name] = best._replace(times=old.times + 1 if old else 1)
+        if self.tried - 1 not in self.wrong[-1:]:
+            self.wrong.append(self.tried - 1)
 
 
 def _weight(complaint: Complaint) -> int:
@@ -353,7 +360,7 @@ def _near(a: Json, b: Json) -> bool:
     return type(a) is type(b) and bool(a == b)
 
 
-def _shown(value: Json) -> str:
+def shown(value: Json) -> str:
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     text = text.strip().removesuffix(".")
     return f"{text[:MOST_SHOWN]}..." if len(text) > MOST_SHOWN else text

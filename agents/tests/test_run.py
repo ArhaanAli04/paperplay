@@ -32,6 +32,7 @@ pytestmark = needs_postgres
 # What stands for the first code of A* in the answers that the app's tests use
 WRONG = "a-star.js, with its mistake"
 ANSWERS = ROOT / "tests" / "copy" / "stages.json"
+MADE = ROOT / "tests" / "copy" / "made.json"
 STAGES = ["finding", "deciding", "waiting_for_you", "building", "checking", "drawing", "reviewing", "ready"]
 # Who works at which stage. The first version of A* has a mistake, so it comes back
 AGENTS = {
@@ -114,6 +115,18 @@ def _without_what_changes(answer: dict[str, Any]) -> dict[str, Any]:
     files = {wrong_at_first(): WRONG, **{path.read_text("utf-8"): path.name for path in KNOWN.glob("*.js")}}
     shown = [{**one, "code": files.get(one["code"], "")} for one in answer["approaches"]]
     return {**{name: value for name, value in answer.items() if name not in ("id", "started_at")}, "approaches": shown}
+
+
+def _with_names(made: dict[str, Any]) -> dict[str, Any]:
+    """How a run was made, with the files' names in place of the code and the plan."""
+    files = {wrong_at_first(): WRONG, **{path.read_text("utf-8"): path.name for path in KNOWN.glob("*.js")}}
+    plan = json.loads((KNOWN / "plan.json").read_text("utf-8"))
+    assert all(one["plan"] == plan for one in made["drawings"])
+    return {
+        **made,
+        "tries": [{**one, "code": files[one["code"]]} for one in made["tries"]],
+        "drawings": [{**one, "plan": "plan.json"} for one in made["drawings"]],
+    }
 
 
 def moment(answer: dict[str, Any]) -> tuple[str, int]:
@@ -551,6 +564,22 @@ def test_the_calls_from_the_first_to_the_last(neon: Neon) -> None:
         assert (seen[-1]["visual"], seen[0]["visual"]) == ("route", None)
         assert client.get("/runs").json() == []
 
+        made = client.get(f"/runs/{run}/made").json()
+        assert _with_names(made) == json.loads(MADE.read_text("utf-8"))
+        first = made["tries"][0]
+        assert (first["slug"], first["number"], first["passed"]) == ("a-star", 1, False)
+        assert first["fault"]["says"] == "No other route is shorter."
+        # Exactly these examples went wrong, and no more of them than were tested
+        assert 0 < len(first["fault"]["wrong"]) < first["tested"] > max(first["fault"]["wrong"])
+        # What the pictures are drawn from, and what the saved visual has in it too
+        known = [
+            {"name": name, "record": json.loads((KNOWN / f"{slug}.record.json").read_text("utf-8"))}
+            for name, slug in (("A*", "a-star"), ("Dijkstra", "dijkstra"))
+        ]
+        assert client.get(f"/runs/{run}/records").json() == known
+        for what in ("made", "records"):
+            assert client.get(f"/runs/{uuid4()}/{what}").status_code == 404
+
         second = str(uuid4())
         client.post("/runs", json={"id": second, "concept": CONCEPT})
         stopped = client.post(f"/runs/{second}/cancel").json()
@@ -590,6 +619,13 @@ def test_the_app_can_ask_for_another_drawing(neon: Neon, monkeypatch: pytest.Mon
         client.post("/runs", json={"id": run, "concept": CONCEPT})
         last = go_on(client)[-1]
         assert (last["stage"], last["redraw"]) == ("stopped", True)
+        (drawn,) = client.get(f"/runs/{run}/made").json()["drawings"]
+        said = {"says": "On a phone, step 4 is wrong in this test.", "by": "checks"}
+        assert (drawn["passed"], drawn["fault"], drawn["old"]) == (
+            False,
+            {**said, "expected": "", "got": "", "wrong": []},
+            False,
+        )
         for _ in range(2):
             again = client.post(f"/runs/{run}/redraw").json()
             assert (again["stage"] in {"drawing", "reviewing"}, again["reason"], again["redraw"]) == (True, "", False)
@@ -597,6 +633,8 @@ def test_the_app_can_ask_for_another_drawing(neon: Neon, monkeypatch: pytest.Mon
         seen = go_on(client)
         assert {one["stage"] for one in seen} <= {"drawing", "reviewing", "ready"}
         assert (seen[-1]["stage"], seen[-1]["visual"]) == ("ready", "route")
+        drawings = client.get(f"/runs/{run}/made").json()["drawings"]
+        assert [(one["number"], one["passed"], one["old"]) for one in drawings] == [(1, False, True), (2, True, False)]
         refused = client.post(f"/runs/{run}/redraw")
         assert (refused.status_code, refused.json()) == (
             409,

@@ -68,6 +68,8 @@ class Compared(NamedTuple):
     puzzles: list[str]
     # For the Artist. Empty if the drawing is clear
     complaint: str
+    # The same for people, in a sentence or two
+    says: str = ""
 
 
 # ---------------------------------------------------------------- the first request: look
@@ -228,7 +230,11 @@ def read_compared(text: str, seen: Seen, names: Sequence[str]) -> Compared:
         wrong.append('"complaint" has to say what somebody failed to see, because not everything fits.')
     if wrong:
         raise NotRight(wrong)
-    return Compared(found, real, "" if clear else _complaint(found, real, said["complaint"], names))
+    if clear:
+        return Compared(found, real, "")
+    return Compared(
+        found, real, _complaint(found, real, said["complaint"], names), _named(_short(said["complaint"]), names)
+    )
 
 
 def _complaint(found: Sequence[Fits], puzzles: Sequence[str], why: str, names: Sequence[str]) -> str:
@@ -239,7 +245,10 @@ def _complaint(found: Sequence[Fits], puzzles: Sequence[str], why: str, names: S
         parts.append(f"They couldn't tell this from it: {', '.join(lost)}.")
     parts += [f"They stumbled over this: {puzzle}" for puzzle in puzzles]
     parts.append(_short(why))
-    text = " ".join(part if part.endswith((".", "!", "?", "”", '"')) else f"{part}." for part in parts)
+    return _named(" ".join(part if part.endswith((".", "!", "?", "”", '"')) else f"{part}." for part in parts), names)
+
+
+def _named(text: str, names: Sequence[str]) -> str:
     for side, name in zip(SIDES, names, strict=False):
         # Only in quotation marks. Without them, "First" may just be the beginning of a sentence
         text = re.sub(rf"[“\"']{side}[”\"']", name, text)

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import type { Made } from "../../app/src/agents/made.ts";
 import type { Approach, Run, Stage } from "../../app/src/agents/server.ts";
 import { NO_PICTURE, OPEN, STAGES } from "../copy/agents.ts";
+import { codeOf, madeOf, RECORDS, UNCLEAR_DRAWINGS } from "../copy/made.ts";
 
 export const ID = "0c5b6f0e-0d7c-4a8e-9f0a-111111111111";
 const AGENTS = "http://127.0.0.1:4176";
@@ -13,7 +15,9 @@ const OUT = { state: "dropped", attempt: 3, dropped: "It was wrong three times i
 
 /** Moments that the saved answers don't have, because the stand-ins are too quick or too few. */
 export const MOMENTS = {
-  second: ["building", { number: 82, says: "A*: second try.", approaches: [made("A*", aStar, { state: "writing", attempt: 2 }), made("Dijkstra", dijkstra)] }],
+  second: ["building", { number: 69, says: "A*: second try.", approaches: [made("A*", codeOf("a-star.js, with its mistake"), { state: "writing", attempt: 2, tested: 0 }), made("Dijkstra", dijkstra, { tested: 13 })] }],
+  // The second version is written, and shows what it changed
+  changed: ["building", { number: 175, says: "A*: second try, now without the mistake.", approaches: [made("A*", aStar, { state: "written", attempt: 2, tested: 0 }), made("Dijkstra", dijkstra, { tested: 13 })] }],
   four: ["building", { number: 240, says: "Each writes one approach from its paper.", approaches: [made("First in, first out", oldest, { state: "written" }), made("Least recently used", "", { state: "writing" }), made("Dijkstra", dijkstra, { state: "written" }), made("A*", aStar, { state: "written" })] }],
   tested: [
     "checking",
@@ -37,13 +41,18 @@ export function waiting(): [Stage, Partial<Run>] {
 }
 
 /** From now on, the agent server says the same for every question: a run at this stage, or nothing at all. */
-export async function stands(page: Page, stage: Stage | "away", changes: Omit<Partial<Run>, "approaches"> & { approaches?: readonly Approach[] } = {}): Promise<void> {
+export async function stands(page: Page, stage: Stage | "away", changes: Omit<Partial<Run>, "approaches"> & { approaches?: readonly Approach[] } = {}, more: Partial<Made> = {}): Promise<void> {
   await page.unroute(`${AGENTS}/**`);
-  const answer = STAGES.find((one) => one.stage === (stage === "stopped" ? "building" : stage));
+  const answer = STAGES.find((one) => one.stage === (stage === "stopped" ? "building" : stage)) ?? STAGES[0];
+  if (!answer) throw new Error("stages.json is empty.");
   const run = { id: ID, ...answer, ...(stage === "stopped" && { stage, agent: null, number: null, reason: "You cancelled it." }), ...changes };
   await page.route(`${AGENTS}/**`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: OPEN });
     if (stage === "away") return route.abort();
-    return route.fulfill({ headers: OPEN, json: route.request().url().endsWith("/runs") && route.request().method() === "GET" ? [run] : run });
+    const address = route.request().url();
+    // Everything else that the page asks for belongs to the same run
+    const behind = { ...madeOf(run), ...more, ...(run.redraw && { drawings: UNCLEAR_DRAWINGS }) };
+    const json = address.endsWith("/made") ? behind : address.endsWith("/records") ? RECORDS.filter(({ name }) => run.approaches.some((one) => one.name === name && !one.dropped)) : address.endsWith("/runs") && route.request().method() === "GET" ? [run] : run;
+    return route.fulfill({ headers: OPEN, json });
   });
 }

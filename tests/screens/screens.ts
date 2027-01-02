@@ -110,6 +110,21 @@ export const screens: { name: string; whole?: boolean; open: (page: Page) => Pro
       },
     })),
   ),
+  // What is behind the button at the top: the log, the code and the facts
+  ...(["Log", "Code", "Facts"] as const).map((tab) => ({
+    name: `run-${tab.toLowerCase()}`,
+    open: async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await alone(page);
+      const [stage, changes] = tab === "Code" ? MOMENTS.changed : MOMENTS.unclear;
+      await stands(page, stage, changes);
+      await page.goto(`/run/${ID}`);
+      await page.getByRole("button", { name: "Log, code and facts" }).click();
+      await page.getByRole("button", { name: tab, exact: true }).click();
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1500);
+    },
+  })),
   // The settings: before a limit is chosen, with paid use on, at the limit, in a low window, and while the server sleeps
   ...([["new", {}], ["on", { paid: true, rupees_a_month: 50 }], ["used-up", { free: 0, rupees: 123.4, paid: true, rupees_a_month: 100 }], ["low", { free: 7, paid: true, rupees_a_month: 50 }], ["away", "away"]] as const).map(([name, said]) => ({
     name: `settings-${name}`,
